@@ -1,0 +1,106 @@
+# =====================================================================
+# MyOS (based on harib27f, 30-day OS) - FAT32 hard disk version
+#   make          : build kernel + apps, then create myos.img / myos.vhd
+#   make img      : create disk image only
+#   make run      : build and boot in QEMU
+#   make clean    : remove objects
+# =====================================================================
+
+TOOLPATH = ../z_tools/
+INCPATH  = ../z_tools/haribote/
+
+MAKE     = $(TOOLPATH)make.exe -r
+PYTHON   = python
+
+APPS = a hello3 hello4 hello5 winhelo winhelo2 winhelo3 star1 stars stars2 \
+       lines walk noodle beepdown color color2 sosu sosu2 sosu3 type iroha \
+       chklang notrec bball invader calc tview mmlplay gview
+
+default :
+	$(MAKE) full
+	$(MAKE) img
+
+# ---- build every application (.hrb) ----
+full :
+	$(MAKE) -C apilib
+	$(MAKE) -C haribote
+	$(MAKE) -C a
+	$(MAKE) -C hello3
+	$(MAKE) -C hello4
+	$(MAKE) -C hello5
+	$(MAKE) -C winhelo
+	$(MAKE) -C winhelo2
+	$(MAKE) -C winhelo3
+	$(MAKE) -C star1
+	$(MAKE) -C stars
+	$(MAKE) -C stars2
+	$(MAKE) -C lines
+	$(MAKE) -C walk
+	$(MAKE) -C noodle
+	$(MAKE) -C beepdown
+	$(MAKE) -C color
+	$(MAKE) -C color2
+	$(MAKE) -C sosu
+	$(MAKE) -C sosu2
+	$(MAKE) -C sosu3
+	$(MAKE) -C type
+	$(MAKE) -C iroha
+	$(MAKE) -C chklang
+	$(MAKE) -C notrec
+	$(MAKE) -C bball
+	$(MAKE) -C invader
+	$(MAKE) -C calc
+	$(MAKE) -C tview
+	$(MAKE) -C mmlplay
+	$(MAKE) -C gview
+
+kernel :
+	$(MAKE) -C haribote
+
+# ---- create the 64MB FAT32 hard disk image ----
+img :
+	$(PYTHON) tools\mkdisk.py --vhd
+
+# ---- run under QEMU ----
+# QEMU    : path of qemu-system-i386.exe
+QEMU ?= qemu-system-i386
+
+run : img
+	$(QEMU) -m 128 -drive file=myos.img,format=raw,if=ide -boot c -vga std
+
+clean :
+	-$(MAKE) -C haribote clean
+	-$(MAKE) -C apilib clean
+
+clean_full :
+	-$(MAKE) -C haribote clean
+	-$(MAKE) -C apilib clean
+	-$(MAKE) -C a clean
+	-$(MAKE) -C hello3 clean
+	-$(MAKE) -C hello4 clean
+	-$(MAKE) -C hello5 clean
+	-$(MAKE) -C winhelo clean
+	-$(MAKE) -C winhelo2 clean
+	-$(MAKE) -C winhelo3 clean
+	-$(MAKE) -C star1 clean
+	-$(MAKE) -C stars clean
+	-$(MAKE) -C stars2 clean
+	-$(MAKE) -C lines clean
+	-$(MAKE) -C walk clean
+	-$(MAKE) -C noodle clean
+	-$(MAKE) -C beepdown clean
+	-$(MAKE) -C color clean
+	-$(MAKE) -C color2 clean
+	-$(MAKE) -C sosu clean
+	-$(MAKE) -C sosu2 clean
+	-$(MAKE) -C sosu3 clean
+	-$(MAKE) -C type clean
+	-$(MAKE) -C iroha clean
+	-$(MAKE) -C chklang clean
+	-$(MAKE) -C notrec clean
+	-$(MAKE) -C bball clean
+	-$(MAKE) -C invader clean
+	-$(MAKE) -C calc clean
+	-$(MAKE) -C tview clean
+	-$(MAKE) -C mmlplay clean
+	-$(MAKE) -C gview clean

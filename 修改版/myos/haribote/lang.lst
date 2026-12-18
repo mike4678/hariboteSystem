@@ -1,0 +1,2496 @@
+     1 00000000                                 [FORMAT "WCOFF"]
+     2 00000000                                 [INSTRSET "i486p"]
+     3 00000000                                 [OPTIMIZE 1]
+     4 00000000                                 [OPTION 1]
+     5 00000000                                 [BITS 32]
+     6 00000000                                 [FILE "lang.c"]
+     7 00000000                                 	GLOBAL	_lang_tab
+     8                                          [SECTION .data]
+     9 00000000                                 LC0:
+    10 00000000 CE C4 BC FE CF B5 CD B3 00      	DB	0xCE,0xC4,0xBC,0xFE,0xCF,0xB5,0xCD,0xB3,0x00
+    11 00000009                                 LC1:
+    12 00000009 C4 DA BA CB 00                  	DB	0xC4,0xDA,0xBA,0xCB,0x00
+    13 0000000E                                 LC2:
+    14 0000000E B0 E6 B1 BE 20 39 2E 30 20 20   	DB	0xB0,0xE6,0xB1,0xBE," 9.0   ",0xBB,0xF9,0xD3,0xDA,0xA1,0xB6
+       00000018 20 BB F9 D3 DA A1 B6 
+    15 0000001F 33 30 CC EC D7 D4 D6 C6 B2 D9   	DB	"30",0xCC,0xEC,0xD7,0xD4,0xD6,0xC6,0xB2,0xD9,0xD7,0xF7,0xCF,0xB5,0xCD,0xB3,0xA1,0xB7,"harib27f ",0xB8,0xC4,0xD4,0xEC,0x00
+       00000029 D7 F7 CF B5 CD B3 A1 B7 68 61 
+       00000033 72 69 62 32 37 66 20 B8 C4 D4 
+       0000003D EC 00 
+    16 0000003F                                 LC3:
+    17 0000003F 33 32 20 CE BB B1 A3 BB A4 C4   	DB	"32 ",0xCE,0xBB,0xB1,0xA3,0xBB,0xA4,0xC4,0xA3,0xCA,0xBD," ",0xA1,0xA4," ",0xD7,0xD4,0xD0,0xB4,0xD2,0xFD,0xB5,0xBC," ",0xA1,0xA4," FAT32 ",0xB6,0xC1,0xD0,0xB4," ",0xA1,0xA4," NTFS ",0xD6,0xBB,0xB6,0xC1,0x00
+       00000049 A3 CA BD 20 A1 A4 20 D7 D4 D0 
+       00000053 B4 D2 FD B5 BC 20 A1 A4 20 46 
+       0000005D 41 54 33 32 20 B6 C1 D0 B4 20 
+       00000067 A1 A4 20 4E 54 46 53 20 D6 BB 
+       00000071 B6 C1 00 
+    18 00000074                                 LC4:
+    19 00000074 CD BC D0 CE BD E7 C3 E6 20 A1   	DB	0xCD,0xBC,0xD0,0xCE,0xBD,0xE7,0xC3,0xE6," ",0xA1,0xA4," ",0xC4,0xDA,0xBA,0xCB," GDI ",0xA1,0xA4," TCP/IP ",0xD0,0xAD,0xD2,0xE9,0xD5,0xBB," ",0xA1,0xA4," ",0xD6,0xD0,0xCE,0xC4,0xB5,0xE3,0xD5,0xF3,0x00
+       0000007E A4 20 C4 DA BA CB 20 47 44 49 
+       00000088 20 A1 A4 20 54 43 50 2F 49 50 
+       00000092 20 D0 AD D2 E9 D5 BB 20 A1 A4 
+       0000009C 20 D6 D0 CE C4 B5 E3 D5 F3 00 
+    20 000000A6                                 LC5:
+    21 000000A6 B4 B0 BF DA B9 DC C0 ED 20 A1   	DB	0xB4,0xB0,0xBF,0xDA,0xB9,0xDC,0xC0,0xED," ",0xA1,0xA4," ",0xCE,0xC4,0xBC,0xFE,0xB9,0xDC,0xC0,0xED,0xC6,0xF7," ",0xA1,0xA4," ",0xD7,0xA2,0xB2,0xE1,0xB1,0xED," ",0xA1,0xA4," ",0xB6,0xE0,0xB9,0xFA,0xCA,0xB1,0xC7,0xF8,0x00
+       000000B0 A4 20 CE C4 BC FE B9 DC C0 ED 
+       000000BA C6 F7 20 A1 A4 20 D7 A2 B2 E1 
+       000000C4 B1 ED 20 A1 A4 20 B6 E0 B9 FA 
+       000000CE CA B1 C7 F8 00 
+    22 000000D3                                 LC6:
+    23 000000D3 C3 BB D3 D0 D3 C3 20 4C 69 6E   	DB	0xC3,0xBB,0xD3,0xD0,0xD3,0xC3," Linux",0xA3,0xAC,0xD2,0xB2,0xC3,0xBB,0xD3,0xD0,0xD3,0xC3,0xC8,0xCE,0xBA,0xCE,0xCF,0xD6,0xB3,0xC9,0xC4,0xDA,0xBA,0xCB,0xA1,0xA3,0x00
+       000000DD 75 78 A3 AC D2 B2 C3 BB D3 D0 
+       000000E7 D3 C3 C8 CE BA CE CF D6 B3 C9 
+       000000F1 C4 DA BA CB A1 A3 00 
+    24 000000F8                                 LC7:
+    25 000000F8 C4 DA B4 E6 00                  	DB	0xC4,0xDA,0xB4,0xE6,0x00
+    26 000000FD                                 LC8:
+    27 000000FD C8 B7 B6 A8 00                  	DB	0xC8,0xB7,0xB6,0xA8,0x00
+    28 00000102                                 LC9:
+    29 00000102 C8 CE CE F1 CA FD 00            	DB	0xC8,0xCE,0xCE,0xF1,0xCA,0xFD,0x00
+    30 00000109                                 LC10:
+    31 00000109 D2 D1 D4 CB D0 D0 00            	DB	0xD2,0xD1,0xD4,0xCB,0xD0,0xD0,0x00
+    32 00000110                                 LC11:
+    33 00000110 41 54 41 20 D3 B2 C5 CC BE CD   	DB	"ATA ",0xD3,0xB2,0xC5,0xCC,0xBE,0xCD,0xD0,0xF7,0xA3,0xAC,"FAT32 ",0xD2,0xD1,0xB9,0xD2,0xD4,0xD8,0x00
+       0000011A D0 F7 A3 AC 46 41 54 33 32 20 
+       00000124 D2 D1 B9 D2 D4 D8 00 
+    34 0000012B                                 LC12:
+    35 0000012B C3 FC C1 EE B4 ED CE F3 00      	DB	0xC3,0xFC,0xC1,0xEE,0xB4,0xED,0xCE,0xF3,0x00
+    36 00000134                                 LC13:
+    37 00000134 D5 FD B3 A3 C6 F4 B6 AF 20 4D   	DB	0xD5,0xFD,0xB3,0xA3,0xC6,0xF4,0xB6,0xAF," MyOS",0x00
+       0000013E 79 4F 53 00 
+    38 00000142                                 LC14:
+    39 00000142 B0 B2 C8 AB C4 A3 CA BD A3 A8   	DB	0xB0,0xB2,0xC8,0xAB,0xC4,0xA3,0xCA,0xBD,0xA3,0xA8,0xB2,0xBB,0xBC,0xD3,0xD4,0xD8,0xCD,0xF8,0xC2,0xE7," / ",0xB2,0xBB,0xBB,0xAD,0xB1,0xDA,0xD6,0xBD,0xA3,0xA9,0x00
+       0000014C B2 BB BC D3 D4 D8 CD F8 C2 E7 
+       00000156 20 2F 20 B2 BB BB AD B1 DA D6 
+       00000160 BD A3 A9 00 
+    40 00000164                                 LC15:
+    41 00000164 B4 F8 CD F8 C2 E7 B5 C4 B0 B2   	DB	0xB4,0xF8,0xCD,0xF8,0xC2,0xE7,0xB5,0xC4,0xB0,0xB2,0xC8,0xAB,0xC4,0xA3,0xCA,0xBD,0x00
+       0000016E C8 AB C4 A3 CA BD 00 
+    42 00000175                                 LC16:
+    43 00000175 BD F6 C3 FC C1 EE D0 D0 C4 A3   	DB	0xBD,0xF6,0xC3,0xFC,0xC1,0xEE,0xD0,0xD0,0xC4,0xA3,0xCA,0xBD,0x00
+       0000017F CA BD 00 
+    44 00000182                                 LC17:
+    45 00000182 C3 EB BA F3 D7 D4 B6 AF C6 F4   	DB	0xC3,0xEB,0xBA,0xF3,0xD7,0xD4,0xB6,0xAF,0xC6,0xF4,0xB6,0xAF,0x00
+       0000018C B6 AF 00 
+    46 0000018F                                 LC18:
+    47 0000018F C9 CF CF C2 BC FC D1 A1 D4 F1   	DB	0xC9,0xCF,0xCF,0xC2,0xBC,0xFC,0xD1,0xA1,0xD4,0xF1,"   Enter ",0xC8,0xB7,0xC8,0xCF,"   ",0xD2,0xB2,0xBF,0xC9,0xD6,0xB1,0xBD,0xD3,0xB0,0xB4," 1-4",0x00
+       00000199 20 20 20 45 6E 74 65 72 20 C8 
+       000001A3 B7 C8 CF 20 20 20 D2 B2 BF C9 
+       000001AD D6 B1 BD D3 B0 B4 20 31 2D 34 
+       000001B7 00 
+    48 000001B8                                 LC19:
+    49 000001B8 B0 B2 C8 AB C4 A3 CA BD 00      	DB	0xB0,0xB2,0xC8,0xAB,0xC4,0xA3,0xCA,0xBD,0x00
+    50 000001C1                                 LC20:
+    51 000001C1 B0 B2 C8 AB C4 A3 CA BD 20 2B   	DB	0xB0,0xB2,0xC8,0xAB,0xC4,0xA3,0xCA,0xBD," + ",0xCD,0xF8,0xC2,0xE7,0x00
+       000001CB 20 CD F8 C2 E7 00 
+    52 000001D1                                 LC21:
+    53 000001D1 4D 79 4F 53 20 31 31 2E 30 20   	DB	"MyOS 11.0 ",0xC6,0xF4,0xB6,0xAF,0xD1,0xA1,0xCF,0xEE,0x00
+       000001DB C6 F4 B6 AF D1 A1 CF EE 00 
+    54 000001E4                                 LC22:
+    55 000001E4 4D 79 4F 53 20 31 31 2E 30 20   	DB	"MyOS 11.0 ",0xD6,0xD0,0xCE,0xC4,0xCD,0xBC,0xD0,0xCE,0xB2,0xD9,0xD7,0xF7,0xCF,0xB5,0xCD,0xB3,"  (FAT32 / NTFS / MBR+GPT / PE)",0x00
+       000001EE D6 D0 CE C4 CD BC D0 CE B2 D9 
+       000001F8 D7 F7 CF B5 CD B3 20 20 28 46 
+       00000202 41 54 33 32 20 2F 20 4E 54 46 
+       0000020C 53 20 2F 20 4D 42 52 2B 47 50 
+       00000216 54 20 2F 20 50 45 29 00 
+    56 0000021E                                 LC23:
+    57 0000021E B9 D8 D3 DA B1 BE BB FA 00      	DB	0xB9,0xD8,0xD3,0xDA,0xB1,0xBE,0xBB,0xFA,0x00
+    58 00000227                                 LC24:
+    59 00000227 C8 D5 C6 DA CA B1 BC E4 00      	DB	0xC8,0xD5,0xC6,0xDA,0xCA,0xB1,0xBC,0xE4,0x00
+    60 00000230                                 LC25:
+    61 00000230 C9 E8 B1 B8 B9 DC C0 ED C6 F7   	DB	0xC9,0xE8,0xB1,0xB8,0xB9,0xDC,0xC0,0xED,0xC6,0xF7,0x00
+       0000023A 00 
+    62 0000023B                                 LC26:
+    63 0000023B B4 C5 C5 CC B9 DC C0 ED 00      	DB	0xB4,0xC5,0xC5,0xCC,0xB9,0xDC,0xC0,0xED,0x00
+    64 00000244                                 LC27:
+    65 00000244 CF D4 CA BE 00                  	DB	0xCF,0xD4,0xCA,0xBE,0x00
+    66 00000249                                 LC28:
+    67 00000249 CB AB BB F7 CD BC B1 EA B4 F2   	DB	0xCB,0xAB,0xBB,0xF7,0xCD,0xBC,0xB1,0xEA,0xB4,0xF2,0xBF,0xAA,"  Esc ",0xB9,0xD8,0xB1,0xD5,0x00
+       00000253 BF AA 20 20 45 73 63 20 B9 D8 
+       0000025D B1 D5 00 
+    68 00000260                                 LC29:
+    69 00000260 D3 EF D1 D4 00                  	DB	0xD3,0xEF,0xD1,0xD4,0x00
+    70 00000265                                 LC30:
+    71 00000265 BD E7 C3 E6 D3 EF D1 D4 00      	DB	0xBD,0xE7,0xC3,0xE6,0xD3,0xEF,0xD1,0xD4,0x00
+    72 0000026E                                 LC31:
+    73 0000026E CD F8 C2 E7 00                  	DB	0xCD,0xF8,0xC2,0xE7,0x00
+    74 00000273                                 LC32:
+    75 00000273 D7 A2 B2 E1 B1 ED 00            	DB	0xD7,0xA2,0xB2,0xE1,0xB1,0xED,0x00
+    76 0000027A                                 LC33:
+    77 0000027A B7 D6 B1 E6 C2 CA 00            	DB	0xB7,0xD6,0xB1,0xE6,0xC2,0xCA,0x00
+    78 00000281                                 LC34:
+    79 00000281 B5 E3 D2 BB CF C2 C7 D0 BB BB   	DB	0xB5,0xE3,0xD2,0xBB,0xCF,0xC2,0xC7,0xD0,0xBB,0xBB,0xD2,0xBB,0xB5,0xB5,0x00
+       0000028B D2 BB B5 B5 00 
+    80 00000290                                 LC35:
+    81 00000290 CF B5 CD B3 D0 C5 CF A2 00      	DB	0xCF,0xB5,0xCD,0xB3,0xD0,0xC5,0xCF,0xA2,0x00
+    82 00000299                                 LC36:
+    83 00000299 B3 CC D0 F2 00                  	DB	0xB3,0xCC,0xD0,0xF2,0x00
+    84 0000029E                                 LC37:
+    85 0000029E BF D8 D6 C6 CC A8 00            	DB	0xBF,0xD8,0xD6,0xC6,0xCC,0xA8,0x00
+    86 000002A5                                 LC38:
+    87 000002A5 C8 CE CE F1 00                  	DB	0xC8,0xCE,0xCE,0xF1,0x00
+    88 000002AA                                 LC39:
+    89 000002AA B4 A6 C0 ED C6 F7 00            	DB	0xB4,0xA6,0xC0,0xED,0xC6,0xF7,0x00
+    90 000002B1                                 LC40:
+    91 000002B1 B4 C5 C5 CC C7 FD B6 AF C6 F7   	DB	0xB4,0xC5,0xC5,0xCC,0xC7,0xFD,0xB6,0xAF,0xC6,0xF7,0x00
+       000002BB 00 
+    92 000002BC                                 LC41:
+    93 000002BC CF D4 CA BE CA CA C5 E4 C6 F7   	DB	0xCF,0xD4,0xCA,0xBE,0xCA,0xCA,0xC5,0xE4,0xC6,0xF7,0x00
+       000002C6 00 
+    94 000002C7                                 LC42:
+    95 000002C7 D6 D0 CE C4 D7 D6 BF E2 00      	DB	0xD6,0xD0,0xCE,0xC4,0xD7,0xD6,0xBF,0xE2,0x00
+    96 000002D0                                 LC43:
+    97 000002D0 CB B5 C3 F7 00                  	DB	0xCB,0xB5,0xC3,0xF7,0x00
+    98 000002D5                                 LC44:
+    99 000002D5 BC FC C5 CC 00                  	DB	0xBC,0xFC,0xC5,0xCC,0x00
+   100 000002DA                                 LC45:
+   101 000002DA D0 CD BA C5 00                  	DB	0xD0,0xCD,0xBA,0xC5,0x00
+   102 000002DF                                 LC46:
+   103 000002DF CA F3 B1 EA 00                  	DB	0xCA,0xF3,0xB1,0xEA,0x00
+   104 000002E4                                 LC47:
+   105 000002E4 CE B4 BC EC B2 E2 B5 BD 00      	DB	0xCE,0xB4,0xBC,0xEC,0xB2,0xE2,0xB5,0xBD,0x00
+   106 000002ED                                 LC48:
+   107 000002ED C9 E8 B1 B8 00                  	DB	0xC9,0xE8,0xB1,0xB8,0x00
+   108 000002F2                                 LC49:
+   109 000002F2 CD F8 C2 E7 CA CA C5 E4 C6 F7   	DB	0xCD,0xF8,0xC2,0xE7,0xCA,0xCA,0xC5,0xE4,0xC6,0xF7,0x00
+       000002FC 00 
+   110 000002FD                                 LC50:
+   111 000002FD B9 A4 D7 F7 D5 FD B3 A3 00      	DB	0xB9,0xA4,0xD7,0xF7,0xD5,0xFD,0xB3,0xA3,0x00
+   112 00000306                                 LC51:
+   113 00000306 D6 D0 B6 CF BF D8 D6 C6 C6 F7   	DB	0xD6,0xD0,0xB6,0xCF,0xBF,0xD8,0xD6,0xC6,0xC6,0xF7,0x00
+       00000310 00 
+   114 00000311                                 LC52:
+   115 00000311 CA F4 D0 D4 00                  	DB	0xCA,0xF4,0xD0,0xD4,0x00
+   116 00000316                                 LC53:
+   117 00000316 D7 B4 CC AC 00                  	DB	0xD7,0xB4,0xCC,0xAC,0x00
+   118 0000031B                                 LC54:
+   119 0000031B CF B5 CD B3 B6 A8 CA B1 C6 F7   	DB	0xCF,0xB5,0xCD,0xB3,0xB6,0xA8,0xCA,0xB1,0xC6,0xF7,0x00
+       00000325 00 
+   120 00000326                                 LC55:
+   121 00000326 C9 E8 B1 B8 C1 D0 B1 ED 00      	DB	0xC9,0xE8,0xB1,0xB8,0xC1,0xD0,0xB1,0xED,0x00
+   122 0000032F                                 LC56:
+   123 0000032F C0 E0 D0 CD 00                  	DB	0xC0,0xE0,0xD0,0xCD,0x00
+   124 00000334                                 LC57:
+   125 00000334 B4 E6 B4 A2 BE ED 00            	DB	0xB4,0xE6,0xB4,0xA2,0xBE,0xED,0x00
+   126 0000033B                                 LC58:
+   127 0000033B C3 FC C1 EE D0 D0 00            	DB	0xC3,0xFC,0xC1,0xEE,0xD0,0xD0,0x00
+   128 00000342                                 LC59:
+   129 00000342 BF D8 D6 C6 C3 E6 B0 E5 00      	DB	0xBF,0xD8,0xD6,0xC6,0xC3,0xE6,0xB0,0xE5,0x00
+   130 0000034B                                 LC60:
+   131 0000034B BB AD CD BC 00                  	DB	0xBB,0xAD,0xCD,0xBC,0x00
+   132 00000350                                 LC61:
+   133 00000350 CE D2 B5 C4 B5 E7 C4 D4 00      	DB	0xCE,0xD2,0xB5,0xC4,0xB5,0xE7,0xC4,0xD4,0x00
+   134 00000359                                 LC62:
+   135 00000359 C8 CE CE F1 B9 DC C0 ED C6 F7   	DB	0xC8,0xCE,0xCE,0xF1,0xB9,0xDC,0xC0,0xED,0xC6,0xF7,0x00
+       00000363 00 
+   136 00000364                                 LC63:
+   137 00000364 D4 D9 B5 E3 D2 BB B4 CE C8 B7   	DB	0xD4,0xD9,0xB5,0xE3,0xD2,0xBB,0xB4,0xCE,0xC8,0xB7,0xC8,0xCF,0xA3,0xA1,0x00
+       0000036E C8 CF A3 A1 00 
+   138 00000373                                 LC64:
+   139 00000373 C9 BE B3 FD B7 D6 C7 F8 00      	DB	0xC9,0xBE,0xB3,0xFD,0xB7,0xD6,0xC7,0xF8,0x00
+   140 0000037C                                 LC65:
+   141 0000037C B8 F1 CA BD BB AF 00            	DB	0xB8,0xF1,0xCA,0xBD,0xBB,0xAF,0x00
+   142 00000383                                 LC66:
+   143 00000383 B8 F1 CA BD BB AF CA A7 B0 DC   	DB	0xB8,0xF1,0xCA,0xBD,0xBB,0xAF,0xCA,0xA7,0xB0,0xDC,0x00
+       0000038D 00 
+   144 0000038E                                 LC67:
+   145 0000038E B8 F1 CA BD BB AF CD EA B3 C9   	DB	0xB8,0xF1,0xCA,0xBD,0xBB,0xAF,0xCD,0xEA,0xB3,0xC9,0xA3,0xA8,"FAT32",0xA3,0xA9,0x00
+       00000398 A3 A8 46 41 54 33 32 A3 A9 00 
+   146 000003A2                                 LC68:
+   147 000003A2 BF C9 D3 C3 00                  	DB	0xBF,0xC9,0xD3,0xC3,0x00
+   148 000003A7                                 LC69:
+   149 000003A7 BF D5 CF D0 BF D5 BC E4 00      	DB	0xBF,0xD5,0xCF,0xD0,0xBF,0xD5,0xBC,0xE4,0x00
+   150 000003B0                                 LC70:
+   151 000003B0 B5 B1 C7 B0 D2 D1 BE AD CA C7   	DB	0xB5,0xB1,0xC7,0xB0,0xD2,0xD1,0xBE,0xAD,0xCA,0xC7," GPT ",0xB7,0xD6,0xC7,0xF8,0xB1,0xED,0x00
+       000003BA 20 47 50 54 20 B7 D6 C7 F8 B1 
+       000003C4 ED 00 
+   152 000003C6                                 LC71:
+   153 000003C6 D7 AA BB BB CA A7 B0 DC A3 BA   	DB	0xD7,0xAA,0xBB,0xBB,0xCA,0xA7,0xB0,0xDC,0xA3,0xBA,0xB4,0xC5,0xC5,0xCC,0xC9,0xCF,0xC3,0xBB,0xD3,0xD0,0xB7,0xD6,0xC7,0xF8,0x00
+       000003D0 B4 C5 C5 CC C9 CF C3 BB D3 D0 
+       000003DA B7 D6 C7 F8 00 
+   154 000003DF                                 LC72:
+   155 000003DF D2 D1 D7 AA B3 C9 20 47 50 54   	DB	0xD2,0xD1,0xD7,0xAA,0xB3,0xC9," GPT ",0xB7,0xD6,0xC7,0xF8,0xB1,0xED,0xA3,0xA8,0xBA,0xAC,0xB1,0xB8,0xB7,0xDD,0xCD,0xB7,0xA3,0xA9,0x00
+       000003E9 20 B7 D6 C7 F8 B1 ED A3 A8 BA 
+       000003F3 AC B1 B8 B7 DD CD B7 A3 A9 00 
+   156 000003FD                                 LC73:
+   157 000003FD B7 D6 C7 F8 CD BC A3 A8 B0 B4   	DB	0xB7,0xD6,0xC7,0xF8,0xCD,0xBC,0xA3,0xA8,0xB0,0xB4,0xC8,0xDD,0xC1,0xBF,0xB1,0xC8,0xC0,0xFD,0xA3,0xA9,0x00
+       00000407 C8 DD C1 BF B1 C8 C0 FD A3 A9 
+       00000411 00 
+   158 00000412                                 LC74:
+   159 00000412 B7 D6 C7 F8 B1 ED D2 D1 B8 C4   	DB	0xB7,0xD6,0xC7,0xF8,0xB1,0xED,0xD2,0xD1,0xB8,0xC4,0xD0,0xB4,0xA3,0xAC,0xD6,0xD8,0xC6,0xF4,0xBA,0xF3,0xC9,0xFA,0xD0,0xA7,0x00
+       0000041C D0 B4 A3 AC D6 D8 C6 F4 BA F3 
+       00000426 C9 FA D0 A7 00 
+   160 0000042B                                 LC75:
+   161 0000042B B9 D2 D4 D8 00                  	DB	0xB9,0xD2,0xD4,0xD8,0x00
+   162 00000430                                 LC76:
+   163 00000430 B8 C3 B7 D6 C7 F8 CE DE B7 A8   	DB	0xB8,0xC3,0xB7,0xD6,0xC7,0xF8,0xCE,0xDE,0xB7,0xA8,0xB9,0xD2,0xD4,0xD8,0x00
+       0000043A B9 D2 D4 D8 00 
+   164 0000043F                                 LC77:
+   165 0000043F D2 D1 B9 D2 D4 D8 B8 C3 B7 D6   	DB	0xD2,0xD1,0xB9,0xD2,0xD4,0xD8,0xB8,0xC3,0xB7,0xD6,0xC7,0xF8,0x00
+       00000449 C7 F8 00 
+   166 0000044C                                 LC78:
+   167 0000044C D0 C2 BD A8 B7 D6 C7 F8 00      	DB	0xD0,0xC2,0xBD,0xA8,0xB7,0xD6,0xC7,0xF8,0x00
+   168 00000455                                 LC79:
+   169 00000455 C3 BB D3 D0 D7 E3 B9 BB B5 C4   	DB	0xC3,0xBB,0xD3,0xD0,0xD7,0xE3,0xB9,0xBB,0xB5,0xC4,0xBF,0xC9,0xD3,0xC3,0xBF,0xD5,0xBC,0xE4,0x00
+       0000045F BF C9 D3 C3 BF D5 BC E4 00 
+   170 00000468                                 LC80:
+   171 00000468 C3 BB D3 D0 B7 D6 C7 F8 00      	DB	0xC3,0xBB,0xD3,0xD0,0xB7,0xD6,0xC7,0xF8,0x00
+   172 00000471                                 LC81:
+   173 00000471 B7 D6 C7 F8 00                  	DB	0xB7,0xD6,0xC7,0xF8,0x00
+   174 00000476                                 LC82:
+   175 00000476 CB A2 D0 C2 00                  	DB	0xCB,0xA2,0xD0,0xC2,0x00
+   176 0000047B                                 LC83:
+   177 0000047B D1 A1 D6 D0 00                  	DB	0xD1,0xA1,0xD6,0xD0,0x00
+   178 00000480                                 LC84:
+   179 00000480 D7 AA 20 47 50 54 00            	DB	0xD7,0xAA," GPT",0x00
+   180 00000487                                 LC85:
+   181 00000487 B4 C5 C5 CC D7 DC C8 DD C1 BF   	DB	0xB4,0xC5,0xC5,0xCC,0xD7,0xDC,0xC8,0xDD,0xC1,0xBF,0x00
+       00000491 00 
+   182 00000492                                 LC86:
+   183 00000492 CE B4 B7 D6 C5 E4 00            	DB	0xCE,0xB4,0xB7,0xD6,0xC5,0xE4,0x00
+   184 00000499                                 LC87:
+   185 00000499 46 41 54 33 32 00               	DB	"FAT32",0x00
+   186 0000049F                                 LC88:
+   187 0000049F 4E 54 46 53 00                  	DB	"NTFS",0x00
+   188 000004A4                                 LC89:
+   189 000004A4 C6 E4 CB FC 00                  	DB	0xC6,0xE4,0xCB,0xFC,0x00
+   190 000004A9                                 LC90:
+   191 000004A9 CE B4 B8 F1 CA BD BB AF 00      	DB	0xCE,0xB4,0xB8,0xF1,0xCA,0xBD,0xBB,0xAF,0x00
+   192 000004B2                                 LC91:
+   193 000004B2 D2 D1 D3 C3 00                  	DB	0xD2,0xD1,0xD3,0xC3,0x00
+   194 000004B7                                 LC92:
+   195 000004B7 CA B1 BC E4 00                  	DB	0xCA,0xB1,0xBC,0xE4,0x00
+   196 000004BC                                 LC93:
+   197 000004BC C8 D5 C6 DA 00                  	DB	0xC8,0xD5,0xC6,0xDA,0x00
+   198 000004C1                                 LC94:
+   199 000004C1 B5 B1 C7 B0 CA B1 BC E4 00      	DB	0xB5,0xB1,0xC7,0xB0,0xCA,0xB1,0xBC,0xE4,0x00
+   200 000004CA                                 LC95:
+   201 000004CA B5 E3 D1 A1 CA B1 C7 F8 C1 A2   	DB	0xB5,0xE3,0xD1,0xA1,0xCA,0xB1,0xC7,0xF8,0xC1,0xA2,0xBC,0xB4,0xC9,0xFA,0xD0,0xA7,"  Esc ",0xB9,0xD8,0xB1,0xD5,0x00
+       000004D4 BC B4 C9 FA D0 A7 20 20 45 73 
+       000004DE 63 20 B9 D8 B1 D5 00 
+   202 000004E5                                 LC96:
+   203 000004E5 CA B1 C7 F8 00                  	DB	0xCA,0xB1,0xC7,0xF8,0x00
+   204 000004EA                                 LC97:
+   205 000004EA B5 D8 D6 B7 00                  	DB	0xB5,0xD8,0xD6,0xB7,0x00
+   206 000004EF                                 LC98:
+   207 000004EF D2 D1 B4 B4 BD A8 00            	DB	0xD2,0xD1,0xB4,0xB4,0xBD,0xA8,0x00
+   208 000004F6                                 LC99:
+   209 000004F6 C9 BE B3 FD 00                  	DB	0xC9,0xBE,0xB3,0xFD,0x00
+   210 000004FB                                 LC100:
+   211 000004FB C4 BF C2 BC B7 C7 BF D5 BB F2   	DB	0xC4,0xBF,0xC2,0xBC,0xB7,0xC7,0xBF,0xD5,0xBB,0xF2,0xCE,0xDE,0xB7,0xA8,0xC9,0xBE,0xB3,0xFD,0x00
+       00000505 CE DE B7 A8 C9 BE B3 FD 00 
+   212 0000050E                                 LC101:
+   213 0000050E D2 D1 C9 BE B3 FD 00            	DB	0xD2,0xD1,0xC9,0xBE,0xB3,0xFD,0x00
+   214 00000515                                 LC102:
+   215 00000515 B1 E0 BC AD 00                  	DB	0xB1,0xE0,0xBC,0xAD,0x00
+   216 0000051A                                 LC103:
+   217 0000051A BF D5 CE C4 BC FE BC D0 00      	DB	0xBF,0xD5,0xCE,0xC4,0xBC,0xFE,0xBC,0xD0,0x00
+   218 00000523                                 LC104:
+   219 00000523 B2 D9 D7 F7 CA A7 B0 DC 00      	DB	0xB2,0xD9,0xD7,0xF7,0xCA,0xA7,0xB0,0xDC,0x00
+   220 0000052C                                 LC105:
+   221 0000052C C7 EB B7 B5 BB D8 B8 F9 C4 BF   	DB	0xC7,0xEB,0xB7,0xB5,0xBB,0xD8,0xB8,0xF9,0xC4,0xBF,0xC2,0xBC,0xD4,0xD9,0xD4,0xCB,0xD0,0xD0,0xB3,0xCC,0xD0,0xF2,0x00
+       00000536 C2 BC D4 D9 D4 CB D0 D0 B3 CC 
+       00000540 D0 F2 00 
+   222 00000543                                 LC106:
+   223 00000543 B0 EF D6 FA 00                  	DB	0xB0,0xEF,0xD6,0xFA,0x00
+   224 00000548                                 LC107:
+   225 00000548 C9 CF CF C2 BC FC 20 BB D8 B3   	DB	0xC9,0xCF,0xCF,0xC2,0xBC,0xFC," ",0xBB,0xD8,0xB3,0xB5,"=",0xB4,0xF2,0xBF,0xAA," V=",0xB2,0xE9,0xBF,0xB4," Esc=",0xB9,0xD8,0xB1,0xD5,0x00
+       00000552 B5 3D B4 F2 BF AA 20 56 3D B2 
+       0000055C E9 BF B4 20 45 73 63 3D B9 D8 
+       00000566 B1 D5 00 
+   226 00000569                                 LC108:
+   227 00000569 C3 FB B3 C6 00                  	DB	0xC3,0xFB,0xB3,0xC6,0x00
+   228 0000056E                                 LC109:
+   229 0000056E D0 C2 BD A8 00                  	DB	0xD0,0xC2,0xBD,0xA8,0x00
+   230 00000573                                 LC110:
+   231 00000573 D0 C2 BD A8 CE C4 BC FE BC D0   	DB	0xD0,0xC2,0xBD,0xA8,0xCE,0xC4,0xBC,0xFE,0xBC,0xD0,0x00
+       0000057D 00 
+   232 0000057E                                 LC111:
+   233 0000057E D0 C2 BD A8 CE C4 BC FE 00      	DB	0xD0,0xC2,0xBD,0xA8,0xCE,0xC4,0xBC,0xFE,0x00
+   234 00000587                                 LC112:
+   235 00000587 D4 DD B2 BB D6 A7 B3 D6 BD F8   	DB	0xD4,0xDD,0xB2,0xBB,0xD6,0xA7,0xB3,0xD6,0xBD,0xF8,0xC8,0xEB,0xD7,0xD3,0xC4,0xBF,0xC2,0xBC,0x00
+       00000591 C8 EB D7 D3 C4 BF C2 BC 00 
+   236 0000059A                                 LC113:
+   237 0000059A B8 F6 B6 D4 CF F3 00            	DB	0xB8,0xF6,0xB6,0xD4,0xCF,0xF3,0x00
+   238 000005A1                                 LC114:
+   239 000005A1 B4 F2 BF AA 00                  	DB	0xB4,0xF2,0xBF,0xAA,0x00
+   240 000005A6                                 LC115:
+   241 000005A6 CE D2 B5 C4 B5 E7 C4 D4 20 3E   	DB	0xCE,0xD2,0xB5,0xC4,0xB5,0xE7,0xC4,0xD4," > FAT32 (",0xB1,0xBE,0xB5,0xD8,0xB4,0xC5,0xC5,0xCC,")",0x00
+       000005B0 20 46 41 54 33 32 20 28 B1 BE 
+       000005BA B5 D8 B4 C5 C5 CC 29 00 
+   242 000005C2                                 LC116:
+   243 000005C2 D0 C2 CE C4 BC FE BC D0 C3 FB   	DB	0xD0,0xC2,0xCE,0xC4,0xBC,0xFE,0xBC,0xD0,0xC3,0xFB,0xA3,0xA8
+       000005CC A3 A8 
+   244 000005CE 38 2E 33 20 B8 F1 CA BD A3 A9   	DB	"8.3 ",0xB8,0xF1,0xCA,0xBD,0xA3,0xA9,0xBB,0xD8,0xB3,0xB5,0xC8,0xB7,0xC8,0xCF," Esc ",0xC8,0xA1,0xCF,0xFB,0x00
+       000005D8 BB D8 B3 B5 C8 B7 C8 CF 20 45 
+       000005E2 73 63 20 C8 A1 CF FB 00 
+   245 000005EA                                 LC117:
+   246 000005EA D0 C2 CE C4 BC FE C3 FB A3 A8   	DB	0xD0,0xC2,0xCE,0xC4,0xBC,0xFE,0xC3,0xFB,0xA3,0xA8
+   247 000005F4 38 2E 33 20 B8 F1 CA BD A3 A9   	DB	"8.3 ",0xB8,0xF1,0xCA,0xBD,0xA3,0xA9,0xBB,0xD8,0xB3,0xB5,0xC8,0xB7,0xC8,0xCF," Esc ",0xC8,0xA1,0xCF,0xFB,0x00
+       000005FE BB D8 B3 B5 C8 B7 C8 CF 20 45 
+       00000608 73 63 20 C8 A1 CF FB 00 
+   248 00000610                                 LC118:
+   249 00000610 B4 F3 D0 A1 00                  	DB	0xB4,0xF3,0xD0,0xA1,0x00
+   250 00000615                                 LC119:
+   251 00000615 CB AB BB F7 B4 F2 BF AA 20 20   	DB	0xCB,0xAB,0xBB,0xF7,0xB4,0xF2,0xBF,0xAA,"  Esc ",0xB9,0xD8,0xB1,0xD5,0x00
+       0000061F 45 73 63 20 B9 D8 B1 D5 00 
+   252 00000628                                 LC120:
+   253 00000628 D3 A6 D3 C3 B3 CC D0 F2 00      	DB	0xD3,0xA6,0xD3,0xC3,0xB3,0xCC,0xD0,0xF2,0x00
+   254 00000631                                 LC121:
+   255 00000631 CE C4 BC FE BC D0 00            	DB	0xCE,0xC4,0xBC,0xFE,0xBC,0xD0,0x00
+   256 00000638                                 LC122:
+   257 00000638 45 58 45 20 B3 CC D0 F2 00      	DB	"EXE ",0xB3,0xCC,0xD0,0xF2,0x00
+   258 00000641                                 LC123:
+   259 00000641 CF B5 CD B3 CE C4 BC FE 00      	DB	0xCF,0xB5,0xCD,0xB3,0xCE,0xC4,0xBC,0xFE,0x00
+   260 0000064A                                 LC124:
+   261 0000064A CE C4 B1 BE CE C4 B5 B5 00      	DB	0xCE,0xC4,0xB1,0xBE,0xCE,0xC4,0xB5,0xB5,0x00
+   262 00000653                                 LC125:
+   263 00000653 CF F2 C9 CF 00                  	DB	0xCF,0xF2,0xC9,0xCF,0x00
+   264 00000658                                 LC126:
+   265 00000658 B2 E9 BF B4 00                  	DB	0xB2,0xE9,0xBF,0xB4,0x00
+   266 0000065D                                 LC127:
+   267 0000065D D3 A6 D3 C3 00                  	DB	0xD3,0xA6,0xD3,0xC3,0x00
+   268 00000662                                 LC128:
+   269 00000662 D4 CA D0 ED B4 F2 BF AA C3 FC   	DB	0xD4,0xCA,0xD0,0xED,0xB4,0xF2,0xBF,0xAA,0xC3,0xFC,0xC1,0xEE,0xD0,0xD0,0x00
+       0000066C C1 EE D0 D0 00 
+   270 00000671                                 LC129:
+   271 00000671 BC C6 CB E3 BB FA C5 E4 D6 C3   	DB	0xBC,0xC6,0xCB,0xE3,0xBB,0xFA,0xC5,0xE4,0xD6,0xC3,0x00
+       0000067B 00 
+   272 0000067C                                 LC130:
+   273 0000067C D4 CA D0 ED B4 F2 BF AA BF D8   	DB	0xD4,0xCA,0xD0,0xED,0xB4,0xF2,0xBF,0xAA,0xBF,0xD8,0xD6,0xC6,0xC3,0xE6,0xB0,0xE5,0x00
+       00000686 D6 C6 C3 E6 B0 E5 00 
+   274 0000068D                                 LC131:
+   275 0000068D D2 D1 BD FB D3 C3 00            	DB	0xD2,0xD1,0xBD,0xFB,0xD3,0xC3,0x00
+   276 00000694                                 LC132:
+   277 00000694 D2 D1 C6 F4 D3 C3 00            	DB	0xD2,0xD1,0xC6,0xF4,0xD3,0xC3,0x00
+   278 0000069B                                 LC133:
+   279 0000069B 45 6E 74 65 72 20 BB F2 CB AB   	DB	"Enter ",0xBB,0xF2,0xCB,0xAB,0xBB,0xF7,0xC7,0xD0,0xBB,0xBB," ",0xC6,0xF4,0xD3,0xC3,"/",0xBD,0xFB,0xD3,0xC3,0xA3,0xAC,0xB5,0xE3,0xA1,0xB8,0xD3,0xA6,0xD3,0xC3,0xA1,0xB9,0xD0,0xB4,0xC8,0xEB,0xB4,0xC5,0xC5,0xCC,0x00
+       000006A5 BB F7 C7 D0 BB BB 20 C6 F4 D3 
+       000006AF C3 2F BD FB D3 C3 A3 AC B5 E3 
+       000006B9 A1 B8 D3 A6 D3 C3 A1 B9 D0 B4 
+       000006C3 C8 EB B4 C5 C5 CC 00 
+   280 000006CA                                 LC134:
+   281 000006CA D4 CA D0 ED C1 AA CD F8 B7 C3   	DB	0xD4,0xCA,0xD0,0xED,0xC1,0xAA,0xCD,0xF8,0xB7,0xC3,0xCE,0xCA,0x00
+       000006D4 CE CA 00 
+   282 000006D7                                 LC135:
+   283 000006D7 CE B4 C5 E4 D6 C3 00            	DB	0xCE,0xB4,0xC5,0xE4,0xD6,0xC3,0x00
+   284 000006DE                                 LC136:
+   285 000006DE B2 DF C2 D4 00                  	DB	0xB2,0xDF,0xC2,0xD4,0x00
+   286 000006E3                                 LC137:
+   287 000006E3 D4 CA D0 ED B1 E0 BC AD D7 A2   	DB	0xD4,0xCA,0xD0,0xED,0xB1,0xE0,0xBC,0xAD,0xD7,0xA2,0xB2,0xE1,0xB1,0xED,0x00
+       000006ED B2 E1 B1 ED 00 
+   288 000006F2                                 LC138:
+   289 000006F2 D4 CA D0 ED B9 D8 BB FA 2F D6   	DB	0xD4,0xCA,0xD0,0xED,0xB9,0xD8,0xBB,0xFA,"/",0xD6,0xD8,0xC6,0xF4,0x00
+       000006FC D8 C6 F4 00 
+   290 00000700                                 LC139:
+   291 00000700 D4 CA D0 ED CA B9 D3 C3 C8 CE   	DB	0xD4,0xCA,0xD0,0xED,0xCA,0xB9,0xD3,0xC3,0xC8,0xCE,0xCE,0xF1,0xB9,0xDC,0xC0,0xED,0xC6,0xF7,0x00
+       0000070A CE F1 B9 DC C0 ED C6 F7 00 
+   292 00000713                                 LC140:
+   293 00000713 D7 E9 B2 DF C2 D4 00            	DB	0xD7,0xE9,0xB2,0xDF,0xC2,0xD4,0x00
+   294 0000071A                                 LC141:
+   295 0000071A D3 C3 BB A7 C5 E4 D6 C3 00      	DB	0xD3,0xC3,0xBB,0xA7,0xC5,0xE4,0xD6,0xC3,0x00
+   296 00000723                                 LC142:
+   297 00000723 D4 CA D0 ED B4 B4 BD A8 D0 C2   	DB	0xD4,0xCA,0xD0,0xED,0xB4,0xB4,0xBD,0xA8,0xD0,0xC2,0xD3,0xC3,0xBB,0xA7,0x00
+       0000072D D3 C3 BB A7 00 
+   298 00000732                                 LC143:
+   299 00000732 D4 CA D0 ED B8 FC BB BB D7 C0   	DB	0xD4,0xCA,0xD0,0xED,0xB8,0xFC,0xBB,0xBB,0xD7,0xC0,0xC3,0xE6,0xB1,0xDA,0xD6,0xBD,0x00
+       0000073C C3 E6 B1 DA D6 BD 00 
+   300 00000743                                 LC144:
+   301 00000743 C3 FC C1 EE A3 BA 64 69 72 20   	DB	0xC3,0xFC,0xC1,0xEE,0xA3,0xBA,"dir  df  type F  write F T  del F",0x00
+       0000074D 20 64 66 20 20 74 79 70 65 20 
+       00000757 46 20 20 77 72 69 74 65 20 46 
+       00000761 20 54 20 20 64 65 6C 20 46 00 
+   302 0000076B                                 LC145:
+   303 0000076B 20 20 20 20 20 20 66 69 6C 65   	DB	"      files  fm  tasks  tm  view F  mode W H",0x00
+       00000775 73 20 20 66 6D 20 20 74 61 73 
+       0000077F 6B 73 20 20 74 6D 20 20 76 69 
+       00000789 65 77 20 46 20 20 6D 6F 64 65 
+       00000793 20 57 20 48 00 
+   304 00000798                                 LC146:
+   305 00000798 20 20 20 20 20 20 64 69 73 6B   	DB	"      disk  part  panel  dev  time  paint  lang N",0x00
+       000007A2 20 20 70 61 72 74 20 20 70 61 
+       000007AC 6E 65 6C 20 20 64 65 76 20 20 
+       000007B6 74 69 6D 65 20 20 70 61 69 6E 
+       000007C0 74 20 20 6C 61 6E 67 20 4E 00 
+   306 000007CA                                 LC147:
+   307 000007CA D3 A2 CE C4 00                  	DB	0xD3,0xA2,0xCE,0xC4,0x00
+   308 000007CF                                 LC148:
+   309 000007CF D1 A1 D4 F1 BA F3 C1 A2 BC B4   	DB	0xD1,0xA1,0xD4,0xF1,0xBA,0xF3,0xC1,0xA2,0xBC,0xB4,0xC9,0xFA,0xD0,0xA7,0x00
+       000007D9 C9 FA D0 A7 00 
+   310 000007DE                                 LC149:
+   311 000007DE D6 D0 CE C4 A3 A8 BC F2 CC E5   	DB	0xD6,0xD0,0xCE,0xC4,0xA3,0xA8,0xBC,0xF2,0xCC,0xE5,0xA3,0xA9,0x00
+       000007E8 A3 A9 00 
+   312 000007EB                                 LC150:
+   313 000007EB BC C6 BB AE C8 CE CE F1 00      	DB	0xBC,0xC6,0xBB,0xAE,0xC8,0xCE,0xCE,0xF1,0x00
+   314 000007F4                                 LC151:
+   315 000007F4 B7 FE CE F1 00                  	DB	0xB7,0xFE,0xCE,0xF1,0x00
+   316 000007F9                                 LC152:
+   317 000007F9 D3 C3 BB A7 D5 CB BB A7 00      	DB	0xD3,0xC3,0xBB,0xA7,0xD5,0xCB,0xBB,0xA7,0x00
+   318 00000802                                 LC153:
+   319 00000802 B9 D8 D3 DA 00                  	DB	0xB9,0xD8,0xD3,0xDA,0x00
+   320 00000807                                 LC154:
+   321 00000807 CF D4 CA BE C9 E8 D6 C3 00      	DB	0xCF,0xD4,0xCA,0xBE,0xC9,0xE8,0xD6,0xC3,0x00
+   322 00000810                                 LC155:
+   323 00000810 B9 D8 BB FA 00                  	DB	0xB9,0xD8,0xBB,0xFA,0x00
+   324 00000815                                 LC156:
+   325 00000815 B8 FC BB BB B1 DA D6 BD 00      	DB	0xB8,0xFC,0xBB,0xBB,0xB1,0xDA,0xD6,0xBD,0x00
+   326 0000081E                                 LC157:
+   327 0000081E CA CA C5 E4 C6 F7 00            	DB	0xCA,0xCA,0xC5,0xE4,0xC6,0xF7,0x00
+   328 00000825                                 LC158:
+   329 00000825 D5 FD D4 DA B4 A6 C0 ED 20 2E   	DB	0xD5,0xFD,0xD4,0xDA,0xB4,0xA6,0xC0,0xED," ...",0x00
+       0000082F 2E 2E 00 
+   330 00000832                                 LC159:
+   331 00000832 D6 D8 D0 C2 BB F1 C8 A1 B5 D8   	DB	0xD6,0xD8,0xD0,0xC2,0xBB,0xF1,0xC8,0xA1,0xB5,0xD8,0xD6,0xB7,0x00
+       0000083C D6 B7 00 
+   332 0000083F                                 LC160:
+   333 0000083F 44 4E 53 20 B7 FE CE F1 C6 F7   	DB	"DNS ",0xB7,0xFE,0xCE,0xF1,0xC6,0xF7,0x00
+       00000849 00 
+   334 0000084A                                 LC161:
+   335 0000084A 44 4E 53 20 BD E2 CE F6 00      	DB	"DNS ",0xBD,0xE2,0xCE,0xF6,0x00
+   336 00000853                                 LC162:
+   337 00000853 CE B4 C1 AC BD D3 A3 A8 CE B4   	DB	0xCE,0xB4,0xC1,0xAC,0xBD,0xD3,0xA3,0xA8,0xCE,0xB4,0xBC,0xEC,0xB2,0xE2,0xB5,0xBD,0xCD,0xF8,0xBF,0xA8,0xA3,0xA9,0x00
+       0000085D BC EC B2 E2 B5 BD CD F8 BF A8 
+       00000867 A3 A9 00 
+   338 0000086A                                 LC163:
+   339 0000086A CA A7 B0 DC 00                  	DB	0xCA,0xA7,0xB0,0xDC,0x00
+   340 0000086F                                 LC164:
+   341 0000086F C4 AC C8 CF CD F8 B9 D8 00      	DB	0xC4,0xAC,0xC8,0xCF,0xCD,0xF8,0xB9,0xD8,0x00
+   342 00000878                                 LC165:
+   343 00000878 49 50 20 B5 D8 D6 B7 00         	DB	"IP ",0xB5,0xD8,0xD6,0xB7,0x00
+   344 00000880                                 LC166:
+   345 00000880 4D 41 43 20 B5 D8 D6 B7 00      	DB	"MAC ",0xB5,0xD8,0xD6,0xB7,0x00
+   346 00000889                                 LC167:
+   347 00000889 D7 D3 CD F8 D1 DA C2 EB 00      	DB	0xD7,0xD3,0xCD,0xF8,0xD1,0xDA,0xC2,0xEB,0x00
+   348 00000892                                 LC168:
+   349 00000892 CE B4 BB F1 C8 A1 B5 BD 20 49   	DB	0xCE,0xB4,0xBB,0xF1,0xC8,0xA1,0xB5,0xBD," IP ",0xB5,0xD8,0xD6,0xB7,0x00
+       0000089C 50 20 B5 D8 D6 B7 00 
+   350 000008A3                                 LC169:
+   351 000008A3 B3 C9 B9 A6 00                  	DB	0xB3,0xC9,0xB9,0xA6,0x00
+   352 000008A8                                 LC170:
+   353 000008A8 50 69 6E 67 20 CD F8 B9 D8 00   	DB	"Ping ",0xCD,0xF8,0xB9,0xD8,0x00
+   354 000008B2                                 LC171:
+   355 000008B2 BD E1 B9 FB 00                  	DB	0xBD,0xE1,0xB9,0xFB,0x00
+   356 000008B7                                 LC172:
+   357 000008B7 BD D3 CA D5 00                  	DB	0xBD,0xD3,0xCA,0xD5,0x00
+   358 000008BC                                 LC173:
+   359 000008BC CD F8 C2 E7 D0 AD D2 E9 D5 BB   	DB	0xCD,0xF8,0xC2,0xE7,0xD0,0xAD,0xD2,0xE9,0xD5,0xBB,0xA3,0xBA,"ARP / IP / ICMP / UDP / TCP / DHCP / DNS / HTTP",0x00
+       000008C6 A3 BA 41 52 50 20 2F 20 49 50 
+       000008D0 20 2F 20 49 43 4D 50 20 2F 20 
+       000008DA 55 44 50 20 2F 20 54 43 50 20 
+       000008E4 2F 20 44 48 43 50 20 2F 20 44 
+       000008EE 4E 53 20 2F 20 48 54 54 50 00 
+   360 000008F8                                 LC174:
+   361 000008F8 B5 E3 B0 B4 C5 A5 D6 B4 D0 D0   	DB	0xB5,0xE3,0xB0,0xB4,0xC5,0xA5,0xD6,0xB4,0xD0,0xD0,"  Esc ",0xB9,0xD8,0xB1,0xD5,0x00
+       00000902 20 20 45 73 63 20 B9 D8 B1 D5 
+       0000090C 00 
+   362 0000090D                                 LC175:
+   363 0000090D C1 F7 C1 BF CD B3 BC C6 00      	DB	0xC1,0xF7,0xC1,0xBF,0xCD,0xB3,0xBC,0xC6,0x00
+   364 00000916                                 LC176:
+   365 00000916 B7 A2 CB CD 00                  	DB	0xB7,0xA2,0xCB,0xCD,0x00
+   366 0000091B                                 LC177:
+   367 0000091B D2 D1 C1 AA CD F8 00            	DB	0xD2,0xD1,0xC1,0xAA,0xCD,0xF8,0x00
+   368 00000922                                 LC178:
+   369 00000922 50 69 6E 67 20 44 4E 53 00      	DB	"Ping DNS",0x00
+   370 0000092B                                 LC179:
+   371 0000092B 46 41 54 33 32 20 CE B4 B9 D2   	DB	"FAT32 ",0xCE,0xB4,0xB9,0xD2,0xD4,0xD8,0xA3,0xA1,0x00
+       00000935 D4 D8 A3 A1 00 
+   372 0000093A                                 LC180:
+   373 0000093A CE C4 BC FE B2 BB B4 E6 D4 DA   	DB	0xCE,0xC4,0xBC,0xFE,0xB2,0xBB,0xB4,0xE6,0xD4,0xDA,0x00
+       00000944 00 
+   374 00000945                                 LC181:
+   375 00000945 B6 AF CC AC C1 B4 BD D3 BF E2   	DB	0xB6,0xAF,0xCC,0xAC,0xC1,0xB4,0xBD,0xD3,0xBF,0xE2,0x00
+       0000094F 00 
+   376 00000950                                 LC182:
+   377 00000950 D2 D1 BC D3 D4 D8 20 44 4C 4C   	DB	0xD2,0xD1,0xBC,0xD3,0xD4,0xD8," DLL",0x00
+       0000095A 00 
+   378 0000095B                                 LC183:
+   379 0000095B BA AC B5 BC C8 EB B1 ED 00      	DB	0xBA,0xAC,0xB5,0xBC,0xC8,0xEB,0xB1,0xED,0x00
+   380 00000964                                 LC184:
+   381 00000964 D5 D2 B2 BB B5 BD D2 C0 C0 B5   	DB	0xD5,0xD2,0xB2,0xBB,0xB5,0xBD,0xD2,0xC0,0xC0,0xB5,0xB5,0xC4," DLL",0x00
+       0000096E B5 C4 20 44 4C 4C 00 
+   382 00000975                                 LC185:
+   383 00000975 D4 B2 00                        	DB	0xD4,0xB2,0x00
+   384 00000978                                 LC186:
+   385 00000978 C7 E5 BF D5 00                  	DB	0xC7,0xE5,0xBF,0xD5,0x00
+   386 0000097D                                 LC187:
+   387 0000097D D1 DD CA BE 00                  	DB	0xD1,0xDD,0xCA,0xBE,0x00
+   388 00000982                                 LC188:
+   389 00000982 CD BC CA BE A3 BA CD F8 B8 F1   	DB	0xCD,0xBC,0xCA,0xBE,0xA3,0xBA,0xCD,0xF8,0xB8,0xF1," / ",0xD5,0xFD,0xCF,0xD2,0xC7,0xFA,0xCF,0xDF," / ",0xD4,0xB2," / ",0xB6,0xE0,0xB1,0xDF,0xD0,0xCE," / ",0xBD,0xA5,0xB1,0xE4," / ",0xD4,0xB2,0xBD,0xC7,0xBE,0xD8,0xD0,0xCE,0xA3,0xA8,"GDI ",0xCD,0xBC,0xD4,0xAA,0xA3,0xA9,0x00
+       0000098C 20 2F 20 D5 FD CF D2 C7 FA CF 
+       00000996 DF 20 2F 20 D4 B2 20 2F 20 B6 
+       000009A0 E0 B1 DF D0 CE 20 2F 20 BD A5 
+       000009AA B1 E4 20 2F 20 D4 B2 BD C7 BE 
+       000009B4 D8 D0 CE A3 A8 47 44 49 20 CD 
+       000009BE BC D4 AA A3 A9 00 
+   390 000009C4                                 LC189:
+   391 000009C4 D6 B1 CF DF 00                  	DB	0xD6,0xB1,0xCF,0xDF,0x00
+   392 000009C9                                 LC190:
+   393 000009C9 BB AD B1 CA 00                  	DB	0xBB,0xAD,0xB1,0xCA,0x00
+   394 000009CE                                 LC191:
+   395 000009CE BE D8 D0 CE 00                  	DB	0xBE,0xD8,0xD0,0xCE,0x00
+   396 000009D3                                 LC192:
+   397 000009D3 B8 F1 CA BD B4 ED CE F3 A3 AC   	DB	0xB8,0xF1,0xCA,0xBD,0xB4,0xED,0xCE,0xF3,0xA3,0xAC,0xD3,0xA6,0xCE,0xAA," ",0xBC,0xFC,"=",0xD6,0xB5,0x00
+       000009DD D3 A6 CE AA 20 BC FC 3D D6 B5 
+       000009E7 00 
+   398 000009E8                                 LC193:
+   399 000009E8 C6 F4 B6 AF B4 CE CA FD 00      	DB	0xC6,0xF4,0xB6,0xAF,0xB4,0xCE,0xCA,0xFD,0x00
+   400 000009F1                                 LC194:
+   401 000009F1 CA E4 C8 EB 20 BC FC 3D D6 B5   	DB	0xCA,0xE4,0xC8,0xEB," ",0xBC,0xFC,"=",0xD6,0xB5," ",0xBB,0xD8,0xB3,0xB5,0xD0,0xB4,0xC8,0xEB,0xB2,0xA2,0xB1,0xA3,0xB4,0xE6,0xB5,0xBD," REG.DAT",0x00
+       000009FB 20 BB D8 B3 B5 D0 B4 C8 EB B2 
+       00000A05 A2 B1 A3 B4 E6 B5 BD 20 52 45 
+       00000A0F 47 2E 44 41 54 00 
+   402 00000A15                                 LC195:
+   403 00000A15 BC C6 CB E3 BB FA C3 FB 00      	DB	0xBC,0xC6,0xCB,0xE3,0xBB,0xFA,0xC3,0xFB,0x00
+   404 00000A1E                                 LC196:
+   405 00000A1E BC FC 00                        	DB	0xBC,0xFC,0x00
+   406 00000A21                                 LC197:
+   407 00000A21 D2 D1 B1 A3 B4 E6 00            	DB	0xD2,0xD1,0xB1,0xA3,0xB4,0xE6,0x00
+   408 00000A28                                 LC198:
+   409 00000A28 CF B5 CD B3 00                  	DB	0xCF,0xB5,0xCD,0xB3,0x00
+   410 00000A2D                                 LC199:
+   411 00000A2D D3 C3 BB A7 C3 FB 00            	DB	0xD3,0xC3,0xBB,0xA7,0xC3,0xFB,0x00
+   412 00000A34                                 LC200:
+   413 00000A34 D6 B5 00                        	DB	0xD6,0xB5,0x00
+   414 00000A37                                 LC201:
+   415 00000A37 D6 B4 D0 D0 A3 BA 00            	DB	0xD6,0xB4,0xD0,0xD0,0xA3,0xBA,0x00
+   416 00000A3E                                 LC202:
+   417 00000A3E CC ED BC D3 00                  	DB	0xCC,0xED,0xBC,0xD3,0x00
+   418 00000A43                                 LC203:
+   419 00000A43 C3 FC C1 EE 00                  	DB	0xC3,0xFC,0xC1,0xEE,0x00
+   420 00000A48                                 LC204:
+   421 00000A48 BD FB D3 C3 00                  	DB	0xBD,0xFB,0xD3,0xC3,0x00
+   422 00000A4D                                 LC205:
+   423 00000A4D BB B9 C3 BB D3 D0 BC C6 BB AE   	DB	0xBB,0xB9,0xC3,0xBB,0xD3,0xD0,0xBC,0xC6,0xBB,0xAE,0xC8,0xCE,0xCE,0xF1,0xA3,0xAC,0xB5,0xE3,0xA1,0xB8,0xD0,0xC2,0xBD,0xA8,0xC8,0xCE,0xCE,0xF1,0xA1,0xB9,0x00
+       00000A57 C8 CE CE F1 A3 AC B5 E3 A1 B8 
+       00000A61 D0 C2 BD A8 C8 CE CE F1 A1 B9 
+       00000A6B 00 
+   424 00000A6C                                 LC206:
+   425 00000A6C C6 F4 D3 C3 00                  	DB	0xC6,0xF4,0xD3,0xC3,0x00
+   426 00000A71                                 LC207:
+   427 00000A71 BC E4 B8 F4 28 C3 EB 29 00      	DB	0xBC,0xE4,0xB8,0xF4,"(",0xC3,0xEB,")",0x00
+   428 00000A7A                                 LC208:
+   429 00000A7A A1 FC A1 FD 20 D1 A1 D4 F1 A3   	DB	0xA1,0xFC,0xA1,0xFD," ",0xD1,0xA1,0xD4,0xF1,0xA3,0xAC,"Space ",0xC6,0xF4,0xD3,0xC3,"/",0xBD,0xFB,0xD3,0xC3,0xA3,0xAC,"Del ",0xC9,0xBE,0xB3,0xFD,0xA3,0xAC,"N ",0xD0,0xC2,0xBD,0xA8,0x00
+       00000A84 AC 53 70 61 63 65 20 C6 F4 D3 
+       00000A8E C3 2F BD FB D3 C3 A3 AC 44 65 
+       00000A98 6C 20 C9 BE B3 FD A3 AC 4E 20 
+       00000AA2 D0 C2 BD A8 00 
+   430 00000AA7                                 LC209:
+   431 00000AA7 C9 CF B4 CE D4 CB D0 D0 00      	DB	0xC9,0xCF,0xB4,0xCE,0xD4,0xCB,0xD0,0xD0,0x00
+   432 00000AB0                                 LC210:
+   433 00000AB0 C8 CE CE F1 C3 FB 00            	DB	0xC8,0xCE,0xCE,0xF1,0xC3,0xFB,0x00
+   434 00000AB7                                 LC211:
+   435 00000AB7 D0 C2 BD A8 C8 CE CE F1 00      	DB	0xD0,0xC2,0xBD,0xA8,0xC8,0xCE,0xCE,0xF1,0x00
+   436 00000AC0                                 LC212:
+   437 00000AC0 D0 C2 BD A8 BC C6 BB AE C8 CE   	DB	0xD0,0xC2,0xBD,0xA8,0xBC,0xC6,0xBB,0xAE,0xC8,0xCE,0xCE,0xF1,0x00
+       00000ACA CE F1 00 
+   438 00000ACD                                 LC213:
+   439 00000ACD B8 D0 D0 BB CA B9 D3 C3 20 4D   	DB	0xB8,0xD0,0xD0,0xBB,0xCA,0xB9,0xD3,0xC3," MyOS",0x00
+       00000AD7 79 4F 53 00 
+   440 00000ADB                                 LC214:
+   441 00000ADB D5 FD D4 DA B9 D8 BB FA A1 AD   	DB	0xD5,0xFD,0xD4,0xDA,0xB9,0xD8,0xBB,0xFA,0xA1,0xAD,0x00
+       00000AE5 00 
+   442 00000AE6                                 LC215:
+   443 00000AE6 B9 D8 D3 DA 20 4D 79 4F 53 00   	DB	0xB9,0xD8,0xD3,0xDA," MyOS",0x00
+   444 00000AF0                                 LC216:
+   445 00000AF0 D3 EF D1 D4 20 2F 20 4C 61 6E   	DB	0xD3,0xEF,0xD1,0xD4," / Language",0x00
+       00000AFA 67 75 61 67 65 00 
+   446 00000B00                                 LC217:
+   447 00000B00 C7 D0 BB BB B7 D6 B1 E6 C2 CA   	DB	0xC7,0xD0,0xBB,0xBB,0xB7,0xD6,0xB1,0xE6,0xC2,0xCA,0x00
+       00000B0A 00 
+   448 00000B0B                                 LC218:
+   449 00000B0B 4D 79 4F 53 20 31 31 2E 30 20   	DB	"MyOS 11.0 ",0xD6,0xD0,0xCE,0xC4,0xB0,0xE6,0x00
+       00000B15 D6 D0 CE C4 B0 E6 00 
+   450 00000B1C                                 LC219:
+   451 00000B1C D5 FD D4 DA C6 F4 B6 AF 20 4D   	DB	0xD5,0xFD,0xD4,0xDA,0xC6,0xF4,0xB6,0xAF," MyOS 11.0 ",0xD6,0xD0,0xCE,0xC4,0xB0,0xE6," ...",0x00
+       00000B26 79 4F 53 20 31 31 2E 30 20 D6 
+       00000B30 D0 CE C4 B0 E6 20 2E 2E 2E 00 
+   452 00000B3A                                 LC220:
+   453 00000B3A BC EC B2 E2 CF D4 BF A8 D3 EB   	DB	0xBC,0xEC,0xB2,0xE2,0xCF,0xD4,0xBF,0xA8,0xD3,0xEB,0xCF,0xD4,0xCA,0xBE,0xC4,0xA3,0xCA,0xBD," ...",0x00
+       00000B44 CF D4 CA BE C4 A3 CA BD 20 2E 
+       00000B4E 2E 2E 00 
+   454 00000B51                                 LC221:
+   455 00000B51 B3 F5 CA BC BB AF C4 DA B4 E6   	DB	0xB3,0xF5,0xCA,0xBC,0xBB,0xAF,0xC4,0xDA,0xB4,0xE6,0xD3,0xEB,0xC8,0xCE,0xCE,0xF1,0xB5,0xF7,0xB6,0xC8," ...",0x00
+       00000B5B D3 EB C8 CE CE F1 B5 F7 B6 C8 
+       00000B65 20 2E 2E 2E 00 
+   456 00000B6A                                 LC222:
+   457 00000B6A B6 C1 C8 A1 20 41 54 41 20 D3   	DB	0xB6,0xC1,0xC8,0xA1," ATA ",0xD3,0xB2,0xC5,0xCC," ...",0x00
+       00000B74 B2 C5 CC 20 2E 2E 2E 00 
+   458 00000B7C                                 LC223:
+   459 00000B7C B9 D2 D4 D8 20 46 41 54 33 32   	DB	0xB9,0xD2,0xD4,0xD8," FAT32 / NTFS ",0xCE,0xC4,0xBC,0xFE,0xCF,0xB5,0xCD,0xB3," ...",0x00
+       00000B86 20 2F 20 4E 54 46 53 20 CE C4 
+       00000B90 BC FE CF B5 CD B3 20 2E 2E 2E 
+       00000B9A 00 
+   460 00000B9B                                 LC224:
+   461 00000B9B D4 D8 C8 EB D6 D0 CE C4 D7 D6   	DB	0xD4,0xD8,0xC8,0xEB,0xD6,0xD0,0xCE,0xC4,0xD7,0xD6,0xBF,0xE2," ...",0x00
+       00000BA5 BF E2 20 2E 2E 2E 00 
+   462 00000BAC                                 LC225:
+   463 00000BAC C6 F4 B6 AF CD BC D0 CE D7 C0   	DB	0xC6,0xF4,0xB6,0xAF,0xCD,0xBC,0xD0,0xCE,0xD7,0xC0,0xC3,0xE6," ...",0x00
+       00000BB6 C3 E6 20 2E 2E 2E 00 
+   464 00000BBD                                 LC226:
+   465 00000BBD BC EC B2 E2 CD F8 BF A8 20 28   	DB	0xBC,0xEC,0xB2,0xE2,0xCD,0xF8,0xBF,0xA8," (RTL8139) ...",0x00
+       00000BC7 52 54 4C 38 31 33 39 29 20 2E 
+       00000BD1 2E 2E 00 
+   466 00000BD4                                 LC227:
+   467 00000BD4 D7 D4 B6 AF 00                  	DB	0xD7,0xD4,0xB6,0xAF,0x00
+   468 00000BD9                                 LC228:
+   469 00000BD9 B8 C3 B7 FE CE F1 D2 D1 B1 BB   	DB	0xB8,0xC3,0xB7,0xFE,0xCE,0xF1,0xD2,0xD1,0xB1,0xBB,0xBD,0xFB,0xD3,0xC3,0xA3,0xAC,0xC7,0xEB,0xCF,0xC8,0xB0,0xD1,0xC6,0xF4,0xB6,0xAF,0xC0,0xE0,0xD0,0xCD,0xB8,0xC4,0xCE,0xAA,0xD7,0xD4,0xB6,0xAF,0xBB,0xF2,0xCA,0xD6,0xB6,0xAF,0x00
+       00000BE3 BD FB D3 C3 A3 AC C7 EB CF C8 
+       00000BED B0 D1 C6 F4 B6 AF C0 E0 D0 CD 
+       00000BF7 B8 C4 CE AA D7 D4 B6 AF BB F2 
+       00000C01 CA D6 B6 AF 00 
+   470 00000C06                                 LC229:
+   471 00000C06 C3 E8 CA F6 00                  	DB	0xC3,0xE8,0xCA,0xF6,0x00
+   472 00000C0B                                 LC230:
+   473 00000C0B D2 F4 C6 B5 CA E4 B3 F6 A3 A8   	DB	0xD2,0xF4,0xC6,0xB5,0xCA,0xE4,0xB3,0xF6,0xA3,0xA8,"SB16 ",0xC9,0xF9,0xBF,0xA8,0xA3,0xA9,0x00
+       00000C15 53 42 31 36 20 C9 F9 BF A8 A3 
+       00000C1F A9 00 
+   474 00000C21                                 LC231:
+   475 00000C21 46 54 50 20 CE C4 BC FE B4 AB   	DB	"FTP ",0xCE,0xC4,0xBC,0xFE,0xB4,0xAB,0xCA,0xE4,0xB7,0xFE,0xCE,0xF1,0x00
+       00000C2B CA E4 B7 FE CE F1 00 
+   476 00000C32                                 LC232:
+   477 00000C32 CD F8 C2 E7 B7 FE CE F1 A3 A8   	DB	0xCD,0xF8,0xC2,0xE7,0xB7,0xFE,0xCE,0xF1,0xA3,0xA8,"TCP/IP",0xA1,0xA2,"DHCP",0xA1,0xA2,"DNS",0xA3,0xA9,0x00
+       00000C3C 54 43 50 2F 49 50 A1 A2 44 48 
+       00000C46 43 50 A1 A2 44 4E 53 A3 A9 00 
+   478 00000C50                                 LC233:
+   479 00000C50 B4 F2 D3 A1 B6 D3 C1 D0 A3 A8   	DB	0xB4,0xF2,0xD3,0xA1,0xB6,0xD3,0xC1,0xD0,0xA3,0xA8,0xCE,0xB4,0xD7,0xB0,0xB4,0xF2,0xD3,0xA1,0xBB,0xFA,0xA3,0xA9,0x00
+       00000C5A CE B4 D7 B0 B4 F2 D3 A1 BB FA 
+       00000C64 A3 A9 00 
+   480 00000C67                                 LC234:
+   481 00000C67 BC C6 BB AE C8 CE CE F1 B5 F7   	DB	0xBC,0xC6,0xBB,0xAE,0xC8,0xCE,0xCE,0xF1,0xB5,0xF7,0xB6,0xC8,0xB7,0xFE,0xCE,0xF1,0x00
+       00000C71 B6 C8 B7 FE CE F1 00 
+   482 00000C78                                 LC235:
+   483 00000C78 53 4D 42 20 2F 20 43 49 46 53   	DB	"SMB / CIFS ",0xB9,0xB2,0xCF,0xED,0xB7,0xC3,0xCE,0xCA,0x00
+       00000C82 20 B9 B2 CF ED B7 C3 CE CA 00 
+   484 00000C8C                                 LC236:
+   485 00000C8C 53 53 48 20 2F 20 54 65 6C 6E   	DB	"SSH / Telnet ",0xD4,0xB6,0xB3,0xCC,0xD6,0xD5,0xB6,0xCB,0x00
+       00000C96 65 74 20 D4 B6 B3 CC D6 D5 B6 
+       00000CA0 CB 00 
+   486 00000CA2                                 LC237:
+   487 00000CA2 CF B5 CD B3 CA B1 BC E4 D3 EB   	DB	0xCF,0xB5,0xCD,0xB3,0xCA,0xB1,0xBC,0xE4,0xD3,0xEB,0xCA,0xB1,0xD6,0xD3,0xB7,0xFE,0xCE,0xF1,0x00
+       00000CAC CA B1 D6 D3 B7 FE CE F1 00 
+   488 00000CB5                                 LC238:
+   489 00000CB5 A1 FC A1 FD 20 D1 A1 D4 F1 B7   	DB	0xA1,0xFC,0xA1,0xFD," ",0xD1,0xA1,0xD4,0xF1,0xB7,0xFE,0xCE,0xF1,0xA3,0xAC,"Enter ",0xC6,0xF4,0xB6,0xAF,"/",0xCD,0xA3,0xD6,0xB9,0xA3,0xAC,0xD2,0xB2,0xBF,0xC9,0xD3,0xC3,0xCF,0xC2,0xB7,0xBD,0xB0,0xB4,0xC5,0xA5,0x00
+       00000CBF FE CE F1 A3 AC 45 6E 74 65 72 
+       00000CC9 20 C6 F4 B6 AF 2F CD A3 D6 B9 
+       00000CD3 A3 AC D2 B2 BF C9 D3 C3 CF C2 
+       00000CDD B7 BD B0 B4 C5 A5 00 
+   490 00000CE4                                 LC239:
+   491 00000CE4 CA D6 B6 AF 00                  	DB	0xCA,0xD6,0xB6,0xAF,0x00
+   492 00000CE9                                 LC240:
+   493 00000CE9 D5 FD D4 DA D4 CB D0 D0 00      	DB	0xD5,0xFD,0xD4,0xDA,0xD4,0xCB,0xD0,0xD0,0x00
+   494 00000CF2                                 LC241:
+   495 00000CF2 C6 F4 B6 AF 00                  	DB	0xC6,0xF4,0xB6,0xAF,0x00
+   496 00000CF7                                 LC242:
+   497 00000CF7 C6 F4 B6 AF C0 E0 D0 CD 00      	DB	0xC6,0xF4,0xB6,0xAF,0xC0,0xE0,0xD0,0xCD,0x00
+   498 00000D00                                 LC243:
+   499 00000D00 CD A3 D6 B9 00                  	DB	0xCD,0xA3,0xD6,0xB9,0x00
+   500 00000D05                                 LC244:
+   501 00000D05 D2 D1 CD A3 D6 B9 00            	DB	0xD2,0xD1,0xCD,0xA3,0xD6,0xB9,0x00
+   502 00000D0C                                 LC245:
+   503 00000D0C B4 C5 C5 CC 00                  	DB	0xB4,0xC5,0xC5,0xCC,0x00
+   504 00000D11                                 LC246:
+   505 00000D11 D5 FD B3 A3 00                  	DB	0xD5,0xFD,0xB3,0xA3,0x00
+   506 00000D16                                 LC247:
+   507 00000D16 BB E1 BB B0 00                  	DB	0xBB,0xE1,0xBB,0xB0,0x00
+   508 00000D1B                                 LC248:
+   509 00000D1B B0 E6 B1 BE 00                  	DB	0xB0,0xE6,0xB1,0xBE,0x00
+   510 00000D20                                 LC249:
+   511 00000D20 CE C4 BC FE 00                  	DB	0xCE,0xC4,0xBC,0xFE,0x00
+   512 00000D25                                 LC250:
+   513 00000D25 BF AA CA BC 00                  	DB	0xBF,0xAA,0xCA,0xBC,0x00
+   514 00000D2A                                 LC251:
+   515 00000D2A 43 50 55 20 CA B9 D3 C3 C2 CA   	DB	"CPU ",0xCA,0xB9,0xD3,0xC3,0xC2,0xCA,0x00
+       00000D34 00 
+   516 00000D35                                 LC252:
+   517 00000D35 43 50 55 20 CA B9 D3 C3 C2 CA   	DB	"CPU ",0xCA,0xB9,0xD3,0xC3,0xC2,0xCA,0xC0,0xFA,0xCA,0xB7,0xA3,0xA8,0xD7,0xEE,0xBD,0xFC," 60 ",0xC3,0xEB,0xA3,0xA9,0x00
+       00000D3F C0 FA CA B7 A3 A8 D7 EE BD FC 
+       00000D49 20 36 30 20 C3 EB A3 A9 00 
+   518 00000D52                                 LC253:
+   519 00000D52 B4 C5 C5 CC CA B9 D3 C3 C2 CA   	DB	0xB4,0xC5,0xC5,0xCC,0xCA,0xB9,0xD3,0xC3,0xC2,0xCA,0x00
+       00000D5C 00 
+   520 00000D5D                                 LC254:
+   521 00000D5D CA A3 D3 E0 00                  	DB	0xCA,0xA3,0xD3,0xE0,0x00
+   522 00000D62                                 LC255:
+   523 00000D62 BD E1 CA F8 C8 CE CE F1 00      	DB	0xBD,0xE1,0xCA,0xF8,0xC8,0xCE,0xCE,0xF1,0x00
+   524 00000D6B                                 LC256:
+   525 00000D6B BF D5 CF D0 00                  	DB	0xBF,0xD5,0xCF,0xD0,0x00
+   526 00000D70                                 LC257:
+   527 00000D70 BA C5 00                        	DB	0xBA,0xC5,0x00
+   528 00000D73                                 LC258:
+   529 00000D73 C8 CE CE F1 C1 D0 B1 ED 20 20   	DB	0xC8,0xCE,0xCE,0xF1,0xC1,0xD0,0xB1,0xED,"  Esc=",0xB9,0xD8,0xB1,0xD5,0x00
+       00000D7D 45 73 63 3D B9 D8 B1 D5 00 
+   530 00000D86                                 LC259:
+   531 00000D86 B5 C7 C2 BC D3 C3 BB A7 00      	DB	0xB5,0xC7,0xC2,0xBC,0xD3,0xC3,0xBB,0xA7,0x00
+   532 00000D8F                                 LC260:
+   533 00000D8F D7 A2 CF FA 00                  	DB	0xD7,0xA2,0xCF,0xFA,0x00
+   534 00000D94                                 LC261:
+   535 00000D94 B2 E3 00                        	DB	0xB2,0xE3,0x00
+   536 00000D97                                 LC262:
+   537 00000D97 C4 DA B4 E6 CA B9 D3 C3 C2 CA   	DB	0xC4,0xDA,0xB4,0xE6,0xCA,0xB9,0xD3,0xC3,0xC2,0xCA,0x00
+       00000DA1 00 
+   538 00000DA2                                 LC263:
+   539 00000DA2 4D 42 00                        	DB	"MB",0x00
+   540 00000DA5                                 LC264:
+   541 00000DA5 B5 B1 C7 B0 D6 BB D3 D0 D5 E2   	DB	0xB5,0xB1,0xC7,0xB0,0xD6,0xBB,0xD3,0xD0,0xD5,0xE2,0xD2,0xBB,0xB8,0xF6,0xB5,0xC7,0xC2,0xBC,0xBB,0xE1,0xBB,0xB0,0x00
+       00000DAF D2 BB B8 F6 B5 C7 C2 BC BB E1 
+       00000DB9 BB B0 00 
+   542 00000DBC                                 LC265:
+   543 00000DBC CE EF C0 ED C4 DA B4 E6 00      	DB	0xCE,0xEF,0xC0,0xED,0xC4,0xDA,0xB4,0xE6,0x00
+   544 00000DC5                                 LC266:
+   545 00000DC5 50 49 44 00                     	DB	"PID",0x00
+   546 00000DC9                                 LC267:
+   547 00000DC9 D3 C5 00                        	DB	0xD3,0xC5,0x00
+   548 00000DCC                                 LC268:
+   549 00000DCC D3 C5 CF C8 BC B6 00            	DB	0xD3,0xC5,0xCF,0xC8,0xBC,0xB6,0x00
+   550 00000DD3                                 LC269:
+   551 00000DD3 D4 CB D0 D0 00                  	DB	0xD4,0xCB,0xD0,0xD0,0x00
+   552 00000DD8                                 LC270:
+   553 00000DD8 D0 DD C3 DF 00                  	DB	0xD0,0xDD,0xC3,0xDF,0x00
+   554 00000DDD                                 LC271:
+   555 00000DDD C6 F4 B6 AF CF EE 00            	DB	0xC6,0xF4,0xB6,0xAF,0xCF,0xEE,0x00
+   556 00000DE4                                 LC272:
+   557 00000DE4 C7 D0 BB BB D3 C3 BB A7 00      	DB	0xC7,0xD0,0xBB,0xBB,0xD3,0xC3,0xBB,0xA7,0x00
+   558 00000DED                                 LC273:
+   559 00000DED D0 D4 C4 DC 00                  	DB	0xD0,0xD4,0xC4,0xDC,0x00
+   560 00000DF2                                 LC274:
+   561 00000DF2 BD F8 B3 CC 00                  	DB	0xBD,0xF8,0xB3,0xCC,0x00
+   562 00000DF7                                 LC275:
+   563 00000DF7 D3 C3 BB A7 00                  	DB	0xD3,0xC3,0xBB,0xA7,0x00
+   564 00000DFC                                 LC276:
+   565 00000DFC C8 CE CE F1 C3 FB B3 C6 00      	DB	0xC8,0xCE,0xCE,0xF1,0xC3,0xFB,0xB3,0xC6,0x00
+   566 00000E05                                 LC277:
+   567 00000E05 D7 DC C4 DA B4 E6 00            	DB	0xD7,0xDC,0xC4,0xDA,0xB4,0xE6,0x00
+   568 00000E0C                                 LC278:
+   569 00000E0C B1 B1 BE A9 20 20 55 54 43 2B   	DB	0xB1,0xB1,0xBE,0xA9,"  UTC+8",0x00
+       00000E16 38 00 
+   570 00000E18                                 LC279:
+   571 00000E18 B6 AB BE A9 20 20 55 54 43 2B   	DB	0xB6,0xAB,0xBE,0xA9,"  UTC+9",0x00
+       00000E22 39 00 
+   572 00000E24                                 LC280:
+   573 00000E24 CF A4 C4 E1 20 20 55 54 43 2B   	DB	0xCF,0xA4,0xC4,0xE1,"  UTC+10",0x00
+       00000E2E 31 30 00 
+   574 00000E31                                 LC281:
+   575 00000E31 B5 CF B0 DD 20 20 55 54 43 2B   	DB	0xB5,0xCF,0xB0,0xDD,"  UTC+4",0x00
+       00000E3B 34 00 
+   576 00000E3D                                 LC282:
+   577 00000E3D C4 AA CB B9 BF C6 20 20 55 54   	DB	0xC4,0xAA,0xCB,0xB9,0xBF,0xC6,"  UTC+3",0x00
+       00000E47 43 2B 33 00 
+   578 00000E4B                                 LC283:
+   579 00000E4B B0 CD C0 E8 20 20 55 54 43 2B   	DB	0xB0,0xCD,0xC0,0xE8,"  UTC+1",0x00
+       00000E55 31 00 
+   580 00000E57                                 LC284:
+   581 00000E57 C2 D7 B6 D8 20 20 55 54 43 2B   	DB	0xC2,0xD7,0xB6,0xD8,"  UTC+0",0x00
+       00000E61 30 00 
+   582 00000E63                                 LC285:
+   583 00000E63 C5 A6 D4 BC 20 20 55 54 43 2D   	DB	0xC5,0xA6,0xD4,0xBC,"  UTC-5",0x00
+       00000E6D 35 00 
+   584 00000E6F                                 LC286:
+   585 00000E6F C2 E5 C9 BC ED B6 20 20 55 54   	DB	0xC2,0xE5,0xC9,0xBC,0xED,0xB6,"  UTC-8",0x00
+       00000E79 43 2D 38 00 
+   586 00000E7D                                 LC287:
+   587 00000E7D B9 DC C0 ED D4 B1 00            	DB	0xB9,0xDC,0xC0,0xED,0xD4,0xB1,0x00
+   588 00000E84                                 LC288:
+   589 00000E84 CD B7 CF F1 00                  	DB	0xCD,0xB7,0xCF,0xF1,0x00
+   590 00000E89                                 LC289:
+   591 00000E89 B4 B4 BD A8 00                  	DB	0xB4,0xB4,0xBD,0xA8,0x00
+   592 00000E8E                                 LC290:
+   593 00000E8E CA D7 B4 CE D4 CB D0 D0 A3 BA   	DB	0xCA,0xD7,0xB4,0xCE,0xD4,0xCB,0xD0,0xD0,0xA3,0xBA,0xC7,0xEB,0xCF,0xC8,0xB4,0xB4,0xBD,0xA8,0xD3,0xC3,0xBB,0xA7,0x00
+       00000E98 C7 EB CF C8 B4 B4 BD A8 D3 C3 
+       00000EA2 BB A7 00 
+   594 00000EA5                                 LC291:
+   595 00000EA5 C8 AB C3 FB 00                  	DB	0xC8,0xAB,0xC3,0xFB,0x00
+   596 00000EAA                                 LC292:
+   597 00000EAA B5 C7 C2 BC 00                  	DB	0xB5,0xC7,0xC2,0xBC,0x00
+   598 00000EAF                                 LC293:
+   599 00000EAF B5 B1 C7 B0 D3 C3 BB A7 00      	DB	0xB5,0xB1,0xC7,0xB0,0xD3,0xC3,0xBB,0xA7,0x00
+   600 00000EB8                                 LC294:
+   601 00000EB8 D0 C2 BD A8 D3 C3 BB A7 00      	DB	0xD0,0xC2,0xBD,0xA8,0xD3,0xC3,0xBB,0xA7,0x00
+   602 00000EC1                                 LC295:
+   603 00000EC1 C3 DC C2 EB 00                  	DB	0xC3,0xDC,0xC2,0xEB,0x00
+   604 00000EC6                                 LC296:
+   605 00000EC6 C3 DC C2 EB B4 ED CE F3 00      	DB	0xC3,0xDC,0xC2,0xEB,0xB4,0xED,0xCE,0xF3,0x00
+   606 00000ECF                                 LC297:
+   607 00000ECF B1 EA D7 BC D3 C3 BB A7 00      	DB	0xB1,0xEA,0xD7,0xBC,0xD3,0xC3,0xBB,0xA7,0x00
+   608 00000ED8                                 LC298:
+   609 00000ED8 BB B6 D3 AD 00                  	DB	0xBB,0xB6,0xD3,0xAD,0x00
+   610 00000EDD                                 LC299:
+   611 00000EDD C9 CF CF C2 BC FC B7 AD D2 B3   	DB	0xC9,0xCF,0xCF,0xC2,0xBC,0xFC,0xB7,0xAD,0xD2,0xB3,"  Esc=",0xB9,0xD8,0xB1,0xD5,0x00
+       00000EE7 20 20 45 73 63 3D B9 D8 B1 D5 
+       00000EF1 00 
+   612 00000EF2                                 LC300:
+   613 00000EF2 CE C4 BC FE B2 BB B4 E6 D4 DA   	DB	0xCE,0xC4,0xBC,0xFE,0xB2,0xBB,0xB4,0xE6,0xD4,0xDA,0xBB,0xF2,0xCC,0xAB,0xB4,0xF3,0x00
+       00000EFC BB F2 CC AB B4 F3 00 
+   614 00000F03                                 LC301:
+   615 00000F03 D0 C7 C6 DA D2 BB 00            	DB	0xD0,0xC7,0xC6,0xDA,0xD2,0xBB,0x00
+   616 00000F0A                                 LC302:
+   617 00000F0A D0 C7 C6 DA B6 FE 00            	DB	0xD0,0xC7,0xC6,0xDA,0xB6,0xFE,0x00
+   618 00000F11                                 LC303:
+   619 00000F11 D0 C7 C6 DA C8 FD 00            	DB	0xD0,0xC7,0xC6,0xDA,0xC8,0xFD,0x00
+   620 00000F18                                 LC304:
+   621 00000F18 D0 C7 C6 DA CB C4 00            	DB	0xD0,0xC7,0xC6,0xDA,0xCB,0xC4,0x00
+   622 00000F1F                                 LC305:
+   623 00000F1F D0 C7 C6 DA CE E5 00            	DB	0xD0,0xC7,0xC6,0xDA,0xCE,0xE5,0x00
+   624 00000F26                                 LC306:
+   625 00000F26 D0 C7 C6 DA C1 F9 00            	DB	0xD0,0xC7,0xC6,0xDA,0xC1,0xF9,0x00
+   626 00000F2D                                 LC307:
+   627 00000F2D D0 C7 C6 DA C8 D5 00            	DB	0xD0,0xC7,0xC6,0xDA,0xC8,0xD5,0x00
+   628 00000F34                                 LC308:
+   629 00000F34 CE D2 B5 C4 B5 E7 C4 D4 20 2D   	DB	0xCE,0xD2,0xB5,0xC4,0xB5,0xE7,0xC4,0xD4," - FAT32 ",0xB1,0xBE,0xB5,0xD8,0xB4,0xC5,0xC5,0xCC,0x00
+       00000F3E 20 46 41 54 33 32 20 B1 BE B5 
+       00000F48 D8 B4 C5 C5 CC 00 
+   630 00000F4E                                 LC309:
+   631 00000F4E CD F8 C2 E7 D7 B4 CC AC 00      	DB	0xCD,0xF8,0xC2,0xE7,0xD7,0xB4,0xCC,0xAC,0x00
+   632 00000F57                                 LC310:
+   633 00000F57 D7 A2 B2 E1 B1 ED B1 E0 BC AD   	DB	0xD7,0xA2,0xB2,0xE1,0xB1,0xED,0xB1,0xE0,0xBC,0xAD,0xC6,0xF7,0x00
+       00000F61 C6 F7 00 
+   634 00000F64                                 LC311:
+   635 00000F64 C8 D5 C6 DA BA CD CA B1 BC E4   	DB	0xC8,0xD5,0xC6,0xDA,0xBA,0xCD,0xCA,0xB1,0xBC,0xE4,0x00
+       00000F6E 00 
+   636 00000F6F                                 LC312:
+   637 00000F6F CE C4 B1 BE B2 E9 BF B4 C6 F7   	DB	0xCE,0xC4,0xB1,0xBE,0xB2,0xE9,0xBF,0xB4,0xC6,0xF7,0x00
+       00000F79 00 
+   638 00000F7A                                 LC313:
+   639 00000F7A 46 69 6C 65 20 73 79 73 74 65   	DB	"File system",0x00
+       00000F84 6D 00 
+   640 00000F86                                 LC314:
+   641 00000F86 4B 65 72 6E 65 6C 00            	DB	"Kernel",0x00
+   642 00000F8D                                 LC315:
+   643 00000F8D 56 65 72 73 69 6F 6E 20 39 2E   	DB	"Version 9.0   Based on harib27f",0x00
+       00000F97 30 20 20 20 42 61 73 65 64 20 
+       00000FA1 6F 6E 20 68 61 72 69 62 32 37 
+       00000FAB 66 00 
+   644 00000FAD                                 LC316:
+   645 00000FAD 33 32 2D 62 69 74 20 70 72 6F   	DB	"32-bit protected mode, own boot loader, FAT32 rw, NTFS ro",0x00
+       00000FB7 74 65 63 74 65 64 20 6D 6F 64 
+       00000FC1 65 2C 20 6F 77 6E 20 62 6F 6F 
+       00000FCB 74 20 6C 6F 61 64 65 72 2C 20 
+       00000FD5 46 41 54 33 32 20 72 77 2C 20 
+       00000FDF 4E 54 46 53 20 72 6F 00 
+   646 00000FE7                                 LC317:
+   647 00000FE7 47 55 49 2C 20 6B 65 72 6E 65   	DB	"GUI, kernel GDI, TCP/IP stack, CJK bitmap font",0x00
+       00000FF1 6C 20 47 44 49 2C 20 54 43 50 
+       00000FFB 2F 49 50 20 73 74 61 63 6B 2C 
+       00001005 20 43 4A 4B 20 62 69 74 6D 61 
+       0000100F 70 20 66 6F 6E 74 00 
+   648 00001016                                 LC318:
+   649 00001016 57 69 6E 64 6F 77 20 6D 61 6E   	DB	"Window manager, file manager, registry, time zones",0x00
+       00001020 61 67 65 72 2C 20 66 69 6C 65 
+       0000102A 20 6D 61 6E 61 67 65 72 2C 20 
+       00001034 72 65 67 69 73 74 72 79 2C 20 
+       0000103E 74 69 6D 65 20 7A 6F 6E 65 73 
+       00001048 00 
+   650 00001049                                 LC319:
+   651 00001049 4E 6F 20 4C 69 6E 75 78 2C 20   	DB	"No Linux, no third-party kernel.",0x00
+       00001053 6E 6F 20 74 68 69 72 64 2D 70 
+       0000105D 61 72 74 79 20 6B 65 72 6E 65 
+       00001067 6C 2E 00 
+   652 0000106A                                 LC320:
+   653 0000106A 4D 65 6D 6F 72 79 00            	DB	"Memory",0x00
+   654 00001071                                 LC321:
+   655 00001071 4F 4B 00                        	DB	"OK",0x00
+   656 00001074                                 LC322:
+   657 00001074 54 61 73 6B 73 00               	DB	"Tasks",0x00
+   658 0000107A                                 LC323:
+   659 0000107A 55 70 74 69 6D 65 00            	DB	"Uptime",0x00
+   660 00001081                                 LC324:
+   661 00001081 41 54 41 20 64 69 73 6B 20 72   	DB	"ATA disk ready, FAT32 mounted",0x00
+       0000108B 65 61 64 79 2C 20 46 41 54 33 
+       00001095 32 20 6D 6F 75 6E 74 65 64 00 
+   662 0000109F                                 LC325:
+   663 0000109F 42 61 64 20 63 6F 6D 6D 61 6E   	DB	"Bad command",0x00
+       000010A9 64 00 
+   664 000010AB                                 LC326:
+   665 000010AB 53 74 61 72 74 20 4D 79 4F 53   	DB	"Start MyOS normally",0x00
+       000010B5 20 6E 6F 72 6D 61 6C 6C 79 00 
+   666 000010BF                                 LC327:
+   667 000010BF 53 61 66 65 20 4D 6F 64 65 20   	DB	"Safe Mode (no network, no wallpaper)",0x00
+       000010C9 28 6E 6F 20 6E 65 74 77 6F 72 
+       000010D3 6B 2C 20 6E 6F 20 77 61 6C 6C 
+       000010DD 70 61 70 65 72 29 00 
+   668 000010E4                                 LC328:
+   669 000010E4 53 61 66 65 20 4D 6F 64 65 20   	DB	"Safe Mode with Networking",0x00
+       000010EE 77 69 74 68 20 4E 65 74 77 6F 
+       000010F8 72 6B 69 6E 67 00 
+   670 000010FE                                 LC329:
+   671 000010FE 43 6F 6D 6D 61 6E 64 20 6C 69   	DB	"Command line only",0x00
+       00001108 6E 65 20 6F 6E 6C 79 00 
+   672 00001110                                 LC330:
+   673 00001110 73 20 74 6F 20 61 75 74 6F 20   	DB	"s to auto start",0x00
+       0000111A 73 74 61 72 74 00 
+   674 00001120                                 LC331:
+   675 00001120 55 70 2F 44 6F 77 6E 20 73 65   	DB	"Up/Down select   Enter ok   or press 1-4",0x00
+       0000112A 6C 65 63 74 20 20 20 45 6E 74 
+       00001134 65 72 20 6F 6B 20 20 20 6F 72 
+       0000113E 20 70 72 65 73 73 20 31 2D 34 
+       00001148 00 
+   676 00001149                                 LC332:
+   677 00001149 53 61 66 65 20 4D 6F 64 65 00   	DB	"Safe Mode",0x00
+   678 00001153                                 LC333:
+   679 00001153 53 61 66 65 20 4D 6F 64 65 2B   	DB	"Safe Mode+Net",0x00
+       0000115D 4E 65 74 00 
+   680 00001161                                 LC334:
+   681 00001161 4D 79 4F 53 20 31 31 2E 30 20   	DB	"MyOS 11.0 Boot Options",0x00
+       0000116B 42 6F 6F 74 20 4F 70 74 69 6F 
+       00001175 6E 73 00 
+   682 00001178                                 LC335:
+   683 00001178 4D 79 4F 53 20 31 31 2E 30 20   	DB	"MyOS 11.0  GUI OS  (FAT32 / NTFS / MBR+GPT / PE)",0x00
+       00001182 20 47 55 49 20 4F 53 20 20 28 
+       0000118C 46 41 54 33 32 20 2F 20 4E 54 
+       00001196 46 53 20 2F 20 4D 42 52 2B 47 
+       000011A0 50 54 20 2F 20 50 45 29 00 
+   684 000011A9                                 LC336:
+   685 000011A9 41 62 6F 75 74 00               	DB	"About",0x00
+   686 000011AF                                 LC337:
+   687 000011AF 44 61 74 65 2F 54 69 6D 65 00   	DB	"Date/Time",0x00
+   688 000011B9                                 LC338:
+   689 000011B9 44 65 76 69 63 65 73 00         	DB	"Devices",0x00
+   690 000011C1                                 LC339:
+   691 000011C1 44 69 73 6B 73 00               	DB	"Disks",0x00
+   692 000011C7                                 LC340:
+   693 000011C7 44 69 73 70 6C 61 79 00         	DB	"Display",0x00
+   694 000011CF                                 LC341:
+   695 000011CF 44 6F 75 62 6C 65 2D 63 6C 69   	DB	"Double-click an icon   Esc to close",0x00
+       000011D9 63 6B 20 61 6E 20 69 63 6F 6E 
+       000011E3 20 20 20 45 73 63 20 74 6F 20 
+       000011ED 63 6C 6F 73 65 00 
+   696 000011F3                                 LC342:
+   697 000011F3 4C 61 6E 67 75 61 67 65 00      	DB	"Language",0x00
+   698 000011FC                                 LC343:
+   699 000011FC 44 69 73 70 6C 61 79 20 6C 61   	DB	"Display language",0x00
+       00001206 6E 67 75 61 67 65 00 
+   700 0000120D                                 LC344:
+   701 0000120D 4E 65 74 77 6F 72 6B 00         	DB	"Network",0x00
+   702 00001215                                 LC345:
+   703 00001215 52 65 67 69 73 74 72 79 00      	DB	"Registry",0x00
+   704 0000121E                                 LC346:
+   705 0000121E 52 65 73 6F 6C 75 74 69 6F 6E   	DB	"Resolution",0x00
+       00001228 00 
+   706 00001229                                 LC347:
+   707 00001229 43 6C 69 63 6B 20 74 6F 20 63   	DB	"Click to cycle",0x00
+       00001233 79 63 6C 65 00 
+   708 00001238                                 LC348:
+   709 00001238 53 79 73 74 65 6D 00            	DB	"System",0x00
+   710 0000123F                                 LC349:
+   711 0000123F 41 70 70 00                     	DB	"App",0x00
+   712 00001243                                 LC350:
+   713 00001243 43 6F 6E 73 6F 6C 65 00         	DB	"Console",0x00
+   714 0000124B                                 LC351:
+   715 0000124B 54 61 73 6B 00                  	DB	"Task",0x00
+   716 00001250                                 LC352:
+   717 00001250 50 72 6F 63 65 73 73 6F 72 00   	DB	"Processor",0x00
+   718 0000125A                                 LC353:
+   719 0000125A 44 69 73 6B 20 64 72 69 76 65   	DB	"Disk drive",0x00
+       00001264 00 
+   720 00001265                                 LC354:
+   721 00001265 44 69 73 70 6C 61 79 20 61 64   	DB	"Display adapter",0x00
+       0000126F 61 70 74 65 72 00 
+   722 00001275                                 LC355:
+   723 00001275 43 4A 4B 20 66 6F 6E 74 00      	DB	"CJK font",0x00
+   724 0000127E                                 LC356:
+   725 0000127E 44 65 74 61 69 6C 73 00         	DB	"Details",0x00
+   726 00001286                                 LC357:
+   727 00001286 4B 65 79 62 6F 61 72 64 00      	DB	"Keyboard",0x00
+   728 0000128F                                 LC358:
+   729 0000128F 4D 6F 64 65 6C 00               	DB	"Model",0x00
+   730 00001295                                 LC359:
+   731 00001295 4D 6F 75 73 65 00               	DB	"Mouse",0x00
+   732 0000129B                                 LC360:
+   733 0000129B 4E 6F 74 20 70 72 65 73 65 6E   	DB	"Not present",0x00
+       000012A5 74 00 
+   734 000012A7                                 LC361:
+   735 000012A7 44 65 76 69 63 65 00            	DB	"Device",0x00
+   736 000012AE                                 LC362:
+   737 000012AE 4E 65 74 77 6F 72 6B 20 61 64   	DB	"Network adapter",0x00
+       000012B8 61 70 74 65 72 00 
+   738 000012BE                                 LC363:
+   739 000012BE 57 6F 72 6B 69 6E 67 20 70 72   	DB	"Working properly",0x00
+       000012C8 6F 70 65 72 6C 79 00 
+   740 000012CF                                 LC364:
+   741 000012CF 49 6E 74 65 72 72 75 70 74 20   	DB	"Interrupt controller",0x00
+       000012D9 63 6F 6E 74 72 6F 6C 6C 65 72 
+       000012E3 00 
+   742 000012E4                                 LC365:
+   743 000012E4 50 72 6F 70 65 72 74 69 65 73   	DB	"Properties",0x00
+       000012EE 00 
+   744 000012EF                                 LC366:
+   745 000012EF 53 74 61 74 75 73 00            	DB	"Status",0x00
+   746 000012F6                                 LC367:
+   747 000012F6 53 79 73 74 65 6D 20 74 69 6D   	DB	"System timer",0x00
+       00001300 65 72 00 
+   748 00001303                                 LC368:
+   749 00001303 44 65 76 69 63 65 20 74 72 65   	DB	"Device tree",0x00
+       0000130D 65 00 
+   750 0000130F                                 LC369:
+   751 0000130F 54 79 70 65 00                  	DB	"Type",0x00
+   752 00001314                                 LC370:
+   753 00001314 53 74 6F 72 61 67 65 20 76 6F   	DB	"Storage volume",0x00
+       0000131E 6C 75 6D 65 00 
+   754 00001323                                 LC371:
+   755 00001323 43 6F 6E 74 72 6F 6C 20 50 61   	DB	"Control Panel",0x00
+       0000132D 6E 65 6C 00 
+   756 00001331                                 LC372:
+   757 00001331 44 65 76 69 63 65 20 4D 67 6D   	DB	"Device Mgmt",0x00
+       0000133B 74 00 
+   758 0000133D                                 LC373:
+   759 0000133D 44 69 73 6B 20 4D 67 6D 74 00   	DB	"Disk Mgmt",0x00
+   760 00001347                                 LC374:
+   761 00001347 50 61 69 6E 74 00               	DB	"Paint",0x00
+   762 0000134D                                 LC375:
+   763 0000134D 4D 79 20 43 6F 6D 70 75 74 65   	DB	"My Computer",0x00
+       00001357 72 00 
+   764 00001359                                 LC376:
+   765 00001359 54 61 73 6B 20 4D 61 6E 61 67   	DB	"Task Manager",0x00
+       00001363 65 72 00 
+   766 00001366                                 LC377:
+   767 00001366 43 6C 69 63 6B 20 61 67 61 69   	DB	"Click again to confirm!",0x00
+       00001370 6E 20 74 6F 20 63 6F 6E 66 69 
+       0000137A 72 6D 21 00 
+   768 0000137E                                 LC378:
+   769 0000137E 44 65 6C 65 74 65 00            	DB	"Delete",0x00
+   770 00001385                                 LC379:
+   771 00001385 46 6F 72 6D 61 74 00            	DB	"Format",0x00
+   772 0000138C                                 LC380:
+   773 0000138C 46 6F 72 6D 61 74 20 66 61 69   	DB	"Format failed",0x00
+       00001396 6C 65 64 00 
+   774 0000139A                                 LC381:
+   775 0000139A 46 6F 72 6D 61 74 74 65 64 20   	DB	"Formatted as FAT32",0x00
+       000013A4 61 73 20 46 41 54 33 32 00 
+   776 000013AD                                 LC382:
+   777 000013AD 46 72 65 65 00                  	DB	"Free",0x00
+   778 000013B2                                 LC383:
+   779 000013B2 46 72 65 65 20 73 70 61 63 65   	DB	"Free space",0x00
+       000013BC 00 
+   780 000013BD                                 LC384:
+   781 000013BD 41 6C 72 65 61 64 79 20 47 50   	DB	"Already GPT",0x00
+       000013C7 54 00 
+   782 000013C9                                 LC385:
+   783 000013C9 43 6F 6E 76 65 72 74 20 66 61   	DB	"Convert failed: no partition",0x00
+       000013D3 69 6C 65 64 3A 20 6E 6F 20 70 
+       000013DD 61 72 74 69 74 69 6F 6E 00 
+   784 000013E6                                 LC386:
+   785 000013E6 43 6F 6E 76 65 72 74 65 64 20   	DB	"Converted to GPT (with backup)",0x00
+       000013F0 74 6F 20 47 50 54 20 28 77 69 
+       000013FA 74 68 20 62 61 63 6B 75 70 29 
+       00001404 00 
+   786 00001405                                 LC387:
+   787 00001405 50 61 72 74 69 74 69 6F 6E 20   	DB	"Partition map (by size)",0x00
+       0000140F 6D 61 70 20 28 62 79 20 73 69 
+       00001419 7A 65 29 00 
+   788 0000141D                                 LC388:
+   789 0000141D 50 61 72 74 69 74 69 6F 6E 20   	DB	"Partition table written",0x00
+       00001427 74 61 62 6C 65 20 77 72 69 74 
+       00001431 74 65 6E 00 
+   790 00001435                                 LC389:
+   791 00001435 4D 6F 75 6E 74 00               	DB	"Mount",0x00
+   792 0000143B                                 LC390:
+   793 0000143B 43 61 6E 6E 6F 74 20 6D 6F 75   	DB	"Cannot mount this partition",0x00
+       00001445 6E 74 20 74 68 69 73 20 70 61 
+       0000144F 72 74 69 74 69 6F 6E 00 
+   794 00001457                                 LC391:
+   795 00001457 50 61 72 74 69 74 69 6F 6E 20   	DB	"Partition mounted",0x00
+       00001461 6D 6F 75 6E 74 65 64 00 
+   796 00001469                                 LC392:
+   797 00001469 4E 65 77 00                     	DB	"New",0x00
+   798 0000146D                                 LC393:
+   799 0000146D 4E 6F 74 20 65 6E 6F 75 67 68   	DB	"Not enough free space",0x00
+       00001477 20 66 72 65 65 20 73 70 61 63 
+       00001481 65 00 
+   800 00001483                                 LC394:
+   801 00001483 4E 6F 20 70 61 72 74 69 74 69   	DB	"No partition",0x00
+       0000148D 6F 6E 00 
+   802 00001490                                 LC395:
+   803 00001490 50 61 72 74 69 74 69 6F 6E 00   	DB	"Partition",0x00
+   804 0000149A                                 LC396:
+   805 0000149A 52 65 66 72 65 73 68 00         	DB	"Refresh",0x00
+   806 000014A2                                 LC397:
+   807 000014A2 53 65 6C 65 63 74 65 64 00      	DB	"Selected",0x00
+   808 000014AB                                 LC398:
+   809 000014AB 54 6F 20 47 50 54 00            	DB	"To GPT",0x00
+   810 000014B2                                 LC399:
+   811 000014B2 54 6F 74 61 6C 20 64 69 73 6B   	DB	"Total disk",0x00
+       000014BC 00 
+   812 000014BD                                 LC400:
+   813 000014BD 55 6E 61 6C 6C 6F 63 61 74 65   	DB	"Unallocated",0x00
+       000014C7 64 00 
+   814 000014C9                                 LC401:
+   815 000014C9 4F 74 68 65 72 00               	DB	"Other",0x00
+   816 000014CF                                 LC402:
+   817 000014CF 55 6E 66 6F 72 6D 61 74 74 65   	DB	"Unformatted",0x00
+       000014D9 64 00 
+   818 000014DB                                 LC403:
+   819 000014DB 55 73 65 64 00                  	DB	"Used",0x00
+   820 000014E0                                 LC404:
+   821 000014E0 54 69 6D 65 00                  	DB	"Time",0x00
+   822 000014E5                                 LC405:
+   823 000014E5 44 61 74 65 00                  	DB	"Date",0x00
+   824 000014EA                                 LC406:
+   825 000014EA 43 75 72 72 65 6E 74 20 74 69   	DB	"Current time",0x00
+       000014F4 6D 65 00 
+   826 000014F7                                 LC407:
+   827 000014F7 43 6C 69 63 6B 20 61 20 7A 6F   	DB	"Click a zone to apply   Esc to close",0x00
+       00001501 6E 65 20 74 6F 20 61 70 70 6C 
+       0000150B 79 20 20 20 45 73 63 20 74 6F 
+       00001515 20 63 6C 6F 73 65 00 
+   828 0000151C                                 LC408:
+   829 0000151C 54 69 6D 65 20 7A 6F 6E 65 00   	DB	"Time zone",0x00
+   830 00001526                                 LC409:
+   831 00001526 41 64 64 72 65 73 73 00         	DB	"Address",0x00
+   832 0000152E                                 LC410:
+   833 0000152E 43 72 65 61 74 65 64 00         	DB	"Created",0x00
+   834 00001536                                 LC411:
+   835 00001536 46 6F 6C 64 65 72 20 6E 6F 74   	DB	"Folder not empty or cannot delete",0x00
+       00001540 20 65 6D 70 74 79 20 6F 72 20 
+       0000154A 63 61 6E 6E 6F 74 20 64 65 6C 
+       00001554 65 74 65 00 
+   836 00001558                                 LC412:
+   837 00001558 44 65 6C 65 74 65 64 00         	DB	"Deleted",0x00
+   838 00001560                                 LC413:
+   839 00001560 45 64 69 74 00                  	DB	"Edit",0x00
+   840 00001565                                 LC414:
+   841 00001565 45 6D 70 74 79 20 66 6F 6C 64   	DB	"Empty folder",0x00
+       0000156F 65 72 00 
+   842 00001572                                 LC415:
+   843 00001572 4F 70 65 72 61 74 69 6F 6E 20   	DB	"Operation failed",0x00
+       0000157C 66 61 69 6C 65 64 00 
+   844 00001583                                 LC416:
+   845 00001583 47 6F 20 62 61 63 6B 20 74 6F   	DB	"Go back to root to run programs",0x00
+       0000158D 20 72 6F 6F 74 20 74 6F 20 72 
+       00001597 75 6E 20 70 72 6F 67 72 61 6D 
+       000015A1 73 00 
+   846 000015A3                                 LC417:
+   847 000015A3 48 65 6C 70 00                  	DB	"Help",0x00
+   848 000015A8                                 LC418:
+   849 000015A8 55 70 2F 44 6F 77 6E 20 45 6E   	DB	"Up/Down Enter=Open V=View Esc=Close",0x00
+       000015B2 74 65 72 3D 4F 70 65 6E 20 56 
+       000015BC 3D 56 69 65 77 20 45 73 63 3D 
+       000015C6 43 6C 6F 73 65 00 
+   850 000015CC                                 LC419:
+   851 000015CC 4E 61 6D 65 00                  	DB	"Name",0x00
+   852 000015D1                                 LC420:
+   853 000015D1 4E 65 77 20 46 6F 6C 64 65 72   	DB	"New Folder",0x00
+       000015DB 00 
+   854 000015DC                                 LC421:
+   855 000015DC 4E 65 77 20 46 69 6C 65 00      	DB	"New File",0x00
+   856 000015E5                                 LC422:
+   857 000015E5 53 75 62 2D 64 69 72 65 63 74   	DB	"Sub-directory not supported yet",0x00
+       000015EF 6F 72 79 20 6E 6F 74 20 73 75 
+       000015F9 70 70 6F 72 74 65 64 20 79 65 
+       00001603 74 00 
+   858 00001605                                 LC423:
+   859 00001605 6F 62 6A 65 63 74 73 00         	DB	"objects",0x00
+   860 0000160D                                 LC424:
+   861 0000160D 4F 70 65 6E 00                  	DB	"Open",0x00
+   862 00001612                                 LC425:
+   863 00001612 4D 79 20 43 6F 6D 70 75 74 65   	DB	"My Computer > FAT32 (Local Disk)",0x00
+       0000161C 72 20 3E 20 46 41 54 33 32 20 
+       00001626 28 4C 6F 63 61 6C 20 44 69 73 
+       00001630 6B 29 00 
+   864 00001633                                 LC426:
+   865 00001633 4E 65 77 20 66 6F 6C 64 65 72   	DB	"New folder name (8.3) Enter=OK Esc=Cancel",0x00
+       0000163D 20 6E 61 6D 65 20 28 38 2E 33 
+       00001647 29 20 45 6E 74 65 72 3D 4F 4B 
+       00001651 20 45 73 63 3D 43 61 6E 63 65 
+       0000165B 6C 00 
+   866 0000165D                                 LC427:
+   867 0000165D 4E 65 77 20 66 69 6C 65 20 6E   	DB	"New file name (8.3) Enter=OK Esc=Cancel",0x00
+       00001667 61 6D 65 20 28 38 2E 33 29 20 
+       00001671 45 6E 74 65 72 3D 4F 4B 20 45 
+       0000167B 73 63 3D 43 61 6E 63 65 6C 00 
+   868 00001685                                 LC428:
+   869 00001685 53 69 7A 65 00                  	DB	"Size",0x00
+   870 0000168A                                 LC429:
+   871 0000168A 44 6F 75 62 6C 65 2D 63 6C 69   	DB	"Double-click to open   Esc to close",0x00
+       00001694 63 6B 20 74 6F 20 6F 70 65 6E 
+       0000169E 20 20 20 45 73 63 20 74 6F 20 
+       000016A8 63 6C 6F 73 65 00 
+   872 000016AE                                 LC430:
+   873 000016AE 41 70 70 6C 69 63 61 74 69 6F   	DB	"Application",0x00
+       000016B8 6E 00 
+   874 000016BA                                 LC431:
+   875 000016BA 46 6F 6C 64 65 72 00            	DB	"Folder",0x00
+   876 000016C1                                 LC432:
+   877 000016C1 45 58 45 20 70 72 6F 67 72 61   	DB	"EXE program",0x00
+       000016CB 6D 00 
+   878 000016CD                                 LC433:
+   879 000016CD 53 79 73 74 65 6D 20 66 69 6C   	DB	"System file",0x00
+       000016D7 65 00 
+   880 000016D9                                 LC434:
+   881 000016D9 54 65 78 74 20 64 6F 63 75 6D   	DB	"Text document",0x00
+       000016E3 65 6E 74 00 
+   882 000016E7                                 LC435:
+   883 000016E7 55 70 00                        	DB	"Up",0x00
+   884 000016EA                                 LC436:
+   885 000016EA 56 69 65 77 00                  	DB	"View",0x00
+   886 000016EF                                 LC437:
+   887 000016EF 41 70 70 6C 79 00               	DB	"Apply",0x00
+   888 000016F5                                 LC438:
+   889 000016F5 41 6C 6C 6F 77 20 63 6F 6D 6D   	DB	"Allow command prompt",0x00
+       000016FF 61 6E 64 20 70 72 6F 6D 70 74 
+       00001709 00 
+   890 0000170A                                 LC439:
+   891 0000170A 43 6F 6D 70 75 74 65 72 00      	DB	"Computer",0x00
+   892 00001713                                 LC440:
+   893 00001713 41 6C 6C 6F 77 20 43 6F 6E 74   	DB	"Allow Control Panel",0x00
+       0000171D 72 6F 6C 20 50 61 6E 65 6C 00 
+   894 00001727                                 LC441:
+   895 00001727 44 69 73 61 62 6C 65 64 00      	DB	"Disabled",0x00
+   896 00001730                                 LC442:
+   897 00001730 45 6E 61 62 6C 65 64 00         	DB	"Enabled",0x00
+   898 00001738                                 LC443:
+   899 00001738 45 6E 74 65 72 20 74 6F 67 67   	DB	"Enter toggles, Apply saves",0x00
+       00001742 6C 65 73 2C 20 41 70 70 6C 79 
+       0000174C 20 73 61 76 65 73 00 
+   900 00001753                                 LC444:
+   901 00001753 41 6C 6C 6F 77 20 6E 65 74 77   	DB	"Allow network access",0x00
+       0000175D 6F 72 6B 20 61 63 63 65 73 73 
+       00001767 00 
+   902 00001768                                 LC445:
+   903 00001768 4E 6F 74 20 63 6F 6E 66 69 67   	DB	"Not configured",0x00
+       00001772 75 72 65 64 00 
+   904 00001777                                 LC446:
+   905 00001777 50 6F 6C 69 63 79 00            	DB	"Policy",0x00
+   906 0000177E                                 LC447:
+   907 0000177E 41 6C 6C 6F 77 20 72 65 67 69   	DB	"Allow registry editor",0x00
+       00001788 73 74 72 79 20 65 64 69 74 6F 
+       00001792 72 00 
+   908 00001794                                 LC448:
+   909 00001794 41 6C 6C 6F 77 20 73 68 75 74   	DB	"Allow shutdown",0x00
+       0000179E 64 6F 77 6E 00 
+   910 000017A3                                 LC449:
+   911 000017A3 53 74 61 74 65 00               	DB	"State",0x00
+   912 000017A9                                 LC450:
+   913 000017A9 41 6C 6C 6F 77 20 54 61 73 6B   	DB	"Allow Task Manager",0x00
+       000017B3 20 4D 61 6E 61 67 65 72 00 
+   914 000017BC                                 LC451:
+   915 000017BC 47 72 6F 75 70 20 50 6F 6C 69   	DB	"Group Policy",0x00
+       000017C6 63 79 00 
+   916 000017C9                                 LC452:
+   917 000017C9 55 73 65 72 00                  	DB	"User",0x00
+   918 000017CE                                 LC453:
+   919 000017CE 41 6C 6C 6F 77 20 63 72 65 61   	DB	"Allow creating users",0x00
+       000017D8 74 69 6E 67 20 75 73 65 72 73 
+       000017E2 00 
+   920 000017E3                                 LC454:
+   921 000017E3 41 6C 6C 6F 77 20 77 61 6C 6C   	DB	"Allow wallpaper change",0x00
+       000017ED 70 61 70 65 72 20 63 68 61 6E 
+       000017F7 67 65 00 
+   922 000017FA                                 LC455:
+   923 000017FA 63 6D 64 3A 20 64 69 72 20 20   	DB	"cmd: dir  df  type F  write F T  del F",0x00
+       00001804 64 66 20 20 74 79 70 65 20 46 
+       0000180E 20 20 77 72 69 74 65 20 46 20 
+       00001818 54 20 20 64 65 6C 20 46 00 
+   924 00001821                                 LC456:
+   925 00001821 20 20 20 20 20 66 69 6C 65 73   	DB	"     files fm tasks tm view F mode W H",0x00
+       0000182B 20 66 6D 20 74 61 73 6B 73 20 
+       00001835 74 6D 20 76 69 65 77 20 46 20 
+       0000183F 6D 6F 64 65 20 57 20 48 00 
+   926 00001848                                 LC457:
+   927 00001848 20 20 20 20 20 64 69 73 6B 20   	DB	"     disk part panel dev time paint lang N",0x00
+       00001852 70 61 72 74 20 70 61 6E 65 6C 
+       0000185C 20 64 65 76 20 74 69 6D 65 20 
+       00001866 70 61 69 6E 74 20 6C 61 6E 67 
+       00001870 20 4E 00 
+   928 00001873                                 LC458:
+   929 00001873 45 6E 67 6C 69 73 68 00         	DB	"English",0x00
+   930 0000187B                                 LC459:
+   931 0000187B 54 61 6B 65 73 20 65 66 66 65   	DB	"Takes effect immediately",0x00
+       00001885 63 74 20 69 6D 6D 65 64 69 61 
+       0000188F 74 65 6C 79 00 
+   932 00001894                                 LC460:
+   933 00001894 43 68 69 6E 65 73 65 20 28 53   	DB	"Chinese (Simplified)",0x00
+       0000189E 69 6D 70 6C 69 66 69 65 64 29 
+       000018A8 00 
+   934 000018A9                                 LC461:
+   935 000018A9 54 61 73 6B 20 53 63 68 65 64   	DB	"Task Scheduler",0x00
+       000018B3 75 6C 65 72 00 
+   936 000018B8                                 LC462:
+   937 000018B8 53 65 72 76 69 63 65 73 00      	DB	"Services",0x00
+   938 000018C1                                 LC463:
+   939 000018C1 55 73 65 72 20 41 63 63 6F 75   	DB	"User Accounts",0x00
+       000018CB 6E 74 73 00 
+   940 000018CF                                 LC464:
+   941 000018CF 44 69 73 70 6C 61 79 20 53 65   	DB	"Display Settings",0x00
+       000018D9 74 74 69 6E 67 73 00 
+   942 000018E0                                 LC465:
+   943 000018E0 53 68 75 74 20 44 6F 77 6E 00   	DB	"Shut Down",0x00
+   944 000018EA                                 LC466:
+   945 000018EA 43 68 61 6E 67 65 20 77 61 6C   	DB	"Change wallpaper",0x00
+       000018F4 6C 70 61 70 65 72 00 
+   946 000018FB                                 LC467:
+   947 000018FB 41 64 61 70 74 65 72 00         	DB	"Adapter",0x00
+   948 00001903                                 LC468:
+   949 00001903 57 6F 72 6B 69 6E 67 20 2E 2E   	DB	"Working ...",0x00
+       0000190D 2E 00 
+   950 0000190F                                 LC469:
+   951 0000190F 52 65 6E 65 77 20 61 64 64 72   	DB	"Renew address",0x00
+       00001919 65 73 73 00 
+   952 0000191D                                 LC470:
+   953 0000191D 44 4E 53 20 73 65 72 76 65 72   	DB	"DNS server",0x00
+       00001927 00 
+   954 00001928                                 LC471:
+   955 00001928 52 65 73 6F 6C 76 65 20 44 4E   	DB	"Resolve DNS",0x00
+       00001932 53 00 
+   956 00001934                                 LC472:
+   957 00001934 44 69 73 63 6F 6E 6E 65 63 74   	DB	"Disconnected (no NIC)",0x00
+       0000193E 65 64 20 28 6E 6F 20 4E 49 43 
+       00001948 29 00 
+   958 0000194A                                 LC473:
+   959 0000194A 46 61 69 6C 65 64 00            	DB	"Failed",0x00
+   960 00001951                                 LC474:
+   961 00001951 47 61 74 65 77 61 79 00         	DB	"Gateway",0x00
+   962 00001959                                 LC475:
+   963 00001959 49 50 20 61 64 64 72 65 73 73   	DB	"IP address",0x00
+       00001963 00 
+   964 00001964                                 LC476:
+   965 00001964 4D 41 43 20 61 64 64 72 65 73   	DB	"MAC address",0x00
+       0000196E 73 00 
+   966 00001970                                 LC477:
+   967 00001970 53 75 62 6E 65 74 20 6D 61 73   	DB	"Subnet mask",0x00
+       0000197A 6B 00 
+   968 0000197C                                 LC478:
+   969 0000197C 4E 6F 20 49 50 20 61 64 64 72   	DB	"No IP address",0x00
+       00001986 65 73 73 00 
+   970 0000198A                                 LC479:
+   971 0000198A 50 69 6E 67 20 67 61 74 65 77   	DB	"Ping gateway",0x00
+       00001994 61 79 00 
+   972 00001997                                 LC480:
+   973 00001997 52 65 73 75 6C 74 00            	DB	"Result",0x00
+   974 0000199E                                 LC481:
+   975 0000199E 52 65 63 65 69 76 65 64 00      	DB	"Received",0x00
+   976 000019A7                                 LC482:
+   977 000019A7 53 74 61 63 6B 3A 20 41 52 50   	DB	"Stack: ARP / IP / ICMP / UDP / TCP / DHCP / DNS / HTTP",0x00
+       000019B1 20 2F 20 49 50 20 2F 20 49 43 
+       000019BB 4D 50 20 2F 20 55 44 50 20 2F 
+       000019C5 20 54 43 50 20 2F 20 44 48 43 
+       000019CF 50 20 2F 20 44 4E 53 20 2F 20 
+       000019D9 48 54 54 50 00 
+   978 000019DE                                 LC483:
+   979 000019DE 43 6C 69 63 6B 20 61 20 62 75   	DB	"Click a button   Esc to close",0x00
+       000019E8 74 74 6F 6E 20 20 20 45 73 63 
+       000019F2 20 74 6F 20 63 6C 6F 73 65 00 
+   980 000019FC                                 LC484:
+   981 000019FC 54 72 61 66 66 69 63 00         	DB	"Traffic",0x00
+   982 00001A04                                 LC485:
+   983 00001A04 53 65 6E 74 00                  	DB	"Sent",0x00
+   984 00001A09                                 LC486:
+   985 00001A09 43 6F 6E 6E 65 63 74 65 64 00   	DB	"Connected",0x00
+   986 00001A13                                 LC487:
+   987 00001A13 46 41 54 33 32 20 6E 6F 74 20   	DB	"FAT32 not mounted!",0x00
+       00001A1D 6D 6F 75 6E 74 65 64 21 00 
+   988 00001A26                                 LC488:
+   989 00001A26 46 69 6C 65 20 6E 6F 74 20 66   	DB	"File not found",0x00
+       00001A30 6F 75 6E 64 00 
+   990 00001A35                                 LC489:
+   991 00001A35 44 4C 4C 20 6C 69 62 72 61 72   	DB	"DLL library",0x00
+       00001A3F 79 00 
+   992 00001A41                                 LC490:
+   993 00001A41 44 4C 4C 20 6C 6F 61 64 65 64   	DB	"DLL loaded",0x00
+       00001A4B 00 
+   994 00001A4C                                 LC491:
+   995 00001A4C 77 69 74 68 20 69 6D 70 6F 72   	DB	"with imports",0x00
+       00001A56 74 73 00 
+   996 00001A59                                 LC492:
+   997 00001A59 52 65 71 75 69 72 65 64 20 44   	DB	"Required DLL not found",0x00
+       00001A63 4C 4C 20 6E 6F 74 20 66 6F 75 
+       00001A6D 6E 64 00 
+   998 00001A70                                 LC493:
+   999 00001A70 43 69 72 63 6C 65 00            	DB	"Circle",0x00
+  1000 00001A77                                 LC494:
+  1001 00001A77 43 6C 65 61 72 00               	DB	"Clear",0x00
+  1002 00001A7D                                 LC495:
+  1003 00001A7D 44 65 6D 6F 00                  	DB	"Demo",0x00
+  1004 00001A82                                 LC496:
+  1005 00001A82 47 44 49 3A 20 67 72 69 64 20   	DB	"GDI: grid / sine / circle / polygon / gradient / round rect",0x00
+       00001A8C 2F 20 73 69 6E 65 20 2F 20 63 
+       00001A96 69 72 63 6C 65 20 2F 20 70 6F 
+       00001AA0 6C 79 67 6F 6E 20 2F 20 67 72 
+       00001AAA 61 64 69 65 6E 74 20 2F 20 72 
+       00001AB4 6F 75 6E 64 20 72 65 63 74 00 
+  1006 00001ABE                                 LC497:
+  1007 00001ABE 4C 69 6E 65 00                  	DB	"Line",0x00
+  1008 00001AC3                                 LC498:
+  1009 00001AC3 50 65 6E 00                     	DB	"Pen",0x00
+  1010 00001AC7                                 LC499:
+  1011 00001AC7 52 65 63 74 00                  	DB	"Rect",0x00
+  1012 00001ACC                                 LC500:
+  1013 00001ACC 42 61 64 20 66 6F 72 6D 61 74   	DB	"Bad format, use key=value",0x00
+       00001AD6 2C 20 75 73 65 20 6B 65 79 3D 
+       00001AE0 76 61 6C 75 65 00 
+  1014 00001AE6                                 LC501:
+  1015 00001AE6 42 6F 6F 74 20 63 6F 75 6E 74   	DB	"Boot count",0x00
+       00001AF0 00 
+  1016 00001AF1                                 LC502:
+  1017 00001AF1 54 79 70 65 20 6B 65 79 3D 76   	DB	"Type key=value then Enter (saved to REG.DAT)",0x00
+       00001AFB 61 6C 75 65 20 74 68 65 6E 20 
+       00001B05 45 6E 74 65 72 20 28 73 61 76 
+       00001B0F 65 64 20 74 6F 20 52 45 47 2E 
+       00001B19 44 41 54 29 00 
+  1018 00001B1E                                 LC503:
+  1019 00001B1E 43 6F 6D 70 75 74 65 72 20 6E   	DB	"Computer name",0x00
+       00001B28 61 6D 65 00 
+  1020 00001B2C                                 LC504:
+  1021 00001B2C 4B 65 79 00                     	DB	"Key",0x00
+  1022 00001B30                                 LC505:
+  1023 00001B30 53 61 76 65 64 00               	DB	"Saved",0x00
+  1024 00001B36                                 LC506:
+  1025 00001B36 55 73 65 72 20 6E 61 6D 65 00   	DB	"User name",0x00
+  1026 00001B40                                 LC507:
+  1027 00001B40 56 61 6C 75 65 00               	DB	"Value",0x00
+  1028 00001B46                                 LC508:
+  1029 00001B46 52 75 6E 3A 20 00               	DB	"Run: ",0x00
+  1030 00001B4C                                 LC509:
+  1031 00001B4C 41 64 64 00                     	DB	"Add",0x00
+  1032 00001B50                                 LC510:
+  1033 00001B50 43 6F 6D 6D 61 6E 64 00         	DB	"Command",0x00
+  1034 00001B58                                 LC511:
+  1035 00001B58 44 69 73 61 62 6C 65 00         	DB	"Disable",0x00
+  1036 00001B60                                 LC512:
+  1037 00001B60 4E 6F 20 74 61 73 6B 73 20 79   	DB	"No tasks yet",0x00
+       00001B6A 65 74 00 
+  1038 00001B6D                                 LC513:
+  1039 00001B6D 45 6E 61 62 6C 65 00            	DB	"Enable",0x00
+  1040 00001B74                                 LC514:
+  1041 00001B74 45 76 65 72 79 20 28 73 29 00   	DB	"Every (s)",0x00
+  1042 00001B7E                                 LC515:
+  1043 00001B7E 55 70 2F 44 6F 77 6E 2C 20 53   	DB	"Up/Down, Space toggle, Del remove, N new",0x00
+       00001B88 70 61 63 65 20 74 6F 67 67 6C 
+       00001B92 65 2C 20 44 65 6C 20 72 65 6D 
+       00001B9C 6F 76 65 2C 20 4E 20 6E 65 77 
+       00001BA6 00 
+  1044 00001BA7                                 LC516:
+  1045 00001BA7 4C 61 73 74 20 72 75 6E 00      	DB	"Last run",0x00
+  1046 00001BB0                                 LC517:
+  1047 00001BB0 54 61 73 6B 20 6E 61 6D 65 00   	DB	"Task name",0x00
+  1048 00001BBA                                 LC518:
+  1049 00001BBA 4E 65 77 20 54 61 73 6B 00      	DB	"New Task",0x00
+  1050 00001BC3                                 LC519:
+  1051 00001BC3 4E 65 77 20 73 63 68 65 64 75   	DB	"New scheduled task",0x00
+       00001BCD 6C 65 64 20 74 61 73 6B 00 
+  1052 00001BD6                                 LC520:
+  1053 00001BD6 54 68 61 6E 6B 73 20 66 6F 72   	DB	"Thanks for using MyOS",0x00
+       00001BE0 20 75 73 69 6E 67 20 4D 79 4F 
+       00001BEA 53 00 
+  1054 00001BEC                                 LC521:
+  1055 00001BEC 53 68 75 74 74 69 6E 67 20 64   	DB	"Shutting down...",0x00
+       00001BF6 6F 77 6E 2E 2E 2E 00 
+  1056 00001BFD                                 LC522:
+  1057 00001BFD 41 62 6F 75 74 20 4D 79 4F 53   	DB	"About MyOS",0x00
+       00001C07 00 
+  1058 00001C08                                 LC523:
+  1059 00001C08 53 77 69 74 63 68 20 72 65 73   	DB	"Switch resolution",0x00
+       00001C12 6F 6C 75 74 69 6F 6E 00 
+  1060 00001C1A                                 LC524:
+  1061 00001C1A 4D 79 4F 53 20 31 31 2E 30 00   	DB	"MyOS 11.0",0x00
+  1062 00001C24                                 LC525:
+  1063 00001C24 53 74 61 72 74 69 6E 67 20 4D   	DB	"Starting MyOS 11.0 ...",0x00
+       00001C2E 79 4F 53 20 31 31 2E 30 20 2E 
+       00001C38 2E 2E 00 
+  1064 00001C3B                                 LC526:
+  1065 00001C3B 44 65 74 65 63 74 69 6E 67 20   	DB	"Detecting display adapter ...",0x00
+       00001C45 64 69 73 70 6C 61 79 20 61 64 
+       00001C4F 61 70 74 65 72 20 2E 2E 2E 00 
+  1066 00001C59                                 LC527:
+  1067 00001C59 49 6E 69 74 69 61 6C 69 7A 69   	DB	"Initializing memory and tasks ...",0x00
+       00001C63 6E 67 20 6D 65 6D 6F 72 79 20 
+       00001C6D 61 6E 64 20 74 61 73 6B 73 20 
+       00001C77 2E 2E 2E 00 
+  1068 00001C7B                                 LC528:
+  1069 00001C7B 52 65 61 64 69 6E 67 20 41 54   	DB	"Reading ATA disk ...",0x00
+       00001C85 41 20 64 69 73 6B 20 2E 2E 2E 
+       00001C8F 00 
+  1070 00001C90                                 LC529:
+  1071 00001C90 4D 6F 75 6E 74 69 6E 67 20 46   	DB	"Mounting FAT32 / NTFS ...",0x00
+       00001C9A 41 54 33 32 20 2F 20 4E 54 46 
+       00001CA4 53 20 2E 2E 2E 00 
+  1072 00001CAA                                 LC530:
+  1073 00001CAA 4C 6F 61 64 69 6E 67 20 43 4A   	DB	"Loading CJK font ...",0x00
+       00001CB4 4B 20 66 6F 6E 74 20 2E 2E 2E 
+       00001CBE 00 
+  1074 00001CBF                                 LC531:
+  1075 00001CBF 53 74 61 72 74 69 6E 67 20 64   	DB	"Starting desktop ...",0x00
+       00001CC9 65 73 6B 74 6F 70 20 2E 2E 2E 
+       00001CD3 00 
+  1076 00001CD4                                 LC532:
+  1077 00001CD4 44 65 74 65 63 74 69 6E 67 20   	DB	"Detecting NIC (RTL8139) ...",0x00
+       00001CDE 4E 49 43 20 28 52 54 4C 38 31 
+       00001CE8 33 39 29 20 2E 2E 2E 00 
+  1078 00001CF0                                 LC533:
+  1079 00001CF0 41 75 74 6F 6D 61 74 69 63 00   	DB	"Automatic",0x00
+  1080 00001CFA                                 LC534:
+  1081 00001CFA 53 65 72 76 69 63 65 20 69 73   	DB	"Service is disabled",0x00
+       00001D04 20 64 69 73 61 62 6C 65 64 00 
+  1082 00001D0E                                 LC535:
+  1083 00001D0E 44 65 73 63 72 69 70 74 69 6F   	DB	"Description",0x00
+       00001D18 6E 00 
+  1084 00001D1A                                 LC536:
+  1085 00001D1A 41 75 64 69 6F 20 6F 75 74 70   	DB	"Audio output (SB16)",0x00
+       00001D24 75 74 20 28 53 42 31 36 29 00 
+  1086 00001D2E                                 LC537:
+  1087 00001D2E 46 54 50 20 66 69 6C 65 20 74   	DB	"FTP file transfer",0x00
+       00001D38 72 61 6E 73 66 65 72 00 
+  1088 00001D40                                 LC538:
+  1089 00001D40 4E 65 74 77 6F 72 6B 20 28 54   	DB	"Network (TCP/IP, DHCP, DNS)",0x00
+       00001D4A 43 50 2F 49 50 2C 20 44 48 43 
+       00001D54 50 2C 20 44 4E 53 29 00 
+  1090 00001D5C                                 LC539:
+  1091 00001D5C 50 72 69 6E 74 20 71 75 65 75   	DB	"Print queue (no printer)",0x00
+       00001D66 65 20 28 6E 6F 20 70 72 69 6E 
+       00001D70 74 65 72 29 00 
+  1092 00001D75                                 LC540:
+  1093 00001D75 54 61 73 6B 20 73 63 68 65 64   	DB	"Task scheduler",0x00
+       00001D7F 75 6C 65 72 00 
+  1094 00001D84                                 LC541:
+  1095 00001D84 53 4D 42 20 2F 20 43 49 46 53   	DB	"SMB / CIFS share access",0x00
+       00001D8E 20 73 68 61 72 65 20 61 63 63 
+       00001D98 65 73 73 00 
+  1096 00001D9C                                 LC542:
+  1097 00001D9C 53 53 48 20 2F 20 54 65 6C 6E   	DB	"SSH / Telnet remote shell",0x00
+       00001DA6 65 74 20 72 65 6D 6F 74 65 20 
+       00001DB0 73 68 65 6C 6C 00 
+  1098 00001DB6                                 LC543:
+  1099 00001DB6 53 79 73 74 65 6D 20 74 69 6D   	DB	"System time service",0x00
+       00001DC0 65 20 73 65 72 76 69 63 65 00 
+  1100 00001DCA                                 LC544:
+  1101 00001DCA 55 70 2F 44 6F 77 6E 20 73 65   	DB	"Up/Down select, Enter start/stop",0x00
+       00001DD4 6C 65 63 74 2C 20 45 6E 74 65 
+       00001DDE 72 20 73 74 61 72 74 2F 73 74 
+       00001DE8 6F 70 00 
+  1102 00001DEB                                 LC545:
+  1103 00001DEB 4D 61 6E 75 61 6C 00            	DB	"Manual",0x00
+  1104 00001DF2                                 LC546:
+  1105 00001DF2 52 75 6E 6E 69 6E 67 00         	DB	"Running",0x00
+  1106 00001DFA                                 LC547:
+  1107 00001DFA 53 74 61 72 74 00               	DB	"Start",0x00
+  1108 00001E00                                 LC548:
+  1109 00001E00 53 74 61 72 74 75 70 00         	DB	"Startup",0x00
+  1110 00001E08                                 LC549:
+  1111 00001E08 53 74 6F 70 00                  	DB	"Stop",0x00
+  1112 00001E0D                                 LC550:
+  1113 00001E0D 53 74 6F 70 70 65 64 00         	DB	"Stopped",0x00
+  1114 00001E15                                 LC551:
+  1115 00001E15 44 69 73 6B 00                  	DB	"Disk",0x00
+  1116 00001E1A                                 LC552:
+  1117 00001E1A 53 65 73 73 69 6F 6E 00         	DB	"Session",0x00
+  1118 00001E22                                 LC553:
+  1119 00001E22 56 65 72 73 69 6F 6E 00         	DB	"Version",0x00
+  1120 00001E2A                                 LC554:
+  1121 00001E2A 46 69 6C 65 73 00               	DB	"Files",0x00
+  1122 00001E30                                 LC555:
+  1123 00001E30 43 50 55 20 75 73 61 67 65 00   	DB	"CPU usage",0x00
+  1124 00001E3A                                 LC556:
+  1125 00001E3A 43 50 55 20 75 73 61 67 65 20   	DB	"CPU usage history (60s)",0x00
+       00001E44 68 69 73 74 6F 72 79 20 28 36 
+       00001E4E 30 73 29 00 
+  1126 00001E52                                 LC557:
+  1127 00001E52 44 69 73 6B 20 75 73 61 67 65   	DB	"Disk usage",0x00
+       00001E5C 00 
+  1128 00001E5D                                 LC558:
+  1129 00001E5D 45 6E 64 20 74 61 73 6B 00      	DB	"End task",0x00
+  1130 00001E66                                 LC559:
+  1131 00001E66 49 44 00                        	DB	"ID",0x00
+  1132 00001E69                                 LC560:
+  1133 00001E69 54 61 73 6B 20 6C 69 73 74 20   	DB	"Task list   Esc=Close",0x00
+       00001E73 20 20 45 73 63 3D 43 6C 6F 73 
+       00001E7D 65 00 
+  1134 00001E7F                                 LC561:
+  1135 00001E7F 53 69 67 6E 65 64 2D 69 6E 20   	DB	"Signed-in user",0x00
+       00001E89 75 73 65 72 00 
+  1136 00001E8E                                 LC562:
+  1137 00001E8E 53 69 67 6E 20 6F 75 74 00      	DB	"Sign out",0x00
+  1138 00001E97                                 LC563:
+  1139 00001E97 4C 76 00                        	DB	"Lv",0x00
+  1140 00001E9A                                 LC564:
+  1141 00001E9A 4F 6E 6C 79 20 6F 6E 65 20 73   	DB	"Only one session",0x00
+       00001EA4 65 73 73 69 6F 6E 00 
+  1142 00001EAB                                 LC565:
+  1143 00001EAB 50 68 79 73 69 63 61 6C 20 6D   	DB	"Physical memory",0x00
+       00001EB5 65 6D 6F 72 79 00 
+  1144 00001EBB                                 LC566:
+  1145 00001EBB 50 72 69 00                     	DB	"Pri",0x00
+  1146 00001EBF                                 LC567:
+  1147 00001EBF 50 72 69 6F 72 69 74 79 00      	DB	"Priority",0x00
+  1148 00001EC8                                 LC568:
+  1149 00001EC8 53 6C 65 65 70 00               	DB	"Sleep",0x00
+  1150 00001ECE                                 LC569:
+  1151 00001ECE 53 74 61 72 74 75 70 20 69 74   	DB	"Startup item",0x00
+       00001ED8 65 6D 00 
+  1152 00001EDB                                 LC570:
+  1153 00001EDB 53 77 69 74 63 68 20 75 73 65   	DB	"Switch user",0x00
+       00001EE5 72 00 
+  1154 00001EE7                                 LC571:
+  1155 00001EE7 50 65 72 66 6F 72 6D 61 6E 63   	DB	"Performance",0x00
+       00001EF1 65 00 
+  1156 00001EF3                                 LC572:
+  1157 00001EF3 50 72 6F 63 65 73 73 65 73 00   	DB	"Processes",0x00
+  1158 00001EFD                                 LC573:
+  1159 00001EFD 55 73 65 72 73 00               	DB	"Users",0x00
+  1160 00001F03                                 LC574:
+  1161 00001F03 52 41 4D 00                     	DB	"RAM",0x00
+  1162 00001F07                                 LC575:
+  1163 00001F07 42 65 69 6A 69 6E 67 20 20 55   	DB	"Beijing  UTC+8",0x00
+       00001F11 54 43 2B 38 00 
+  1164 00001F16                                 LC576:
+  1165 00001F16 54 6F 6B 79 6F 20 20 55 54 43   	DB	"Tokyo  UTC+9",0x00
+       00001F20 2B 39 00 
+  1166 00001F23                                 LC577:
+  1167 00001F23 53 79 64 6E 65 79 20 20 55 54   	DB	"Sydney  UTC+10",0x00
+       00001F2D 43 2B 31 30 00 
+  1168 00001F32                                 LC578:
+  1169 00001F32 44 75 62 61 69 20 20 55 54 43   	DB	"Dubai  UTC+4",0x00
+       00001F3C 2B 34 00 
+  1170 00001F3F                                 LC579:
+  1171 00001F3F 4D 6F 73 63 6F 77 20 20 55 54   	DB	"Moscow  UTC+3",0x00
+       00001F49 43 2B 33 00 
+  1172 00001F4D                                 LC580:
+  1173 00001F4D 50 61 72 69 73 20 20 55 54 43   	DB	"Paris  UTC+1",0x00
+       00001F57 2B 31 00 
+  1174 00001F5A                                 LC581:
+  1175 00001F5A 4C 6F 6E 64 6F 6E 20 20 55 54   	DB	"London  UTC+0",0x00
+       00001F64 43 2B 30 00 
+  1176 00001F68                                 LC582:
+  1177 00001F68 4E 65 77 20 59 6F 72 6B 20 20   	DB	"New York  UTC-5",0x00
+       00001F72 55 54 43 2D 35 00 
+  1178 00001F78                                 LC583:
+  1179 00001F78 4C 6F 73 20 41 6E 67 65 6C 65   	DB	"Los Angeles  UTC-8",0x00
+       00001F82 73 20 20 55 54 43 2D 38 00 
+  1180 00001F8B                                 LC584:
+  1181 00001F8B 75 70 00                        	DB	"up",0x00
+  1182 00001F8E                                 LC585:
+  1183 00001F8E 41 64 6D 69 6E 69 73 74 72 61   	DB	"Administrator",0x00
+       00001F98 74 6F 72 00 
+  1184 00001F9C                                 LC586:
+  1185 00001F9C 50 69 63 74 75 72 65 00         	DB	"Picture",0x00
+  1186 00001FA4                                 LC587:
+  1187 00001FA4 43 72 65 61 74 65 00            	DB	"Create",0x00
+  1188 00001FAB                                 LC588:
+  1189 00001FAB 46 69 72 73 74 20 72 75 6E 3A   	DB	"First run: create a user",0x00
+       00001FB5 20 63 72 65 61 74 65 20 61 20 
+       00001FBF 75 73 65 72 00 
+  1190 00001FC4                                 LC589:
+  1191 00001FC4 46 75 6C 6C 20 6E 61 6D 65 00   	DB	"Full name",0x00
+  1192 00001FCE                                 LC590:
+  1193 00001FCE 53 69 67 6E 20 69 6E 00         	DB	"Sign in",0x00
+  1194 00001FD6                                 LC591:
+  1195 00001FD6 53 69 67 6E 65 64 20 69 6E 20   	DB	"Signed in as",0x00
+       00001FE0 61 73 00 
+  1196 00001FE3                                 LC592:
+  1197 00001FE3 4E 65 77 20 75 73 65 72 00      	DB	"New user",0x00
+  1198 00001FEC                                 LC593:
+  1199 00001FEC 50 61 73 73 77 6F 72 64 00      	DB	"Password",0x00
+  1200 00001FF5                                 LC594:
+  1201 00001FF5 57 72 6F 6E 67 20 70 61 73 73   	DB	"Wrong password",0x00
+       00001FFF 77 6F 72 64 00 
+  1202 00002004                                 LC595:
+  1203 00002004 53 74 61 6E 64 61 72 64 20 75   	DB	"Standard user",0x00
+       0000200E 73 65 72 00 
+  1204 00002012                                 LC596:
+  1205 00002012 57 65 6C 63 6F 6D 65 00         	DB	"Welcome",0x00
+  1206 0000201A                                 LC597:
+  1207 0000201A 55 70 2F 44 6F 77 6E 20 70 61   	DB	"Up/Down page   Esc=Close",0x00
+       00002024 67 65 20 20 20 45 73 63 3D 43 
+       0000202E 6C 6F 73 65 00 
+  1208 00002033                                 LC598:
+  1209 00002033 46 69 6C 65 20 6D 69 73 73 69   	DB	"File missing or too large",0x00
+       0000203D 6E 67 20 6F 72 20 74 6F 6F 20 
+       00002047 6C 61 72 67 65 00 
+  1210 0000204D                                 LC599:
+  1211 0000204D 4D 6F 6E 00                     	DB	"Mon",0x00
+  1212 00002051                                 LC600:
+  1213 00002051 54 75 65 00                     	DB	"Tue",0x00
+  1214 00002055                                 LC601:
+  1215 00002055 57 65 64 00                     	DB	"Wed",0x00
+  1216 00002059                                 LC602:
+  1217 00002059 54 68 75 00                     	DB	"Thu",0x00
+  1218 0000205D                                 LC603:
+  1219 0000205D 46 72 69 00                     	DB	"Fri",0x00
+  1220 00002061                                 LC604:
+  1221 00002061 53 61 74 00                     	DB	"Sat",0x00
+  1222 00002065                                 LC605:
+  1223 00002065 53 75 6E 00                     	DB	"Sun",0x00
+  1224 00002069                                 LC606:
+  1225 00002069 44 65 76 69 63 65 20 4D 61 6E   	DB	"Device Manager",0x00
+       00002073 61 67 65 72 00 
+  1226 00002078                                 LC607:
+  1227 00002078 44 69 73 6B 20 4D 61 6E 61 67   	DB	"Disk Management",0x00
+       00002082 65 6D 65 6E 74 00 
+  1228 00002088                                 LC608:
+  1229 00002088 4D 79 20 43 6F 6D 70 75 74 65   	DB	"My Computer - FAT32 Local Disk",0x00
+       00002092 72 20 2D 20 46 41 54 33 32 20 
+       0000209C 4C 6F 63 61 6C 20 44 69 73 6B 
+       000020A6 00 
+  1230 000020A7                                 LC609:
+  1231 000020A7 52 65 67 69 73 74 72 79 20 45   	DB	"Registry Editor",0x00
+       000020B1 64 69 74 6F 72 00 
+  1232 000020B7                                 LC610:
+  1233 000020B7 44 61 74 65 20 61 6E 64 20 54   	DB	"Date and Time",0x00
+       000020C1 69 6D 65 00 
+  1234 000020C5                                 LC611:
+  1235 000020C5 54 65 78 74 20 56 69 65 77 65   	DB	"Text Viewer",0x00
+       000020CF 72 00 
+  1236 000020D1                                 _lang_tab:
+  1237 000020D1 [00000000]                      	DD	LC0
+  1238 000020D5 [00000009]                      	DD	LC1
+  1239 000020D9 [0000000E]                      	DD	LC2
+  1240 000020DD [0000003F]                      	DD	LC3
+  1241 000020E1 [00000074]                      	DD	LC4
+  1242 000020E5 [000000A6]                      	DD	LC5
+  1243 000020E9 [000000D3]                      	DD	LC6
+  1244 000020ED [000000F8]                      	DD	LC7
+  1245 000020F1 [000000FD]                      	DD	LC8
+  1246 000020F5 [00000102]                      	DD	LC9
+  1247 000020F9 [00000109]                      	DD	LC10
+  1248 000020FD [00000110]                      	DD	LC11
+  1249 00002101 [0000012B]                      	DD	LC12
+  1250 00002105 [00000134]                      	DD	LC13
+  1251 00002109 [00000142]                      	DD	LC14
+  1252 0000210D [00000164]                      	DD	LC15
+  1253 00002111 [00000175]                      	DD	LC16
+  1254 00002115 [00000182]                      	DD	LC17
+  1255 00002119 [0000018F]                      	DD	LC18
+  1256 0000211D [000001B8]                      	DD	LC19
+  1257 00002121 [000001C1]                      	DD	LC20
+  1258 00002125 [000001D1]                      	DD	LC21
+  1259 00002129 [000001E4]                      	DD	LC22
+  1260 0000212D [0000021E]                      	DD	LC23
+  1261 00002131 [00000227]                      	DD	LC24
+  1262 00002135 [00000230]                      	DD	LC25
+  1263 00002139 [0000023B]                      	DD	LC26
+  1264 0000213D [00000244]                      	DD	LC27
+  1265 00002141 [00000249]                      	DD	LC28
+  1266 00002145 [00000260]                      	DD	LC29
+  1267 00002149 [00000265]                      	DD	LC30
+  1268 0000214D [0000026E]                      	DD	LC31
+  1269 00002151 [00000273]                      	DD	LC32
+  1270 00002155 [0000027A]                      	DD	LC33
+  1271 00002159 [00000281]                      	DD	LC34
+  1272 0000215D [00000290]                      	DD	LC35
+  1273 00002161 [00000299]                      	DD	LC36
+  1274 00002165 [0000029E]                      	DD	LC37
+  1275 00002169 [00000009]                      	DD	LC1
+  1276 0000216D [000002A5]                      	DD	LC38
+  1277 00002171 [000002AA]                      	DD	LC39
+  1278 00002175 [000002B1]                      	DD	LC40
+  1279 00002179 [000002BC]                      	DD	LC41
+  1280 0000217D [000002C7]                      	DD	LC42
+  1281 00002181 [000002D0]                      	DD	LC43
+  1282 00002185 [000002D5]                      	DD	LC44
+  1283 00002189 [000000F8]                      	DD	LC7
+  1284 0000218D [000002DA]                      	DD	LC45
+  1285 00002191 [000002DF]                      	DD	LC46
+  1286 00002195 [000002E4]                      	DD	LC47
+  1287 00002199 [000002ED]                      	DD	LC48
+  1288 0000219D [000002F2]                      	DD	LC49
+  1289 000021A1 [000002FD]                      	DD	LC50
+  1290 000021A5 [00000306]                      	DD	LC51
+  1291 000021A9 [00000311]                      	DD	LC52
+  1292 000021AD [00000316]                      	DD	LC53
+  1293 000021B1 [0000031B]                      	DD	LC54
+  1294 000021B5 [00000326]                      	DD	LC55
+  1295 000021B9 [0000032F]                      	DD	LC56
+  1296 000021BD [00000334]                      	DD	LC57
+  1297 000021C1 [0000033B]                      	DD	LC58
+  1298 000021C5 [00000342]                      	DD	LC59
+  1299 000021C9 [00000230]                      	DD	LC25
+  1300 000021CD [0000023B]                      	DD	LC26
+  1301 000021D1 [0000026E]                      	DD	LC31
+  1302 000021D5 [0000034B]                      	DD	LC60
+  1303 000021D9 [00000350]                      	DD	LC61
+  1304 000021DD [00000273]                      	DD	LC32
+  1305 000021E1 [00000359]                      	DD	LC62
+  1306 000021E5 [00000227]                      	DD	LC24
+  1307 000021E9 [00000364]                      	DD	LC63
+  1308 000021ED [00000373]                      	DD	LC64
+  1309 000021F1 [0000037C]                      	DD	LC65
+  1310 000021F5 [00000383]                      	DD	LC66
+  1311 000021F9 [0000038E]                      	DD	LC67
+  1312 000021FD [000003A2]                      	DD	LC68
+  1313 00002201 [000003A7]                      	DD	LC69
+  1314 00002205 [000003B0]                      	DD	LC70
+  1315 00002209 [000003C6]                      	DD	LC71
+  1316 0000220D [000003DF]                      	DD	LC72
+  1317 00002211 [000003FD]                      	DD	LC73
+  1318 00002215 [00000412]                      	DD	LC74
+  1319 00002219 [0000042B]                      	DD	LC75
+  1320 0000221D [00000430]                      	DD	LC76
+  1321 00002221 [0000043F]                      	DD	LC77
+  1322 00002225 [0000044C]                      	DD	LC78
+  1323 00002229 [00000455]                      	DD	LC79
+  1324 0000222D [00000468]                      	DD	LC80
+  1325 00002231 [00000471]                      	DD	LC81
+  1326 00002235 [00000476]                      	DD	LC82
+  1327 00002239 [0000047B]                      	DD	LC83
+  1328 0000223D [00000480]                      	DD	LC84
+  1329 00002241 [00000487]                      	DD	LC85
+  1330 00002245 [00000492]                      	DD	LC86
+  1331 00002249 [00000499]                      	DD	LC87
+  1332 0000224D [0000049F]                      	DD	LC88
+  1333 00002251 [000004A4]                      	DD	LC89
+  1334 00002255 [000004A9]                      	DD	LC90
+  1335 00002259 [000004B2]                      	DD	LC91
+  1336 0000225D [000004B7]                      	DD	LC92
+  1337 00002261 [000004BC]                      	DD	LC93
+  1338 00002265 [000004C1]                      	DD	LC94
+  1339 00002269 [000004CA]                      	DD	LC95
+  1340 0000226D [000004E5]                      	DD	LC96
+  1341 00002271 [000004EA]                      	DD	LC97
+  1342 00002275 [000004EF]                      	DD	LC98
+  1343 00002279 [000004F6]                      	DD	LC99
+  1344 0000227D [000004FB]                      	DD	LC100
+  1345 00002281 [0000050E]                      	DD	LC101
+  1346 00002285 [00000515]                      	DD	LC102
+  1347 00002289 [0000051A]                      	DD	LC103
+  1348 0000228D [00000523]                      	DD	LC104
+  1349 00002291 [0000052C]                      	DD	LC105
+  1350 00002295 [00000543]                      	DD	LC106
+  1351 00002299 [00000548]                      	DD	LC107
+  1352 0000229D [00000569]                      	DD	LC108
+  1353 000022A1 [0000056E]                      	DD	LC109
+  1354 000022A5 [00000573]                      	DD	LC110
+  1355 000022A9 [0000057E]                      	DD	LC111
+  1356 000022AD [00000587]                      	DD	LC112
+  1357 000022B1 [0000059A]                      	DD	LC113
+  1358 000022B5 [000005A1]                      	DD	LC114
+  1359 000022B9 [000005A6]                      	DD	LC115
+  1360 000022BD [000005A6]                      	DD	LC115
+  1361 000022C1 [000005C2]                      	DD	LC116
+  1362 000022C5 [000005EA]                      	DD	LC117
+  1363 000022C9 [00000476]                      	DD	LC82
+  1364 000022CD [0000047B]                      	DD	LC83
+  1365 000022D1 [00000610]                      	DD	LC118
+  1366 000022D5 [00000615]                      	DD	LC119
+  1367 000022D9 [0000032F]                      	DD	LC56
+  1368 000022DD [00000628]                      	DD	LC120
+  1369 000022E1 [00000631]                      	DD	LC121
+  1370 000022E5 [00000638]                      	DD	LC122
+  1371 000022E9 [00000641]                      	DD	LC123
+  1372 000022ED [0000064A]                      	DD	LC124
+  1373 000022F1 [00000653]                      	DD	LC125
+  1374 000022F5 [00000658]                      	DD	LC126
+  1375 000022F9 [0000065D]                      	DD	LC127
+  1376 000022FD [00000662]                      	DD	LC128
+  1377 00002301 [00000671]                      	DD	LC129
+  1378 00002305 [0000067C]                      	DD	LC130
+  1379 00002309 [0000068D]                      	DD	LC131
+  1380 0000230D [00000694]                      	DD	LC132
+  1381 00002311 [0000069B]                      	DD	LC133
+  1382 00002315 [000006CA]                      	DD	LC134
+  1383 00002319 [000006D7]                      	DD	LC135
+  1384 0000231D [000006DE]                      	DD	LC136
+  1385 00002321 [000006E3]                      	DD	LC137
+  1386 00002325 [000006F2]                      	DD	LC138
+  1387 00002329 [00000316]                      	DD	LC53
+  1388 0000232D [00000700]                      	DD	LC139
+  1389 00002331 [00000713]                      	DD	LC140
+  1390 00002335 [0000071A]                      	DD	LC141
+  1391 00002339 [00000723]                      	DD	LC142
+  1392 0000233D [00000732]                      	DD	LC143
+  1393 00002341 [00000743]                      	DD	LC144
+  1394 00002345 [0000076B]                      	DD	LC145
+  1395 00002349 [00000798]                      	DD	LC146
+  1396 0000234D [000007CA]                      	DD	LC147
+  1397 00002351 [000007CF]                      	DD	LC148
+  1398 00002355 [00000265]                      	DD	LC30
+  1399 00002359 [000007DE]                      	DD	LC149
+  1400 0000235D [00000713]                      	DD	LC140
+  1401 00002361 [000007EB]                      	DD	LC150
+  1402 00002365 [000007F4]                      	DD	LC151
+  1403 00002369 [000007F9]                      	DD	LC152
+  1404 0000236D [00000802]                      	DD	LC153
+  1405 00002371 [000004F6]                      	DD	LC99
+  1406 00002375 [00000807]                      	DD	LC154
+  1407 00002379 [000005A1]                      	DD	LC114
+  1408 0000237D [0000034B]                      	DD	LC60
+  1409 00002381 [00000311]                      	DD	LC52
+  1410 00002385 [00000476]                      	DD	LC82
+  1411 00002389 [00000810]                      	DD	LC155
+  1412 0000238D [00000359]                      	DD	LC62
+  1413 00002391 [00000658]                      	DD	LC126
+  1414 00002395 [00000815]                      	DD	LC156
+  1415 00002399 [0000081E]                      	DD	LC157
+  1416 0000239D [00000825]                      	DD	LC158
+  1417 000023A1 [00000832]                      	DD	LC159
+  1418 000023A5 [0000083F]                      	DD	LC160
+  1419 000023A9 [0000084A]                      	DD	LC161
+  1420 000023AD [00000853]                      	DD	LC162
+  1421 000023B1 [0000086A]                      	DD	LC163
+  1422 000023B5 [0000086F]                      	DD	LC164
+  1423 000023B9 [00000878]                      	DD	LC165
+  1424 000023BD [00000880]                      	DD	LC166
+  1425 000023C1 [00000889]                      	DD	LC167
+  1426 000023C5 [00000892]                      	DD	LC168
+  1427 000023C9 [000008A3]                      	DD	LC169
+  1428 000023CD [000008A8]                      	DD	LC170
+  1429 000023D1 [000008B2]                      	DD	LC171
+  1430 000023D5 [000008B7]                      	DD	LC172
+  1431 000023D9 [000008BC]                      	DD	LC173
+  1432 000023DD [00000316]                      	DD	LC53
+  1433 000023E1 [000008F8]                      	DD	LC174
+  1434 000023E5 [0000090D]                      	DD	LC175
+  1435 000023E9 [00000916]                      	DD	LC176
+  1436 000023ED [0000091B]                      	DD	LC177
+  1437 000023F1 [00000922]                      	DD	LC178
+  1438 000023F5 [0000092B]                      	DD	LC179
+  1439 000023F9 [0000093A]                      	DD	LC180
+  1440 000023FD [00000945]                      	DD	LC181
+  1441 00002401 [00000950]                      	DD	LC182
+  1442 00002405 [0000095B]                      	DD	LC183
+  1443 00002409 [00000964]                      	DD	LC184
+  1444 0000240D [00000975]                      	DD	LC185
+  1445 00002411 [00000978]                      	DD	LC186
+  1446 00002415 [0000097D]                      	DD	LC187
+  1447 00002419 [00000982]                      	DD	LC188
+  1448 0000241D [000009C4]                      	DD	LC189
+  1449 00002421 [000009C9]                      	DD	LC190
+  1450 00002425 [000009CE]                      	DD	LC191
+  1451 00002429 [000009D3]                      	DD	LC192
+  1452 0000242D [000009E8]                      	DD	LC193
+  1453 00002431 [000009F1]                      	DD	LC194
+  1454 00002435 [00000A15]                      	DD	LC195
+  1455 00002439 [00000A1E]                      	DD	LC196
+  1456 0000243D [00000A21]                      	DD	LC197
+  1457 00002441 [00000A28]                      	DD	LC198
+  1458 00002445 [00000A2D]                      	DD	LC199
+  1459 00002449 [00000A34]                      	DD	LC200
+  1460 0000244D [00000A37]                      	DD	LC201
+  1461 00002451 [00000A3E]                      	DD	LC202
+  1462 00002455 [00000A43]                      	DD	LC203
+  1463 00002459 [000004F6]                      	DD	LC99
+  1464 0000245D [00000A48]                      	DD	LC204
+  1465 00002461 [00000A4D]                      	DD	LC205
+  1466 00002465 [00000A6C]                      	DD	LC206
+  1467 00002469 [00000A71]                      	DD	LC207
+  1468 0000246D [00000A7A]                      	DD	LC208
+  1469 00002471 [00000AA7]                      	DD	LC209
+  1470 00002475 [00000AB0]                      	DD	LC210
+  1471 00002479 [00000AB7]                      	DD	LC211
+  1472 0000247D [00000AC0]                      	DD	LC212
+  1473 00002481 [0000068D]                      	DD	LC131
+  1474 00002485 [00000694]                      	DD	LC132
+  1475 00002489 [000007EB]                      	DD	LC150
+  1476 0000248D [00000102]                      	DD	LC9
+  1477 00002491 [00000ACD]                      	DD	LC213
+  1478 00002495 [00000ADB]                      	DD	LC214
+  1479 00002499 [00000AE6]                      	DD	LC215
+  1480 0000249D [00000AF0]                      	DD	LC216
+  1481 000024A1 [00000B00]                      	DD	LC217
+  1482 000024A5 [0000026E]                      	DD	LC31
+  1483 000024A9 [0000034B]                      	DD	LC60
+  1484 000024AD [00000810]                      	DD	LC155
+  1485 000024B1 [00000B0B]                      	DD	LC218
+  1486 000024B5 [00000B1C]                      	DD	LC219
+  1487 000024B9 [00000B3A]                      	DD	LC220
+  1488 000024BD [00000B51]                      	DD	LC221
+  1489 000024C1 [00000B6A]                      	DD	LC222
+  1490 000024C5 [00000B7C]                      	DD	LC223
+  1491 000024C9 [00000B9B]                      	DD	LC224
+  1492 000024CD [00000BAC]                      	DD	LC225
+  1493 000024D1 [00000BBD]                      	DD	LC226
+  1494 000024D5 [00000BD4]                      	DD	LC227
+  1495 000024D9 [00000BD9]                      	DD	LC228
+  1496 000024DD [00000C06]                      	DD	LC229
+  1497 000024E1 [0000068D]                      	DD	LC131
+  1498 000024E5 [00000C0B]                      	DD	LC230
+  1499 000024E9 [00000C21]                      	DD	LC231
+  1500 000024ED [00000C32]                      	DD	LC232
+  1501 000024F1 [00000C50]                      	DD	LC233
+  1502 000024F5 [00000C67]                      	DD	LC234
+  1503 000024F9 [00000C78]                      	DD	LC235
+  1504 000024FD [00000C8C]                      	DD	LC236
+  1505 00002501 [00000CA2]                      	DD	LC237
+  1506 00002505 [00000CB5]                      	DD	LC238
+  1507 00002509 [00000CE4]                      	DD	LC239
+  1508 0000250D [00000569]                      	DD	LC108
+  1509 00002511 [00000476]                      	DD	LC82
+  1510 00002515 [00000CE9]                      	DD	LC240
+  1511 00002519 [00000CF2]                      	DD	LC241
+  1512 0000251D [00000CF7]                      	DD	LC242
+  1513 00002521 [00000316]                      	DD	LC53
+  1514 00002525 [00000D00]                      	DD	LC243
+  1515 00002529 [00000D05]                      	DD	LC244
+  1516 0000252D [000007F4]                      	DD	LC151
+  1517 00002531 [00000D0C]                      	DD	LC245
+  1518 00002535 [000000F8]                      	DD	LC7
+  1519 00002539 [00000D11]                      	DD	LC246
+  1520 0000253D [0000027A]                      	DD	LC33
+  1521 00002541 [00000D16]                      	DD	LC247
+  1522 00002545 [00000102]                      	DD	LC9
+  1523 00002549 [00000D1B]                      	DD	LC248
+  1524 0000254D [0000033B]                      	DD	LC58
+  1525 00002551 [00000D20]                      	DD	LC249
+  1526 00002555 [0000027A]                      	DD	LC33
+  1527 00002559 [00000D25]                      	DD	LC250
+  1528 0000255D [000002A5]                      	DD	LC38
+  1529 00002561 [0000065D]                      	DD	LC127
+  1530 00002565 [00000D2A]                      	DD	LC251
+  1531 00002569 [00000D35]                      	DD	LC252
+  1532 0000256D [00000D52]                      	DD	LC253
+  1533 00002571 [00000D5D]                      	DD	LC254
+  1534 00002575 [00000D0C]                      	DD	LC245
+  1535 00002579 [00000D52]                      	DD	LC253
+  1536 0000257D [00000D62]                      	DD	LC255
+  1537 00002581 [00000D6B]                      	DD	LC256
+  1538 00002585 [00000D70]                      	DD	LC257
+  1539 00002589 [00000D73]                      	DD	LC258
+  1540 0000258D [00000D86]                      	DD	LC259
+  1541 00002591 [00000D8F]                      	DD	LC260
+  1542 00002595 [00000D94]                      	DD	LC261
+  1543 00002599 [00000D97]                      	DD	LC262
+  1544 0000259D [00000DA2]                      	DD	LC263
+  1545 000025A1 [00000AB0]                      	DD	LC210
+  1546 000025A5 [0000026E]                      	DD	LC31
+  1547 000025A9 [00000DA5]                      	DD	LC264
+  1548 000025AD [00000DBC]                      	DD	LC265
+  1549 000025B1 [00000DC5]                      	DD	LC266
+  1550 000025B5 [00000DC9]                      	DD	LC267
+  1551 000025B9 [00000DCC]                      	DD	LC268
+  1552 000025BD [00000DD3]                      	DD	LC269
+  1553 000025C1 [000008B7]                      	DD	LC172
+  1554 000025C5 [00000DD8]                      	DD	LC270
+  1555 000025C9 [00000DDD]                      	DD	LC271
+  1556 000025CD [00000316]                      	DD	LC53
+  1557 000025D1 [00000316]                      	DD	LC53
+  1558 000025D5 [00000DE4]                      	DD	LC272
+  1559 000025D9 [00000A28]                      	DD	LC198
+  1560 000025DD [00000DED]                      	DD	LC273
+  1561 000025E1 [00000DF2]                      	DD	LC274
+  1562 000025E5 [00000CF2]                      	DD	LC241
+  1563 000025E9 [00000DF7]                      	DD	LC275
+  1564 000025ED [00000DFC]                      	DD	LC276
+  1565 000025F1 [00000E05]                      	DD	LC277
+  1566 000025F5 [000002A5]                      	DD	LC38
+  1567 000025F9 [0000032F]                      	DD	LC56
+  1568 000025FD [00000916]                      	DD	LC176
+  1569 00002601 [000004B2]                      	DD	LC91
+  1570 00002605 [00000DF7]                      	DD	LC275
+  1571 00002609 [00000E0C]                      	DD	LC278
+  1572 0000260D [00000E18]                      	DD	LC279
+  1573 00002611 [00000E24]                      	DD	LC280
+  1574 00002615 [00000E31]                      	DD	LC281
+  1575 00002619 [00000E3D]                      	DD	LC282
+  1576 0000261D [00000E4B]                      	DD	LC283
+  1577 00002621 [00000E57]                      	DD	LC284
+  1578 00002625 [00000E63]                      	DD	LC285
+  1579 00002629 [00000E6F]                      	DD	LC286
+  1580 0000262D [00000109]                      	DD	LC10
+  1581 00002631 [00000E7D]                      	DD	LC287
+  1582 00002635 [00000E84]                      	DD	LC288
+  1583 00002639 [00000E89]                      	DD	LC289
+  1584 0000263D [000004F6]                      	DD	LC99
+  1585 00002641 [00000E8E]                      	DD	LC290
+  1586 00002645 [00000EA5]                      	DD	LC291
+  1587 00002649 [00000EAA]                      	DD	LC292
+  1588 0000264D [00000D8F]                      	DD	LC260
+  1589 00002651 [00000EAF]                      	DD	LC293
+  1590 00002655 [00000A2D]                      	DD	LC199
+  1591 00002659 [00000EB8]                      	DD	LC294
+  1592 0000265D [00000EC1]                      	DD	LC295
+  1593 00002661 [00000EC6]                      	DD	LC296
+  1594 00002665 [00000ECF]                      	DD	LC297
+  1595 00002669 [00000DE4]                      	DD	LC272
+  1596 0000266D [000007F9]                      	DD	LC152
+  1597 00002671 [0000032F]                      	DD	LC56
+  1598 00002675 [00000ED8]                      	DD	LC298
+  1599 00002679 [00000EDD]                      	DD	LC299
+  1600 0000267D [00000EF2]                      	DD	LC300
+  1601 00002681 [00000F03]                      	DD	LC301
+  1602 00002685 [00000F0A]                      	DD	LC302
+  1603 00002689 [00000F11]                      	DD	LC303
+  1604 0000268D [00000F18]                      	DD	LC304
+  1605 00002691 [00000F1F]                      	DD	LC305
+  1606 00002695 [00000F26]                      	DD	LC306
+  1607 00002699 [00000F2D]                      	DD	LC307
+  1608 0000269D [00000AE6]                      	DD	LC215
+  1609 000026A1 [0000029E]                      	DD	LC37
+  1610 000026A5 [00000342]                      	DD	LC59
+  1611 000026A9 [00000230]                      	DD	LC25
+  1612 000026AD [0000023B]                      	DD	LC26
+  1613 000026B1 [00000F34]                      	DD	LC308
+  1614 000026B5 [00000F4E]                      	DD	LC309
+  1615 000026B9 [0000034B]                      	DD	LC60
+  1616 000026BD [00000F57]                      	DD	LC310
+  1617 000026C1 [00000F64]                      	DD	LC311
+  1618 000026C5 [00000359]                      	DD	LC62
+  1619 000026C9 [00000F6F]                      	DD	LC312
+  1620 000026CD [00000F7A]                      	DD	LC313
+  1621 000026D1 [00000F86]                      	DD	LC314
+  1622 000026D5 [00000F8D]                      	DD	LC315
+  1623 000026D9 [00000FAD]                      	DD	LC316
+  1624 000026DD [00000FE7]                      	DD	LC317
+  1625 000026E1 [00001016]                      	DD	LC318
+  1626 000026E5 [00001049]                      	DD	LC319
+  1627 000026E9 [0000106A]                      	DD	LC320
+  1628 000026ED [00001071]                      	DD	LC321
+  1629 000026F1 [00001074]                      	DD	LC322
+  1630 000026F5 [0000107A]                      	DD	LC323
+  1631 000026F9 [00001081]                      	DD	LC324
+  1632 000026FD [0000109F]                      	DD	LC325
+  1633 00002701 [000010AB]                      	DD	LC326
+  1634 00002705 [000010BF]                      	DD	LC327
+  1635 00002709 [000010E4]                      	DD	LC328
+  1636 0000270D [000010FE]                      	DD	LC329
+  1637 00002711 [00001110]                      	DD	LC330
+  1638 00002715 [00001120]                      	DD	LC331
+  1639 00002719 [00001149]                      	DD	LC332
+  1640 0000271D [00001153]                      	DD	LC333
+  1641 00002721 [00001161]                      	DD	LC334
+  1642 00002725 [00001178]                      	DD	LC335
+  1643 00002729 [000011A9]                      	DD	LC336
+  1644 0000272D [000011AF]                      	DD	LC337
+  1645 00002731 [000011B9]                      	DD	LC338
+  1646 00002735 [000011C1]                      	DD	LC339
+  1647 00002739 [000011C7]                      	DD	LC340
+  1648 0000273D [000011CF]                      	DD	LC341
+  1649 00002741 [000011F3]                      	DD	LC342
+  1650 00002745 [000011FC]                      	DD	LC343
+  1651 00002749 [0000120D]                      	DD	LC344
+  1652 0000274D [00001215]                      	DD	LC345
+  1653 00002751 [0000121E]                      	DD	LC346
+  1654 00002755 [00001229]                      	DD	LC347
+  1655 00002759 [00001238]                      	DD	LC348
+  1656 0000275D [0000123F]                      	DD	LC349
+  1657 00002761 [00001243]                      	DD	LC350
+  1658 00002765 [00000F86]                      	DD	LC314
+  1659 00002769 [0000124B]                      	DD	LC351
+  1660 0000276D [00001250]                      	DD	LC352
+  1661 00002771 [0000125A]                      	DD	LC353
+  1662 00002775 [00001265]                      	DD	LC354
+  1663 00002779 [00001275]                      	DD	LC355
+  1664 0000277D [0000127E]                      	DD	LC356
+  1665 00002781 [00001286]                      	DD	LC357
+  1666 00002785 [0000106A]                      	DD	LC320
+  1667 00002789 [0000128F]                      	DD	LC358
+  1668 0000278D [00001295]                      	DD	LC359
+  1669 00002791 [0000129B]                      	DD	LC360
+  1670 00002795 [000012A7]                      	DD	LC361
+  1671 00002799 [000012AE]                      	DD	LC362
+  1672 0000279D [000012BE]                      	DD	LC363
+  1673 000027A1 [000012CF]                      	DD	LC364
+  1674 000027A5 [000012E4]                      	DD	LC365
+  1675 000027A9 [000012EF]                      	DD	LC366
+  1676 000027AD [000012F6]                      	DD	LC367
+  1677 000027B1 [00001303]                      	DD	LC368
+  1678 000027B5 [0000130F]                      	DD	LC369
+  1679 000027B9 [00001314]                      	DD	LC370
+  1680 000027BD [00001243]                      	DD	LC350
+  1681 000027C1 [00001323]                      	DD	LC371
+  1682 000027C5 [00001331]                      	DD	LC372
+  1683 000027C9 [0000133D]                      	DD	LC373
+  1684 000027CD [0000120D]                      	DD	LC344
+  1685 000027D1 [00001347]                      	DD	LC374
+  1686 000027D5 [0000134D]                      	DD	LC375
+  1687 000027D9 [00001215]                      	DD	LC345
+  1688 000027DD [00001359]                      	DD	LC376
+  1689 000027E1 [000011AF]                      	DD	LC337
+  1690 000027E5 [00001366]                      	DD	LC377
+  1691 000027E9 [0000137E]                      	DD	LC378
+  1692 000027ED [00001385]                      	DD	LC379
+  1693 000027F1 [0000138C]                      	DD	LC380
+  1694 000027F5 [0000139A]                      	DD	LC381
+  1695 000027F9 [000013AD]                      	DD	LC382
+  1696 000027FD [000013B2]                      	DD	LC383
+  1697 00002801 [000013BD]                      	DD	LC384
+  1698 00002805 [000013C9]                      	DD	LC385
+  1699 00002809 [000013E6]                      	DD	LC386
+  1700 0000280D [00001405]                      	DD	LC387
+  1701 00002811 [0000141D]                      	DD	LC388
+  1702 00002815 [00001435]                      	DD	LC389
+  1703 00002819 [0000143B]                      	DD	LC390
+  1704 0000281D [00001457]                      	DD	LC391
+  1705 00002821 [00001469]                      	DD	LC392
+  1706 00002825 [0000146D]                      	DD	LC393
+  1707 00002829 [00001483]                      	DD	LC394
+  1708 0000282D [00001490]                      	DD	LC395
+  1709 00002831 [0000149A]                      	DD	LC396
+  1710 00002835 [000014A2]                      	DD	LC397
+  1711 00002839 [000014AB]                      	DD	LC398
+  1712 0000283D [000014B2]                      	DD	LC399
+  1713 00002841 [000014BD]                      	DD	LC400
+  1714 00002845 [00000499]                      	DD	LC87
+  1715 00002849 [0000049F]                      	DD	LC88
+  1716 0000284D [000014C9]                      	DD	LC401
+  1717 00002851 [000014CF]                      	DD	LC402
+  1718 00002855 [000014DB]                      	DD	LC403
+  1719 00002859 [000014E0]                      	DD	LC404
+  1720 0000285D [000014E5]                      	DD	LC405
+  1721 00002861 [000014EA]                      	DD	LC406
+  1722 00002865 [000014F7]                      	DD	LC407
+  1723 00002869 [0000151C]                      	DD	LC408
+  1724 0000286D [00001526]                      	DD	LC409
+  1725 00002871 [0000152E]                      	DD	LC410
+  1726 00002875 [0000137E]                      	DD	LC378
+  1727 00002879 [00001536]                      	DD	LC411
+  1728 0000287D [00001558]                      	DD	LC412
+  1729 00002881 [00001560]                      	DD	LC413
+  1730 00002885 [00001565]                      	DD	LC414
+  1731 00002889 [00001572]                      	DD	LC415
+  1732 0000288D [00001583]                      	DD	LC416
+  1733 00002891 [000015A3]                      	DD	LC417
+  1734 00002895 [000015A8]                      	DD	LC418
+  1735 00002899 [000015CC]                      	DD	LC419
+  1736 0000289D [00001469]                      	DD	LC392
+  1737 000028A1 [000015D1]                      	DD	LC420
+  1738 000028A5 [000015DC]                      	DD	LC421
+  1739 000028A9 [000015E5]                      	DD	LC422
+  1740 000028AD [00001605]                      	DD	LC423
+  1741 000028B1 [0000160D]                      	DD	LC424
+  1742 000028B5 [00001612]                      	DD	LC425
+  1743 000028B9 [00001612]                      	DD	LC425
+  1744 000028BD [00001633]                      	DD	LC426
+  1745 000028C1 [0000165D]                      	DD	LC427
+  1746 000028C5 [0000149A]                      	DD	LC396
+  1747 000028C9 [000014A2]                      	DD	LC397
+  1748 000028CD [00001685]                      	DD	LC428
+  1749 000028D1 [0000168A]                      	DD	LC429
+  1750 000028D5 [0000130F]                      	DD	LC369
+  1751 000028D9 [000016AE]                      	DD	LC430
+  1752 000028DD [000016BA]                      	DD	LC431
+  1753 000028E1 [000016C1]                      	DD	LC432
+  1754 000028E5 [000016CD]                      	DD	LC433
+  1755 000028E9 [000016D9]                      	DD	LC434
+  1756 000028ED [000016E7]                      	DD	LC435
+  1757 000028F1 [000016EA]                      	DD	LC436
+  1758 000028F5 [000016EF]                      	DD	LC437
+  1759 000028F9 [000016F5]                      	DD	LC438
+  1760 000028FD [0000170A]                      	DD	LC439
+  1761 00002901 [00001713]                      	DD	LC440
+  1762 00002905 [00001727]                      	DD	LC441
+  1763 00002909 [00001730]                      	DD	LC442
+  1764 0000290D [00001738]                      	DD	LC443
+  1765 00002911 [00001753]                      	DD	LC444
+  1766 00002915 [00001768]                      	DD	LC445
+  1767 00002919 [00001777]                      	DD	LC446
+  1768 0000291D [0000177E]                      	DD	LC447
+  1769 00002921 [00001794]                      	DD	LC448
+  1770 00002925 [000017A3]                      	DD	LC449
+  1771 00002929 [000017A9]                      	DD	LC450
+  1772 0000292D [000017BC]                      	DD	LC451
+  1773 00002931 [000017C9]                      	DD	LC452
+  1774 00002935 [000017CE]                      	DD	LC453
+  1775 00002939 [000017E3]                      	DD	LC454
+  1776 0000293D [000017FA]                      	DD	LC455
+  1777 00002941 [00001821]                      	DD	LC456
+  1778 00002945 [00001848]                      	DD	LC457
+  1779 00002949 [00001873]                      	DD	LC458
+  1780 0000294D [0000187B]                      	DD	LC459
+  1781 00002951 [000011FC]                      	DD	LC343
+  1782 00002955 [00001894]                      	DD	LC460
+  1783 00002959 [000017BC]                      	DD	LC451
+  1784 0000295D [000018A9]                      	DD	LC461
+  1785 00002961 [000018B8]                      	DD	LC462
+  1786 00002965 [000018C1]                      	DD	LC463
+  1787 00002969 [000011A9]                      	DD	LC336
+  1788 0000296D [0000137E]                      	DD	LC378
+  1789 00002971 [000018CF]                      	DD	LC464
+  1790 00002975 [0000160D]                      	DD	LC424
+  1791 00002979 [00001347]                      	DD	LC374
+  1792 0000297D [000012E4]                      	DD	LC365
+  1793 00002981 [0000149A]                      	DD	LC396
+  1794 00002985 [000018E0]                      	DD	LC465
+  1795 00002989 [00001359]                      	DD	LC376
+  1796 0000298D [000016EA]                      	DD	LC436
+  1797 00002991 [000018EA]                      	DD	LC466
+  1798 00002995 [000018FB]                      	DD	LC467
+  1799 00002999 [00001903]                      	DD	LC468
+  1800 0000299D [0000190F]                      	DD	LC469
+  1801 000029A1 [0000191D]                      	DD	LC470
+  1802 000029A5 [00001928]                      	DD	LC471
+  1803 000029A9 [00001934]                      	DD	LC472
+  1804 000029AD [0000194A]                      	DD	LC473
+  1805 000029B1 [00001951]                      	DD	LC474
+  1806 000029B5 [00001959]                      	DD	LC475
+  1807 000029B9 [00001964]                      	DD	LC476
+  1808 000029BD [00001970]                      	DD	LC477
+  1809 000029C1 [0000197C]                      	DD	LC478
+  1810 000029C5 [00001071]                      	DD	LC321
+  1811 000029C9 [0000198A]                      	DD	LC479
+  1812 000029CD [00001997]                      	DD	LC480
+  1813 000029D1 [0000199E]                      	DD	LC481
+  1814 000029D5 [000019A7]                      	DD	LC482
+  1815 000029D9 [000012EF]                      	DD	LC366
+  1816 000029DD [000019DE]                      	DD	LC483
+  1817 000029E1 [000019FC]                      	DD	LC484
+  1818 000029E5 [00001A04]                      	DD	LC485
+  1819 000029E9 [00001A09]                      	DD	LC486
+  1820 000029ED [00000922]                      	DD	LC178
+  1821 000029F1 [00001A13]                      	DD	LC487
+  1822 000029F5 [00001A26]                      	DD	LC488
+  1823 000029F9 [00001A35]                      	DD	LC489
+  1824 000029FD [00001A41]                      	DD	LC490
+  1825 00002A01 [00001A4C]                      	DD	LC491
+  1826 00002A05 [00001A59]                      	DD	LC492
+  1827 00002A09 [00001A70]                      	DD	LC493
+  1828 00002A0D [00001A77]                      	DD	LC494
+  1829 00002A11 [00001A7D]                      	DD	LC495
+  1830 00002A15 [00001A82]                      	DD	LC496
+  1831 00002A19 [00001ABE]                      	DD	LC497
+  1832 00002A1D [00001AC3]                      	DD	LC498
+  1833 00002A21 [00001AC7]                      	DD	LC499
+  1834 00002A25 [00001ACC]                      	DD	LC500
+  1835 00002A29 [00001AE6]                      	DD	LC501
+  1836 00002A2D [00001AF1]                      	DD	LC502
+  1837 00002A31 [00001B1E]                      	DD	LC503
+  1838 00002A35 [00001B2C]                      	DD	LC504
+  1839 00002A39 [00001B30]                      	DD	LC505
+  1840 00002A3D [00001238]                      	DD	LC348
+  1841 00002A41 [00001B36]                      	DD	LC506
+  1842 00002A45 [00001B40]                      	DD	LC507
+  1843 00002A49 [00001B46]                      	DD	LC508
+  1844 00002A4D [00001B4C]                      	DD	LC509
+  1845 00002A51 [00001B50]                      	DD	LC510
+  1846 00002A55 [0000137E]                      	DD	LC378
+  1847 00002A59 [00001B58]                      	DD	LC511
+  1848 00002A5D [00001B60]                      	DD	LC512
+  1849 00002A61 [00001B6D]                      	DD	LC513
+  1850 00002A65 [00001B74]                      	DD	LC514
+  1851 00002A69 [00001B7E]                      	DD	LC515
+  1852 00002A6D [00001BA7]                      	DD	LC516
+  1853 00002A71 [00001BB0]                      	DD	LC517
+  1854 00002A75 [00001BBA]                      	DD	LC518
+  1855 00002A79 [00001BC3]                      	DD	LC519
+  1856 00002A7D [00001727]                      	DD	LC441
+  1857 00002A81 [00001730]                      	DD	LC442
+  1858 00002A85 [000018A9]                      	DD	LC461
+  1859 00002A89 [00001074]                      	DD	LC322
+  1860 00002A8D [00001BD6]                      	DD	LC520
+  1861 00002A91 [00001BEC]                      	DD	LC521
+  1862 00002A95 [00001BFD]                      	DD	LC522
+  1863 00002A99 [000011F3]                      	DD	LC342
+  1864 00002A9D [00001C08]                      	DD	LC523
+  1865 00002AA1 [0000120D]                      	DD	LC344
+  1866 00002AA5 [00001347]                      	DD	LC374
+  1867 00002AA9 [000018E0]                      	DD	LC465
+  1868 00002AAD [00001C1A]                      	DD	LC524
+  1869 00002AB1 [00001C24]                      	DD	LC525
+  1870 00002AB5 [00001C3B]                      	DD	LC526
+  1871 00002AB9 [00001C59]                      	DD	LC527
+  1872 00002ABD [00001C7B]                      	DD	LC528
+  1873 00002AC1 [00001C90]                      	DD	LC529
+  1874 00002AC5 [00001CAA]                      	DD	LC530
+  1875 00002AC9 [00001CBF]                      	DD	LC531
+  1876 00002ACD [00001CD4]                      	DD	LC532
+  1877 00002AD1 [00001CF0]                      	DD	LC533
+  1878 00002AD5 [00001CFA]                      	DD	LC534
+  1879 00002AD9 [00001D0E]                      	DD	LC535
+  1880 00002ADD [00001727]                      	DD	LC441
+  1881 00002AE1 [00001D1A]                      	DD	LC536
+  1882 00002AE5 [00001D2E]                      	DD	LC537
+  1883 00002AE9 [00001D40]                      	DD	LC538
+  1884 00002AED [00001D5C]                      	DD	LC539
+  1885 00002AF1 [00001D75]                      	DD	LC540
+  1886 00002AF5 [00001D84]                      	DD	LC541
+  1887 00002AF9 [00001D9C]                      	DD	LC542
+  1888 00002AFD [00001DB6]                      	DD	LC543
+  1889 00002B01 [00001DCA]                      	DD	LC544
+  1890 00002B05 [00001DEB]                      	DD	LC545
+  1891 00002B09 [000015CC]                      	DD	LC419
+  1892 00002B0D [0000149A]                      	DD	LC396
+  1893 00002B11 [00001DF2]                      	DD	LC546
+  1894 00002B15 [00001DFA]                      	DD	LC547
+  1895 00002B19 [00001E00]                      	DD	LC548
+  1896 00002B1D [000012EF]                      	DD	LC366
+  1897 00002B21 [00001E08]                      	DD	LC549
+  1898 00002B25 [00001E0D]                      	DD	LC550
+  1899 00002B29 [000018B8]                      	DD	LC462
+  1900 00002B2D [00001E15]                      	DD	LC551
+  1901 00002B31 [0000106A]                      	DD	LC320
+  1902 00002B35 [00001071]                      	DD	LC321
+  1903 00002B39 [0000121E]                      	DD	LC346
+  1904 00002B3D [00001E1A]                      	DD	LC552
+  1905 00002B41 [00001074]                      	DD	LC322
+  1906 00002B45 [00001E22]                      	DD	LC553
+  1907 00002B49 [00001243]                      	DD	LC350
+  1908 00002B4D [00001E2A]                      	DD	LC554
+  1909 00002B51 [000011C7]                      	DD	LC340
+  1910 00002B55 [00001DFA]                      	DD	LC547
+  1911 00002B59 [00001074]                      	DD	LC322
+  1912 00002B5D [0000123F]                      	DD	LC349
+  1913 00002B61 [00001E30]                      	DD	LC555
+  1914 00002B65 [00001E3A]                      	DD	LC556
+  1915 00002B69 [00001E52]                      	DD	LC557
+  1916 00002B6D [000013AD]                      	DD	LC382
+  1917 00002B71 [00001E15]                      	DD	LC551
+  1918 00002B75 [00001E52]                      	DD	LC557
+  1919 00002B79 [00001E5D]                      	DD	LC558
+  1920 00002B7D [000013AD]                      	DD	LC382
+  1921 00002B81 [00001E66]                      	DD	LC559
+  1922 00002B85 [00001E69]                      	DD	LC560
+  1923 00002B89 [00001E7F]                      	DD	LC561
+  1924 00002B8D [00001E8E]                      	DD	LC562
+  1925 00002B91 [00001E97]                      	DD	LC563
+  1926 00002B95 [0000106A]                      	DD	LC320
+  1927 00002B99 [00000DA2]                      	DD	LC263
+  1928 00002B9D [0000124B]                      	DD	LC351
+  1929 00002BA1 [0000120D]                      	DD	LC344
+  1930 00002BA5 [00001E9A]                      	DD	LC564
+  1931 00002BA9 [00001EAB]                      	DD	LC565
+  1932 00002BAD [00000DC5]                      	DD	LC266
+  1933 00002BB1 [00001EBB]                      	DD	LC566
+  1934 00002BB5 [00001EBF]                      	DD	LC567
+  1935 00002BB9 [00001DF2]                      	DD	LC546
+  1936 00002BBD [0000199E]                      	DD	LC481
+  1937 00002BC1 [00001EC8]                      	DD	LC568
+  1938 00002BC5 [00001ECE]                      	DD	LC569
+  1939 00002BC9 [000017A3]                      	DD	LC449
+  1940 00002BCD [000012EF]                      	DD	LC366
+  1941 00002BD1 [00001EDB]                      	DD	LC570
+  1942 00002BD5 [00001238]                      	DD	LC348
+  1943 00002BD9 [00001EE7]                      	DD	LC571
+  1944 00002BDD [00001EF3]                      	DD	LC572
+  1945 00002BE1 [00001E00]                      	DD	LC548
+  1946 00002BE5 [00001EFD]                      	DD	LC573
+  1947 00002BE9 [00001BB0]                      	DD	LC517
+  1948 00002BED [00001F03]                      	DD	LC574
+  1949 00002BF1 [00001074]                      	DD	LC322
+  1950 00002BF5 [0000130F]                      	DD	LC369
+  1951 00002BF9 [00001A04]                      	DD	LC485
+  1952 00002BFD [000014DB]                      	DD	LC403
+  1953 00002C01 [000017C9]                      	DD	LC452
+  1954 00002C05 [00001F07]                      	DD	LC575
+  1955 00002C09 [00001F16]                      	DD	LC576
+  1956 00002C0D [00001F23]                      	DD	LC577
+  1957 00002C11 [00001F32]                      	DD	LC578
+  1958 00002C15 [00001F3F]                      	DD	LC579
+  1959 00002C19 [00001F4D]                      	DD	LC580
+  1960 00002C1D [00001F5A]                      	DD	LC581
+  1961 00002C21 [00001F68]                      	DD	LC582
+  1962 00002C25 [00001F78]                      	DD	LC583
+  1963 00002C29 [00001F8B]                      	DD	LC584
+  1964 00002C2D [00001F8E]                      	DD	LC585
+  1965 00002C31 [00001F9C]                      	DD	LC586
+  1966 00002C35 [00001FA4]                      	DD	LC587
+  1967 00002C39 [0000137E]                      	DD	LC378
+  1968 00002C3D [00001FAB]                      	DD	LC588
+  1969 00002C41 [00001FC4]                      	DD	LC589
+  1970 00002C45 [00001FCE]                      	DD	LC590
+  1971 00002C49 [00001E8E]                      	DD	LC562
+  1972 00002C4D [00001FD6]                      	DD	LC591
+  1973 00002C51 [00001B36]                      	DD	LC506
+  1974 00002C55 [00001FE3]                      	DD	LC592
+  1975 00002C59 [00001FEC]                      	DD	LC593
+  1976 00002C5D [00001FF5]                      	DD	LC594
+  1977 00002C61 [00002004]                      	DD	LC595
+  1978 00002C65 [00001EDB]                      	DD	LC570
+  1979 00002C69 [000018C1]                      	DD	LC463
+  1980 00002C6D [0000130F]                      	DD	LC369
+  1981 00002C71 [00002012]                      	DD	LC596
+  1982 00002C75 [0000201A]                      	DD	LC597
+  1983 00002C79 [00002033]                      	DD	LC598
+  1984 00002C7D [0000204D]                      	DD	LC599
+  1985 00002C81 [00002051]                      	DD	LC600
+  1986 00002C85 [00002055]                      	DD	LC601
+  1987 00002C89 [00002059]                      	DD	LC602
+  1988 00002C8D [0000205D]                      	DD	LC603
+  1989 00002C91 [00002061]                      	DD	LC604
+  1990 00002C95 [00002065]                      	DD	LC605
+  1991 00002C99 [00001BFD]                      	DD	LC522
+  1992 00002C9D [00001243]                      	DD	LC350
+  1993 00002CA1 [00001323]                      	DD	LC371
+  1994 00002CA5 [00002069]                      	DD	LC606
+  1995 00002CA9 [00002078]                      	DD	LC607
+  1996 00002CAD [00002088]                      	DD	LC608
+  1997 00002CB1 [0000120D]                      	DD	LC344
+  1998 00002CB5 [00001347]                      	DD	LC374
+  1999 00002CB9 [000020A7]                      	DD	LC609
+  2000 00002CBD [000020B7]                      	DD	LC610
+  2001 00002CC1 [00001359]                      	DD	LC376
+  2002 00002CC5 [000020C5]                      	DD	LC611

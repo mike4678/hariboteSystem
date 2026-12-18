@@ -1,0 +1,281 @@
+     1 00000000                                 [FORMAT "WCOFF"]
+     2 00000000                                 [INSTRSET "i486p"]
+     3 00000000                                 [OPTIMIZE 1]
+     4 00000000                                 [OPTION 1]
+     5 00000000                                 [BITS 32]
+     6 00000000                                 	EXTERN	_cons_putstr0
+     7 00000000                                 	EXTERN	_uinum
+     8 00000000                                 	EXTERN	_ata_total_sectors
+     9 00000000                                 	EXTERN	_ata_init_d
+    10 00000000                                 	EXTERN	_memman_alloc_4k
+    11 00000000                                 	EXTERN	_ata_reads_n
+    12 00000000                                 	EXTERN	_ata_writes_n
+    13 00000000                                 	EXTERN	_memman_free_4k
+    14 00000000                                 [FILE "installer.c"]
+    15                                          [SECTION .text]
+    16 00000000                                 _ins_puts:
+    17 00000000 55                              	PUSH	EBP
+    18 00000001 89 E5                           	MOV	EBP,ESP
+    19 00000003 5D                              	POP	EBP
+    20 00000004 E9 [00000000]                   	JMP	_cons_putstr0
+    21 00000009                                 _ins_num:
+    22 00000009 55                              	PUSH	EBP
+    23 0000000A 89 E5                           	MOV	EBP,ESP
+    24 0000000C 53                              	PUSH	EBX
+    25 0000000D 83 EC 10                        	SUB	ESP,16
+    26 00000010 FF 75 0C                        	PUSH	DWORD [12+EBP]
+    27 00000013 8D 5D EC                        	LEA	EBX,DWORD [-20+EBP]
+    28 00000016 53                              	PUSH	EBX
+    29 00000017 E8 [00000000]                   	CALL	_uinum
+    30 0000001C 53                              	PUSH	EBX
+    31 0000001D FF 75 08                        	PUSH	DWORD [8+EBP]
+    32 00000020 E8 [00000000]                   	CALL	_cons_putstr0
+    33 00000025 8B 5D FC                        	MOV	EBX,DWORD [-4+EBP]
+    34 00000028 C9                              	LEAVE
+    35 00000029 C3                              	RET
+    36                                          [SECTION .data]
+    37 00000000                                 LC0:
+    38 00000000 4D 79 4F 53 20 49 6E 73 74 61   	DB	"MyOS Installer 10.0",0x0A,0x00
+       0000000A 6C 6C 65 72 20 31 30 2E 30 0A 
+       00000014 00 
+    39 00000015                                 LC1:
+    40 00000015 20 20 73 6F 75 72 63 65 20 64   	DB	"  source disk not found.",0x0A,0x0A,0x00
+       0000001F 69 73 6B 20 6E 6F 74 20 66 6F 
+       00000029 75 6E 64 2E 0A 0A 00 
+    41 00000030                                 LC2:
+    42 00000030 20 20 6E 6F 20 74 61 72 67 65   	DB	"  no target disk.",0x0A,0x00
+       0000003A 74 20 64 69 73 6B 2E 0A 00 
+    43 00000043                                 LC3:
+    44 00000043 20 20 51 45 4D 55 3A 20 61 64   	DB	"  QEMU: add  -drive file=disk2.vhd,if=ide,index=1",0x0A,0x0A,0x00
+       0000004D 64 20 20 2D 64 72 69 76 65 20 
+       00000057 66 69 6C 65 3D 64 69 73 6B 32 
+       00000061 2E 76 68 64 2C 69 66 3D 69 64 
+       0000006B 65 2C 69 6E 64 65 78 3D 31 0A 
+       00000075 0A 00 
+    45 00000077                                 LC4:
+    46 00000077 20 20 73 6F 75 72 63 65 20 3A   	DB	"  source : ",0x00
+       00000081 20 00 
+    47 00000083                                 LC5:
+    48 00000083 20 4B 42 0A 20 20 74 61 72 67   	DB	" KB",0x0A,"  target : ",0x00
+       0000008D 65 74 20 3A 20 00 
+    49 00000093                                 LC6:
+    50 00000093 20 4B 42 0A 00                  	DB	" KB",0x0A,0x00
+    51 00000098                                 LC7:
+    52 00000098 20 20 74 61 72 67 65 74 20 64   	DB	"  target disk is too small.",0x0A,0x0A,0x00
+       000000A2 69 73 6B 20 69 73 20 74 6F 6F 
+       000000AC 20 73 6D 61 6C 6C 2E 0A 0A 00 
+    53 000000B6                                 LC9:
+    54 000000B6 20 20 63 6F 70 79 69 6E 67 20   	DB	"  copying ...",0x0A,"  ",0x00
+       000000C0 2E 2E 2E 0A 20 20 00 
+    55 000000C7                                 LC13:
+    56 000000C7 25 20 00                        	DB	"% ",0x00
+    57 000000CA                                 LC14:
+    58 000000CA 0A 20 20 64 6F 6E 65 2E 20 69   	DB	0x0A,"  done. install completed.",0x0A,0x00
+       000000D4 6E 73 74 61 6C 6C 20 63 6F 6D 
+       000000DE 70 6C 65 74 65 64 2E 0A 00 
+    59 000000E7                                 LC15:
+    60 000000E7 20 20 6E 6F 77 20 62 6F 6F 74   	DB	"  now boot from the target disk (MyOS 10.0 installed).",0x0A,0x0A,0x00
+       000000F1 20 66 72 6F 6D 20 74 68 65 20 
+       000000FB 74 61 72 67 65 74 20 64 69 73 
+       00000105 6B 20 28 4D 79 4F 53 20 31 30 
+       0000010F 2E 30 20 69 6E 73 74 61 6C 6C 
+       00000119 65 64 29 2E 0A 0A 00 
+    61 00000120                                 LC12:
+    62 00000120 0A 20 20 77 72 69 74 65 20 65   	DB	0x0A,"  write error at sector ",0x00
+       0000012A 72 72 6F 72 20 61 74 20 73 65 
+       00000134 63 74 6F 72 20 00 
+    63 0000013A                                 LC11:
+    64 0000013A 0A 0A 00                        	DB	0x0A,0x0A,0x00
+    65 0000013D                                 LC10:
+    66 0000013D 0A 20 20 72 65 61 64 20 65 72   	DB	0x0A,"  read error at sector ",0x00
+       00000147 72 6F 72 20 61 74 20 73 65 63 
+       00000151 74 6F 72 20 00 
+    67 00000156                                 LC8:
+    68 00000156 20 20 6F 75 74 20 6F 66 20 6D   	DB	"  out of memory.",0x0A,0x0A,0x00
+       00000160 65 6D 6F 72 79 2E 0A 0A 00 
+    69                                          [SECTION .text]
+    70 0000002A                                 	GLOBAL	_os_install
+    71 0000002A                                 _os_install:
+    72 0000002A 55                              	PUSH	EBP
+    73 0000002B 89 E5                           	MOV	EBP,ESP
+    74 0000002D 57                              	PUSH	EDI
+    75 0000002E 56                              	PUSH	ESI
+    76 0000002F 53                              	PUSH	EBX
+    77 00000030 83 EC 1C                        	SUB	ESP,28
+    78 00000033 8B 75 08                        	MOV	ESI,DWORD [8+EBP]
+    79 00000036 68 [00000000]                   	PUSH	LC0
+    80 0000003B 56                              	PUSH	ESI
+    81 0000003C E8 FFFFFFBF                     	CALL	_ins_puts
+    82 00000041 5B                              	POP	EBX
+    83 00000042 A1 [00000000]                   	MOV	EAX,DWORD [_ata_total_sectors]
+    84 00000047 5F                              	POP	EDI
+    85 00000048 89 45 E8                        	MOV	DWORD [-24+EBP],EAX
+    86 0000004B 85 C0                           	TEST	EAX,EAX
+    87 0000004D 75 15                           	JNE	L4
+    88 0000004F 68 [00000015]                   	PUSH	LC1
+    89 00000054                                 L28:
+    90 00000054 56                              	PUSH	ESI
+    91 00000055 E8 FFFFFFA6                     	CALL	_ins_puts
+    92 0000005A                                 L25:
+    93 0000005A 31 C0                           	XOR	EAX,EAX
+    94 0000005C                                 L3:
+    95 0000005C 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
+    96 0000005F 5B                              	POP	EBX
+    97 00000060 5E                              	POP	ESI
+    98 00000061 5F                              	POP	EDI
+    99 00000062 5D                              	POP	EBP
+   100 00000063 C3                              	RET
+   101 00000064                                 L4:
+   102 00000064 8D 45 F0                        	LEA	EAX,DWORD [-16+EBP]
+   103 00000067 50                              	PUSH	EAX
+   104 00000068 6A 01                           	PUSH	1
+   105 0000006A C7 45 F0 00000000               	MOV	DWORD [-16+EBP],0
+   106 00000071 E8 [00000000]                   	CALL	_ata_init_d
+   107 00000076 5A                              	POP	EDX
+   108 00000077 59                              	POP	ECX
+   109 00000078 85 C0                           	TEST	EAX,EAX
+   110 0000007A 75 06                           	JNE	L6
+   111 0000007C 83 7D F0 00                     	CMP	DWORD [-16+EBP],0
+   112 00000080 75 12                           	JNE	L5
+   113 00000082                                 L6:
+   114 00000082 68 [00000030]                   	PUSH	LC2
+   115 00000087 56                              	PUSH	ESI
+   116 00000088 E8 FFFFFF73                     	CALL	_ins_puts
+   117 0000008D 68 [00000043]                   	PUSH	LC3
+   118 00000092 EB C0                           	JMP	L28
+   119 00000094                                 L5:
+   120 00000094 68 [00000077]                   	PUSH	LC4
+   121 00000099 56                              	PUSH	ESI
+   122 0000009A E8 FFFFFF61                     	CALL	_ins_puts
+   123 0000009F 8B 45 E8                        	MOV	EAX,DWORD [-24+EBP]
+   124 000000A2 D1 E8                           	SHR	EAX,1
+   125 000000A4 50                              	PUSH	EAX
+   126 000000A5 56                              	PUSH	ESI
+   127 000000A6 E8 FFFFFF5E                     	CALL	_ins_num
+   128 000000AB 68 [00000083]                   	PUSH	LC5
+   129 000000B0 56                              	PUSH	ESI
+   130 000000B1 E8 FFFFFF4A                     	CALL	_ins_puts
+   131 000000B6 8B 45 F0                        	MOV	EAX,DWORD [-16+EBP]
+   132 000000B9 D1 E8                           	SHR	EAX,1
+   133 000000BB 50                              	PUSH	EAX
+   134 000000BC 56                              	PUSH	ESI
+   135 000000BD E8 FFFFFF47                     	CALL	_ins_num
+   136 000000C2 83 C4 20                        	ADD	ESP,32
+   137 000000C5 68 [00000093]                   	PUSH	LC6
+   138 000000CA 56                              	PUSH	ESI
+   139 000000CB E8 FFFFFF30                     	CALL	_ins_puts
+   140 000000D0 8B 55 E8                        	MOV	EDX,DWORD [-24+EBP]
+   141 000000D3 5F                              	POP	EDI
+   142 000000D4 39 55 F0                        	CMP	DWORD [-16+EBP],EDX
+   143 000000D7 58                              	POP	EAX
+   144 000000D8 73 0A                           	JAE	L7
+   145 000000DA 68 [00000098]                   	PUSH	LC7
+   146 000000DF E9 FFFFFF70                     	JMP	L28
+   147 000000E4                                 L7:
+   148 000000E4 68 00004000                     	PUSH	16384
+   149 000000E9 68 003C0000                     	PUSH	3932160
+   150 000000EE E8 [00000000]                   	CALL	_memman_alloc_4k
+   151 000000F3 59                              	POP	ECX
+   152 000000F4 5B                              	POP	EBX
+   153 000000F5 85 C0                           	TEST	EAX,EAX
+   154 000000F7 89 45 EC                        	MOV	DWORD [-20+EBP],EAX
+   155 000000FA 0F 84 00000119                  	JE	L29
+   156 00000100 68 [000000B6]                   	PUSH	LC9
+   157 00000105 31 FF                           	XOR	EDI,EDI
+   158 00000107 56                              	PUSH	ESI
+   159 00000108 E8 FFFFFEF3                     	CALL	_ins_puts
+   160 0000010D 3B 7D E8                        	CMP	EDI,DWORD [-24+EBP]
+   161 00000110 58                              	POP	EAX
+   162 00000111 C7 45 E4 FFFFFFFF               	MOV	DWORD [-28+EBP],-1
+   163 00000118 5A                              	POP	EDX
+   164 00000119 0F 83 00000086                  	JAE	L21
+   165 0000011F                                 L19:
+   166 0000011F 8B 45 E8                        	MOV	EAX,DWORD [-24+EBP]
+   167 00000122 29 F8                           	SUB	EAX,EDI
+   168 00000124 89 C3                           	MOV	EBX,EAX
+   169 00000126 83 F8 1F                        	CMP	EAX,31
+   170 00000129 76 05                           	JBE	L14
+   171 0000012B BB 00000020                     	MOV	EBX,32
+   172 00000130                                 L14:
+   173 00000130 53                              	PUSH	EBX
+   174 00000131 FF 75 EC                        	PUSH	DWORD [-20+EBP]
+   175 00000134 57                              	PUSH	EDI
+   176 00000135 6A 00                           	PUSH	0
+   177 00000137 E8 [00000000]                   	CALL	_ata_reads_n
+   178 0000013C 83 C4 10                        	ADD	ESP,16
+   179 0000013F 85 C0                           	TEST	EAX,EAX
+   180 00000141 0F 85 000000CB                  	JNE	L22
+   181 00000147 53                              	PUSH	EBX
+   182 00000148 FF 75 EC                        	PUSH	DWORD [-20+EBP]
+   183 0000014B 57                              	PUSH	EDI
+   184 0000014C 6A 01                           	PUSH	1
+   185 0000014E E8 [00000000]                   	CALL	_ata_writes_n
+   186 00000153 83 C4 10                        	ADD	ESP,16
+   187 00000156 85 C0                           	TEST	EAX,EAX
+   188 00000158 0F 85 00000080                  	JNE	L23
+   189 0000015E 8D 04 3B                        	LEA	EAX,DWORD [EBX+EDI*1]
+   190 00000161 31 D2                           	XOR	EDX,EDX
+   191 00000163 6B C0 64                        	IMUL	EAX,EAX,100
+   192 00000166 F7 75 E8                        	DIV	DWORD [-24+EBP]
+   193 00000169 B9 0000000A                     	MOV	ECX,10
+   194 0000016E 89 C3                           	MOV	EBX,EAX
+   195 00000170 99                              	CDQ
+   196 00000171 F7 F9                           	IDIV	ECX
+   197 00000173 89 45 DC                        	MOV	DWORD [-36+EBP],EAX
+   198 00000176 8B 45 E4                        	MOV	EAX,DWORD [-28+EBP]
+   199 00000179 99                              	CDQ
+   200 0000017A F7 F9                           	IDIV	ECX
+   201 0000017C 39 45 DC                        	CMP	DWORD [-36+EBP],EAX
+   202 0000017F 74 56                           	JE	L30
+   203 00000181                                 L18:
+   204 00000181 53                              	PUSH	EBX
+   205 00000182 56                              	PUSH	ESI
+   206 00000183 E8 FFFFFE81                     	CALL	_ins_num
+   207 00000188 68 [000000C7]                   	PUSH	LC13
+   208 0000018D 56                              	PUSH	ESI
+   209 0000018E E8 FFFFFE6D                     	CALL	_ins_puts
+   210 00000193 83 C4 10                        	ADD	ESP,16
+   211 00000196 89 5D E4                        	MOV	DWORD [-28+EBP],EBX
+   212 00000199                                 L11:
+   213 00000199 83 C7 20                        	ADD	EDI,32
+   214 0000019C 3B 7D E8                        	CMP	EDI,DWORD [-24+EBP]
+   215 0000019F 0F 82 FFFFFF7A                  	JB	L19
+   216 000001A5                                 L21:
+   217 000001A5 68 00004000                     	PUSH	16384
+   218 000001AA FF 75 EC                        	PUSH	DWORD [-20+EBP]
+   219 000001AD 68 003C0000                     	PUSH	3932160
+   220 000001B2 E8 [00000000]                   	CALL	_memman_free_4k
+   221 000001B7 68 [000000CA]                   	PUSH	LC14
+   222 000001BC 56                              	PUSH	ESI
+   223 000001BD E8 FFFFFE3E                     	CALL	_ins_puts
+   224 000001C2 68 [000000E7]                   	PUSH	LC15
+   225 000001C7 56                              	PUSH	ESI
+   226 000001C8 E8 FFFFFE33                     	CALL	_ins_puts
+   227 000001CD B8 00000001                     	MOV	EAX,1
+   228 000001D2 E9 FFFFFE85                     	JMP	L3
+   229 000001D7                                 L30:
+   230 000001D7 83 FB 64                        	CMP	EBX,100
+   231 000001DA 75 BD                           	JNE	L11
+   232 000001DC EB A3                           	JMP	L18
+   233 000001DE                                 L23:
+   234 000001DE 68 [00000120]                   	PUSH	LC12
+   235 000001E3                                 L24:
+   236 000001E3 56                              	PUSH	ESI
+   237 000001E4 E8 FFFFFE17                     	CALL	_ins_puts
+   238 000001E9 57                              	PUSH	EDI
+   239 000001EA 56                              	PUSH	ESI
+   240 000001EB E8 FFFFFE19                     	CALL	_ins_num
+   241 000001F0 68 [0000013A]                   	PUSH	LC11
+   242 000001F5 56                              	PUSH	ESI
+   243 000001F6 E8 FFFFFE05                     	CALL	_ins_puts
+   244 000001FB 68 00004000                     	PUSH	16384
+   245 00000200 FF 75 EC                        	PUSH	DWORD [-20+EBP]
+   246 00000203 68 003C0000                     	PUSH	3932160
+   247 00000208 E8 [00000000]                   	CALL	_memman_free_4k
+   248 0000020D E9 FFFFFE48                     	JMP	L25
+   249 00000212                                 L22:
+   250 00000212 68 [0000013D]                   	PUSH	LC10
+   251 00000217 EB CA                           	JMP	L24
+   252 00000219                                 L29:
+   253 00000219 68 [00000156]                   	PUSH	LC8
+   254 0000021E E9 FFFFFE31                     	JMP	L28
