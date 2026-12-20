@@ -23,23 +23,14 @@ int gdi_rgb(int r, int g, int b)
 	if (g > 255) { g = 255; }
 	if (b < 0) { b = 0; }
 	if (b > 255) { b = 255; }
-	return 16 + (r / 51) + (g / 51) * 6 + (b / 51) * 36;
+	return 0xFF000000 | (r << 16) | (g << 8) | b;
 }
 
 static void gdi_unrgb(int c, int *pr, int *pg, int *pb)
 {
-	int i;
-
-	if (c < 16) {
-		*pr = 0;
-		*pg = 0;
-		*pb = 0;
-		return;
-	}
-	i = c - 16;
-	*pr = (i % 6) * 51;
-	*pg = ((i / 6) % 6) * 51;
-	*pb = (i / 36) * 51;
+	*pr = (c >> 16) & 0xff;
+	*pg = (c >> 8) & 0xff;
+	*pb = c & 0xff;
 	return;
 }
 
@@ -134,9 +125,9 @@ void gdi_pset(struct GDIDC *dc, int x, int y)
 	}
 	s = dc->sht;
 	if (dc->xor != 0) {
-		s->buf[wy * s->bxsize + wx] ^= (unsigned char) dc->pen;
+		((unsigned int *) s->buf)[wy * s->bxsize + wx] ^= (unsigned int) dc->pen;
 	} else {
-		s->buf[wy * s->bxsize + wx] = (unsigned char) dc->pen;
+		((unsigned int *) s->buf)[wy * s->bxsize + wx] = (unsigned int) dc->pen;
 	}
 	gdi_dirty(dc, wx, wy, wx, wy);
 	return;
@@ -166,9 +157,9 @@ void gdi_hline(struct GDIDC *dc, int x0, int x1, int y)
 	wx = x0 + dc->ox;
 	for (x = x0; x <= x1; x++) {
 		if (dc->xor != 0) {
-			s->buf[wy * s->bxsize + wx] ^= (unsigned char) dc->pen;
+			((unsigned int *) s->buf)[wy * s->bxsize + wx] ^= (unsigned int) dc->pen;
 		} else {
-			s->buf[wy * s->bxsize + wx] = (unsigned char) dc->pen;
+			((unsigned int *) s->buf)[wy * s->bxsize + wx] = (unsigned int) dc->pen;
 		}
 		wx++;
 	}
@@ -539,15 +530,16 @@ void gdi_gradv(struct GDIDC *dc, int x0, int y0, int x1, int y1, int c0, int c1)
 
 void gdi_blit(struct GDIDC *dc, int x, int y, unsigned char *src, int sw, int sh, int transparent)
 {
-	int i, j, c;
+	int i, j;
+	unsigned int c;
 
 	for (j = 0; j < sh; j++) {
 		for (i = 0; i < sw; i++) {
-			c = src[j * sw + i];
-			if (transparent >= 0 && c == transparent) {
+			c = ((unsigned int *) src)[j * sw + i];
+			if (transparent >= 0 && (int) c == transparent) {
 				continue;
 			}
-			dc->pen = c;
+			dc->pen = (int) c;
 			gdi_pset(dc, x + i, y + j);
 		}
 	}

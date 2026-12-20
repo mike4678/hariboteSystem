@@ -19,27 +19,27 @@ GOLIB    = $(TOOLPATH)golib00.exe
 COPY     = copy
 DEL      = del
 
-# ƒfƒtƒHƒ‹ƒg“®ì
+# ï¿½fï¿½tï¿½Hï¿½ï¿½ï¿½gï¿½ï¿½ï¿½ï¿½
 
 default :
-	$(MAKE) $(APP).hrb
+	$(MAKE) $(APP).exe
 
-# ƒtƒ@ƒCƒ‹¶¬‹K‘¥
+# ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Kï¿½ï¿½
 
 $(APP).bim : $(APP).obj $(APILIBPATH)apilib.lib Makefile ../app_make.txt
 	$(OBJ2BIM) @$(RULEFILE) out:$(APP).bim map:$(APP).map stack:$(STACK) \
 		$(APP).obj $(APILIBPATH)apilib.lib
 
-haribote.img : ../haribote/ipl09.bin ../haribote/haribote.sys $(APP).hrb \
+haribote.img : ../haribote/ipl09.bin ../haribote/haribote.sys $(APP).exe \
 		Makefile ../app_make.txt
 	$(EDIMG)   imgin:../../z_tools/fdimg0at.tek \
 		wbinimg src:../haribote/ipl09.bin len:512 from:0 to:0 \
 		copy from:../haribote/haribote.sys to:@: \
-		copy from:$(APP).hrb to:@: \
+		copy from:$(APP).exe to:@: \
 		copy from:../nihongo/nihongo.fnt to:@: \
 		imgout:haribote.img
 
-# ˆê”Ê‹K‘¥
+# ï¿½ï¿½Ê‹Kï¿½ï¿½
 
 %.gas : %.c ../apilib.h Makefile ../app_make.txt
 	$(CC1) -o $*.gas $*.c
@@ -53,10 +53,10 @@ haribote.img : ../haribote/ipl09.bin ../haribote/haribote.sys $(APP).hrb \
 %.org : %.bim Makefile ../app_make.txt
 	$(BIM2HRB) $*.bim $*.org $(MALLOC)
 
-%.hrb : %.org Makefile ../app_make.txt
-	$(BIM2BIN) -osacmp in:$*.org out:$*.hrb
+%.exe : %.org Makefile ../app_make.txt
+	$(BIM2BIN) -osacmp in:$*.org out:$*.exe
 
-# ƒRƒ}ƒ“ƒh
+# ï¿½Rï¿½}ï¿½ï¿½ï¿½h
 
 run :
 	$(MAKE) haribote.img
@@ -65,7 +65,7 @@ run :
 
 full :
 	$(MAKE) -C $(APILIBPATH)
-	$(MAKE) $(APP).hrb
+	$(MAKE) $(APP).exe
 
 run_full :
 	$(MAKE) -C $(APILIBPATH)
@@ -78,8 +78,9 @@ clean :
 	-$(DEL) *.map
 	-$(DEL) *.bim
 	-$(DEL) *.org
+	-$(DEL) *.exe
 	-$(DEL) haribote.img
 
 src_only :
 	$(MAKE) clean
-	-$(DEL) $(APP).hrb
+	-$(DEL) $(APP).exe

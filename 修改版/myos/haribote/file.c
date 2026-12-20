@@ -127,6 +127,82 @@ static void name83str(char *dst, unsigned char *src)
 	return;
 }
 
+/* ---- LFN 长目录项（#42/#41 前置） ---- */
+
+/* LFN 项校验和（MS 算法，对 11 字节短名） */
+static unsigned char lfn_checksum(unsigned char *s83)
+{
+	unsigned char sum = 0;
+	int i;
+	for (i = 0; i < 11; i++) {
+		sum = (unsigned char) (((sum & 1) << 7) + (sum >> 1) + s83[i]);
+	}
+	return sum;
+}
+
+/* 把一个 LFN 项的 13 个字符按序号展开到单字节缓冲（UTF-16 高字节丢弃） */
+static void lfn_decode(char *buf, int max, unsigned char *e)
+{
+	int seq, k, i;
+	unsigned char c;
+	seq = e[0] & 0x3f;
+	if (seq == 0) {
+		return;
+	}
+	k = (seq - 1) * 13;
+	for (i = 0; i < 5; i++) {			/* off 1-10 */
+		c = e[1 + i * 2];
+		if (k < max - 1) { buf[k] = (c != 0 && c != 0xff) ? c : ' '; }
+		k++;
+	}
+	for (i = 0; i < 6; i++) {			/* off 14-25 */
+		c = e[14 + i * 2];
+		if (k < max - 1) { buf[k] = (c != 0 && c != 0xff) ? c : ' '; }
+		k++;
+	}
+	for (i = 0; i < 2; i++) {			/* off 28-29 */
+		c = e[28 + i * 2];
+		if (k < max - 1) { buf[k] = (c != 0 && c != 0xff) ? c : ' '; }
+		k++;
+	}
+	return;
+}
+
+/* 去掉长名尾部的填充空格与 0xff */
+static void lfn_rstrip(char *s)
+{
+	int n = 0;
+	while (s[n] != 0) {
+		n++;
+	}
+	while (n > 0 && (s[n - 1] == ' ' || (unsigned char) s[n - 1] == 0xff)) {
+		s[--n] = 0;
+	}
+	return;
+}
+
+/* 大小写不敏感比较（单字节） */
+static int name_ci_eq(char *a, char *b)
+{
+	while (*a != 0 || *b != 0) {
+		if (upchar(*a) != upchar(*b)) {
+			return 0;
+		}
+		a++;
+		b++;
+	}
+	return 1;
+}
+
+/* 判断长名是否本身就是合法 8.3（无需 LFN 组） */
+static int name_is_83(char *name)
+{
+	char nm[11], back[13];
+	make83(nm, name);
+	name83str(back, (unsigned char *) nm);
+	return name_ci_eq(back, name);
+}
+
 int f32_mount(unsigned int part_lba)
 {
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
@@ -197,11 +273,13 @@ int f32_list(struct FAT32ENT *list, int max)
 int f32_list_at(unsigned int dircl, struct FAT32ENT *list, int max)
 {
 	unsigned int cl = dircl;
+	char lfn[64];
 	int cnt = 0, s, off;
 
 	if (fs.ok == 0 || dircl < 2) {
 		return 0;
 	}
+	lfn[0] = 0;
 	while (cl >= 2 && cl < CLUST_END) {
 		for (s = 0; s < fs.spc; s++) {
 			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
@@ -216,20 +294,29 @@ int f32_list_at(unsigned int dircl, struct FAT32ENT *list, int max)
 					continue;
 				}
 				if ((e[11] & 0x0f) == 0x0f) {
+					lfn_decode(lfn, 64, e);		/* LFN 长名项 */
 					continue;
 				}
 				if ((e[11] & 0x08) != 0) {
 					continue;
 				}
 				if (e[0] == '.' && (e[1] == ' ' || (e[1] == '.' && e[2] == ' '))) {
+					lfn[0] = 0;
 					continue;		/* skip "." and ".." entries */
 				}
 				if (cnt < max) {
-					name83str(list[cnt].name, e);
+					if (lfn[0] != 0) {
+						lfn_rstrip(lfn);
+						strncpy(list[cnt].name, lfn, 63);
+						list[cnt].name[63] = 0;
+					} else {
+						name83str(list[cnt].name, e);
+					}
 					list[cnt].attr = e[11];
 					list[cnt].cluster = (rd16(e + 20) << 16) | rd16(e + 26);
 					list[cnt].size = rd32(e + 28);
 				}
+				lfn[0] = 0;
 				cnt++;
 			}
 		}
@@ -257,17 +344,19 @@ static void make83x(char *dst, char *name)
 	return;
 }
 
-/* 在指定目录里按名字查找（out 可以为 0；返回 1 = 找到） */
+/* 在指定目录里按名字查找（out 可以为 0；返回 1 = 找到）。
+ * 同时匹配长名（LFN 拼回）与 8.3 短名，大小写不敏感。 */
 int f32_find_at(unsigned int dircl, char *name, struct FAT32ENT *out)
 {
 	unsigned int cl = dircl;
-	char target[11];
+	char lfn[64], dn[64], target83[11];
 	int s, off, i, hit;
 
 	if (fs.ok == 0 || dircl < 2) {
 		return 0;
 	}
-	make83x(target, name);
+	make83x(target83, name);
+	lfn[0] = 0;
 	while (cl >= 2 && cl < CLUST_END) {
 		for (s = 0; s < fs.spc; s++) {
 			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
@@ -282,21 +371,34 @@ int f32_find_at(unsigned int dircl, char *name, struct FAT32ENT *out)
 					continue;
 				}
 				if ((e[11] & 0x0f) == 0x0f) {
+					lfn_decode(lfn, 64, e);
 					continue;
 				}
 				if ((e[11] & 0x08) != 0) {
 					continue;
 				}
-				hit = 1;
-				for (i = 0; i < 11; i++) {
-					if (e[i] != target[i]) {
-						hit = 0;
-						break;
+				if (lfn[0] != 0) {
+					lfn_rstrip(lfn);
+					strncpy(dn, lfn, 63);
+					dn[63] = 0;
+				} else {
+					name83str(dn, e);
+				}
+				lfn[0] = 0;
+				hit = name_ci_eq(dn, name);
+				if (hit == 0) {			/* 再比 8.3 短名 */
+					hit = 1;
+					for (i = 0; i < 11; i++) {
+						if (upchar(e[i]) != upchar(target83[i])) {
+							hit = 0;
+							break;
+						}
 					}
 				}
 				if (hit != 0) {
 					if (out != 0) {
-						name83str(out->name, e);
+						strncpy(out->name, dn, 63);
+						out->name[63] = 0;
 						out->attr = e[11];
 						out->cluster = (rd16(e + 20) << 16) | rd16(e + 26);
 						out->size = rd32(e + 28);
@@ -372,6 +474,118 @@ int f32_chdir(unsigned int cl)
 	}
 	fs.cwd = cl;
 	return 0;
+}
+
+/* ---- 多级目录路径解析（#40） ---- */
+
+static int f32_sep(char c)
+{
+	return c == '/' || c == '\\' || c == ':';
+}
+
+/* 解析目录路径到末级簇；create=1 时缺失的中间目录自动补建。
+ * 支持根（空路径）、盘符前缀（C:）、/ 与 \ 分隔。
+ * 找不到、或某段是文件而非目录时返回 0。 */
+unsigned int f32_resolve(char *path, int create)
+{
+	unsigned int cur = fs.root;
+	struct FAT32ENT e;
+	char seg[13];
+	int i, j;
+
+	if (fs.ok == 0) {
+		return 0;
+	}
+	if (path == 0 || path[0] == 0) {
+		return cur;
+	}
+	i = 0;
+	if (path[1] == ':') {			/* 跳过盘符 C: */
+		i = 2;
+	}
+	while (path[i] != 0) {
+		j = 0;
+		while (path[i] != 0 && !f32_sep(path[i])) {
+			if (j < 12) {
+				seg[j++] = path[i];
+			}
+			i++;
+		}
+		while (f32_sep(path[i])) {
+			i++;
+		}
+		seg[j] = 0;
+		if (seg[0] == 0 || strcmp(seg, ".") == 0) {
+			continue;
+		}
+		if (strcmp(seg, "..") == 0) {
+			continue;		/* 根内不向上回退；父目录解析由调用方控制 */
+		}
+		if (f32_find_at(cur, seg, &e) != 0) {
+			if ((e.attr & 0x10) == 0) {
+				return 0;	/* 该名字被普通文件占用 */
+			}
+			cur = e.cluster;
+		} else {
+			if (create == 0) {
+				return 0;
+			}
+			if (f32_mkdir_at(cur, seg) != 0) {
+				return 0;
+			}
+			if (f32_find_at(cur, seg, &e) == 0) {
+				return 0;
+			}
+			cur = e.cluster;
+		}
+	}
+	return cur;
+}
+
+/* 按路径创建多级目录（中间目录一并补建）；0 成功，-1 失败 */
+int f32_mkdir_path(char *path)
+{
+	unsigned int cl = f32_resolve(path, 1);
+	return cl >= 2 ? 0 : -1;
+}
+
+/* 按完整路径创建文件：最后一段为文件名，父目录按路径解析（不自动建父目录）。
+ * 0 成功；负返回沿用 f32_create_at 错误码。 */
+int f32_create_path(char *path, char *data, unsigned int size)
+{
+	char buf[128], parent[128], fname[13];
+	char *p, *slash;
+	unsigned int pcl;
+
+	if (path == 0 || path[0] == 0) {
+		return -1;
+	}
+	strncpy(buf, path, 127);
+	buf[127] = 0;
+	if (buf[1] == ':') {
+		strncpy(buf, buf + 2, 125);
+		buf[125] = 0;
+	}
+	slash = 0;
+	for (p = buf; *p != 0; p++) {
+		if (f32_sep(*p)) {
+			slash = p;
+		}
+	}
+	if (slash != 0) {
+		*slash = 0;
+		strncpy(parent, buf, 127);
+		strncpy(fname, slash + 1, 12);
+	} else {
+		parent[0] = 0;
+		strncpy(fname, buf, 12);
+	}
+	fname[12] = 0;
+	pcl = f32_resolve(parent, 0);
+	if (pcl < 2) {
+		return -1;
+	}
+	return f32_create_at(pcl, fname, data, size);
 }
 
 
@@ -590,12 +804,198 @@ static int find_slot_at(unsigned int dircl, unsigned int *pcl, int *psec, int *p
 	return 0;
 }
 
+/* ---- LFN 落盘辅助 ---- */
+
+struct SLOT {
+	unsigned int cl;
+	int sec, off;
+};
+
+/* LFN 字符槽在 32B 目录项内的字节偏移（13 个 UTF-16 字符） */
+static const int LFN_OFF[13] = {
+	1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30
+};
+
+/* 长名需要的 LFN 项数（单字节长度按 UTF-16 等价折算） */
+static int lfn_count(char *name)
+{
+	int n = 0;
+	while (name[n] != 0) {
+		n++;
+	}
+	return (n + 12) / 13;
+}
+
+/* 填充一个 LFN 项；seq 从 1 开始，nseg 为总段数，cksum 基于短名 11 字节 */
+static void lfn_encode(unsigned char *e, int seq, int nseg, char *name, unsigned char cksum)
+{
+	int k, i;
+	memset(e, 0, 32);
+	e[0] = (unsigned char) (seq | (seq == nseg ? 0x40 : 0));
+	e[11] = 0x0f;
+	e[13] = cksum;
+	k = (seq - 1) * 13;
+	for (i = 0; i < 13; i++) {
+		unsigned char c = (name[k] != 0) ? (unsigned char) name[k] : 0xff;
+		e[LFN_OFF[i]] = c;
+		e[LFN_OFF[i] + 1] = (c == 0xff) ? 0xff : 0;
+		k++;
+	}
+	return;
+}
+
+/* 在目录里找 need 个连续可用目录项（0x00/0xe5），不足则扩簇 */
+static int find_slots_at(unsigned int dircl, int need, struct SLOT *slots)
+{
+	unsigned int cl = dircl, last = 0, newcl;
+	int s, off, n = 0;
+
+	if (dircl < 2) {
+		return -1;
+	}
+	while (cl >= 2 && cl < CLUST_END) {
+		for (s = 0; s < fs.spc && n < need; s++) {
+			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+				return -1;
+			}
+			for (off = 0; off < 512 && n < need; off += 32) {
+				if (secbuf[off] == 0x00 || secbuf[off] == 0xe5) {
+					slots[n].cl = cl;
+					slots[n].sec = s;
+					slots[n].off = off;
+					n++;
+				}
+			}
+		}
+		last = cl;
+		cl = f32_fatget(cl);
+	}
+	if (n < need) {
+		newcl = alloc_chain(need - n);
+		if (newcl == 0) {
+			return -1;
+		}
+		f32_fatset(last, newcl);
+		zero_chain(newcl);
+		for (s = 0; s < fs.spc && n < need; s++) {
+			for (off = 0; off < 512 && n < need; off += 32) {
+				slots[n].cl = newcl;
+				slots[n].sec = s;
+				slots[n].off = off;
+				n++;
+			}
+		}
+	}
+	return n == need ? 0 : -1;
+}
+
+/* 扫描目录里是否已存在该 8.3 短名（仅比短名项，不看 LFN） */
+static int shortname_taken(unsigned int dircl, unsigned char *nm83)
+{
+	unsigned int cl = dircl;
+	int s, off, i, hit;
+
+	while (cl >= 2 && cl < CLUST_END) {
+		for (s = 0; s < fs.spc; s++) {
+			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+				return 0;
+			}
+			for (off = 0; off < 512; off += 32) {
+				unsigned char *e = secbuf + off;
+				if (e[0] == 0x00 || e[0] == 0xe5) {
+					continue;
+				}
+				if ((e[11] & 0x0f) == 0x0f || (e[11] & 0x08) != 0) {
+					continue;
+				}
+				hit = 1;
+				for (i = 0; i < 11; i++) {
+					if (upchar(e[i]) != upchar(nm83[i])) {
+						hit = 0;
+						break;
+					}
+				}
+				if (hit != 0) {
+					return 1;
+				}
+			}
+		}
+		cl = f32_fatget(cl);
+	}
+	return 0;
+}
+
+/* 由长名生成 8.3 短名，冲突时递增 ~N；out11 为 11 字节短名 */
+static void make83_unique(unsigned int dircl, char *name, char *out11)
+{
+	char base[11], ext[4], mname[9];
+	int i, j, n, til;
+	char *dot = 0;
+
+	for (i = 0; name[i] != 0; i++) {
+		if (name[i] == '.') {
+			dot = name + i;
+		}
+	}
+	/* 拆主名 / 扩展名 */
+	if (dot != 0) {
+		n = (int) (dot - name);
+		for (i = 0; i < n && i < 8; i++) {
+			mname[i] = upchar(name[i]);
+		}
+		mname[i] = 0;
+		for (j = 0; dot[j + 1] != 0 && j < 3; j++) {
+			ext[j] = upchar(dot[j + 1]);
+		}
+		ext[j] = 0;
+	} else {
+		for (i = 0; name[i] != 0 && i < 8; i++) {
+			mname[i] = upchar(name[i]);
+		}
+		mname[i] = 0;
+		ext[0] = 0;
+	}
+	for (til = 1; til <= 9; til++) {
+		for (i = 0; i < 11; i++) {
+			base[i] = ' ';
+		}
+		if (til == 1 && strlen(mname) <= 8 && ext[0] == 0) {
+			strncpy(base, mname, 8);
+		} else if (til == 1 && strlen(mname) <= 6 && ext[0] != 0) {
+			strncpy(base, mname, 6);
+			base[8] = ext[0];
+			if (ext[1] != 0) base[9] = ext[1];
+			if (ext[2] != 0) base[10] = ext[2];
+		} else {
+			/* 前 5 字符 + ~N */
+			for (i = 0; i < 5 && mname[i] != 0; i++) {
+				base[i] = mname[i];
+			}
+			base[5] = '~';
+			base[6] = (char) ('0' + til);
+			base[7] = ' ';
+			base[8] = ext[0];
+			if (ext[1] != 0) base[9] = ext[1];
+			if (ext[2] != 0) base[10] = ext[2];
+		}
+		if (!shortname_taken(dircl, (unsigned char *) base)) {
+			strncpy(out11, base, 11);
+			return;
+		}
+	}
+	strncpy(out11, base, 11);
+	return;
+}
+
 /* 在 dircl 目录里创建一个文件（data 可以为 0） */
 int f32_create_at(unsigned int dircl, char *name, char *data, unsigned int size)
 {
 	unsigned int slot_cl, first = 0, cl, done, chunk;
 	int slot_sec, slot_off, need, i, n;
 	char nm[11];
+	static struct SLOT slots[16];
+	int use_lfn = !name_is_83(name);
+	int nseg = use_lfn ? lfn_count(name) : 0;
 
 	if (fs.ok == 0 || dircl < 2) {
 		return -1;
@@ -603,9 +1003,16 @@ int f32_create_at(unsigned int dircl, char *name, char *data, unsigned int size)
 	if (f32_find_at(dircl, name, 0) != 0) {
 		return -3;
 	}
-	make83x(nm, name);
-	if (find_slot_at(dircl, &slot_cl, &slot_sec, &slot_off) != 0) {
-		return -1;
+	if (use_lfn != 0) {
+		make83_unique(dircl, name, nm);
+		if (find_slots_at(dircl, nseg + 1, slots) != 0) {
+			return -1;
+		}
+	} else {
+		make83x(nm, name);
+		if (find_slot_at(dircl, &slots[0].cl, &slots[0].sec, &slots[0].off) != 0) {
+			return -1;
+		}
 	}
 	need = (int) ((size + 511) / 512);
 	if (need > 0) {
@@ -634,29 +1041,48 @@ int f32_create_at(unsigned int dircl, char *name, char *data, unsigned int size)
 		}
 	}
 
-	if (ata_readsect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
-		return -1;
+	if (use_lfn != 0) {
+		unsigned char cksum = lfn_checksum((unsigned char *) nm);
+		for (i = 0; i < nseg; i++) {
+			slot_cl = slots[i].cl;
+			slot_sec = slots[i].sec;
+			slot_off = slots[i].off;
+			if (ata_readsect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
+				return -1;
+			}
+			lfn_encode(secbuf + slot_off, i + 1, nseg, name, cksum);
+			if (ata_writesect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
+				return -1;
+			}
+		}
 	}
+
 	{
-		unsigned char *e = secbuf + slot_off;
-		for (i = 0; i < 32; i++) {
-			e[i] = 0;
+		struct SLOT *s = use_lfn ? &slots[nseg] : &slots[0];
+		if (ata_readsect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
+			return -1;
 		}
-		for (i = 0; i < 11; i++) {
-			e[i] = nm[i];
+		{
+			unsigned char *e = secbuf + s->off;
+			for (i = 0; i < 32; i++) {
+				e[i] = 0;
+			}
+			for (i = 0; i < 11; i++) {
+				e[i] = nm[i];
+			}
+			e[11] = 0x20;
+			e[20] = (first >> 16) & 0xff;
+			e[21] = (first >> 24) & 0xff;
+			e[26] = first & 0xff;
+			e[27] = (first >> 8) & 0xff;
+			e[28] = size & 0xff;
+			e[29] = (size >> 8) & 0xff;
+			e[30] = (size >> 16) & 0xff;
+			e[31] = (size >> 24) & 0xff;
 		}
-		e[11] = 0x20;
-		e[20] = (first >> 16) & 0xff;
-		e[21] = (first >> 24) & 0xff;
-		e[26] = first & 0xff;
-		e[27] = (first >> 8) & 0xff;
-		e[28] = size & 0xff;
-		e[29] = (size >> 8) & 0xff;
-		e[30] = (size >> 16) & 0xff;
-		e[31] = (size >> 24) & 0xff;
-	}
-	if (ata_writesect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
-		return -1;
+		if (ata_writesect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
+			return -1;
+		}
 	}
 	fs.freeclus -= need;
 	return 0;
@@ -673,6 +1099,9 @@ int f32_mkdir_at(unsigned int dircl, char *name)
 	unsigned int newcl, slot_cl;
 	int slot_sec, slot_off, i;
 	char nm[11];
+	static struct SLOT slots[16];
+	int use_lfn = !name_is_83(name);
+	int nseg = use_lfn ? lfn_count(name) : 0;
 
 	if (fs.ok == 0 || dircl < 2) {
 		return -1;
@@ -716,30 +1145,56 @@ int f32_mkdir_at(unsigned int dircl, char *name)
 	if (ata_writesect(f32_clba(newcl), secbuf2) != 0) {
 		return -1;
 	}
+
 	/* 父目录里的项 */
-	if (find_slot_at(dircl, &slot_cl, &slot_sec, &slot_off) != 0) {
-		return -1;
-	}
-	if (ata_readsect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
-		return -1;
-	}
-	{
-		unsigned char *e = secbuf + slot_off;
+	if (use_lfn != 0) {
+		unsigned char cksum;
+		make83_unique(dircl, name, nm);
+		if (find_slots_at(dircl, nseg + 1, slots) != 0) {
+			return -1;
+		}
+		cksum = lfn_checksum((unsigned char *) nm);
+		for (i = 0; i < nseg; i++) {
+			slot_cl = slots[i].cl;
+			slot_sec = slots[i].sec;
+			slot_off = slots[i].off;
+			if (ata_readsect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
+				return -1;
+			}
+			lfn_encode(secbuf + slot_off, i + 1, nseg, name, cksum);
+			if (ata_writesect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
+				return -1;
+			}
+		}
+	} else {
 		make83x(nm, name);
-		for (i = 0; i < 32; i++) {
-			e[i] = 0;
+		if (find_slot_at(dircl, &slots[0].cl, &slots[0].sec, &slots[0].off) != 0) {
+			return -1;
 		}
-		for (i = 0; i < 11; i++) {
-			e[i] = nm[i];
-		}
-		e[11] = 0x10;
-		e[20] = (newcl >> 16) & 0xff;
-		e[21] = (newcl >> 24) & 0xff;
-		e[26] = newcl & 0xff;
-		e[27] = (newcl >> 8) & 0xff;
 	}
-	if (ata_writesect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
-		return -1;
+
+	{
+		struct SLOT *s = use_lfn ? &slots[nseg] : &slots[0];
+		if (ata_readsect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
+			return -1;
+		}
+		{
+			unsigned char *e = secbuf + s->off;
+			for (i = 0; i < 32; i++) {
+				e[i] = 0;
+			}
+			for (i = 0; i < 11; i++) {
+				e[i] = nm[i];
+			}
+			e[11] = 0x10;
+			e[20] = (newcl >> 16) & 0xff;
+			e[21] = (newcl >> 24) & 0xff;
+			e[26] = newcl & 0xff;
+			e[27] = (newcl >> 8) & 0xff;
+		}
+		if (ata_writesect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
+			return -1;
+		}
 	}
 	fs.freeclus -= 1;
 	return 0;
@@ -750,8 +1205,10 @@ int f32_delete_at(unsigned int dircl, char *name)
 {
 	struct FAT32ENT ent;
 	unsigned int cl = dircl, target;
-	int s, off, i, hit, isdir;
-	char nm[11];
+	static struct SLOT lfn_slots[16];
+	static char lfn[64], dn[64];
+	char target83[11];
+	int s, off, i, hit, isdir, lfn_n, k;
 
 	if (fs.ok == 0 || dircl < 2) {
 		return -1;
@@ -764,7 +1221,9 @@ int f32_delete_at(unsigned int dircl, char *name)
 	if (isdir != 0 && f32_count_at(target) > 0) {
 		return -4;
 	}
-	make83x(nm, name);
+	make83x(target83, name);
+	lfn_n = 0;
+	lfn[0] = 0;
 	while (cl >= 2 && cl < CLUST_END) {
 		for (s = 0; s < fs.spc; s++) {
 			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
@@ -778,18 +1237,52 @@ int f32_delete_at(unsigned int dircl, char *name)
 				if (p[0] == 0xe5) {
 					continue;
 				}
-				if ((p[11] & 0x0f) == 0x0f || (p[11] & 0x08) != 0) {
+				if ((p[11] & 0x0f) == 0x0f) {
+					if (lfn_n < 16) {
+						lfn_slots[lfn_n].cl = cl;
+						lfn_slots[lfn_n].sec = s;
+						lfn_slots[lfn_n].off = off;
+						lfn_n++;
+					}
+					lfn_decode(lfn, 64, p);
 					continue;
 				}
-				hit = 1;
-				for (i = 0; i < 11; i++) {
-					if (p[i] != nm[i]) {
-						hit = 0;
-						break;
+				if ((p[11] & 0x08) != 0) {
+					continue;
+				}
+				if (lfn[0] != 0) {
+					lfn_rstrip(lfn);
+					strncpy(dn, lfn, 63);
+					dn[63] = 0;
+				} else {
+					name83str(dn, p);
+				}
+				lfn[0] = 0;
+				hit = name_ci_eq(dn, name);
+				if (hit == 0) {
+					hit = 1;
+					for (i = 0; i < 11; i++) {
+						if (upchar(p[i]) != upchar(target83[i])) {
+							hit = 0;
+							break;
+						}
 					}
 				}
 				if (hit != 0) {
-					p[0] = 0xe5;
+					/* 连带清除前置 LFN 组 */
+					for (k = 0; k < lfn_n; k++) {
+						if (ata_readsect(f32_clba(lfn_slots[k].cl) + lfn_slots[k].sec, secbuf) != 0) {
+							return -1;
+						}
+						secbuf[lfn_slots[k].off] = 0xe5;
+						if (ata_writesect(f32_clba(lfn_slots[k].cl) + lfn_slots[k].sec, secbuf) != 0) {
+							return -1;
+						}
+					}
+					if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+						return -1;
+					}
+					secbuf[off] = 0xe5;
 					ata_writesect(f32_clba(cl) + s, secbuf);
 					if (target >= 2) {
 						i = free_chain(target);
@@ -799,6 +1292,7 @@ int f32_delete_at(unsigned int dircl, char *name)
 					}
 					return 0;
 				}
+				lfn_n = 0;
 			}
 		}
 		cl = f32_fatget(cl);

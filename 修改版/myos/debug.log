@@ -1,0 +1,4 @@
+VIDEO backend=VMware-SVGA-II gpu=15ad:0405 1024x768 bpp=32 fb=e8000000
+SVGA port=1070 bar1=e8000008 bar2=fe000000 fb=e8000000/00000000 caps=fdff83e2
+crypt: md5=1 md4=1 hmac=1  ntlm: ntlm=1 ntv2=1
+net: no RTL8139 found

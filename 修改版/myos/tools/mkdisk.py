@@ -36,55 +36,71 @@ NTFS_PART = "assets/ntfs.part"                 # 由 tools/mkntfs.sh 生成
 # 引导扇区内固定位置（与 ipl32.nas 一致）
 DAP_OFF = 0x1B0
 
-FILES = [
-    ("HARIBOTE.SYS", "haribote/haribote.sys"),
+# 根目录文件：[(8.3 名, 相对路径)]（内核 SystemKernel.exe 单独写入，见 build()）
+ROOT_FILES = [
     ("HZK16.FNT",    "assets/HZK16.FNT"),
-    ("HELLO.EXE",    "exe/hello.exe"),
-    ("MYDLL.DLL",    "exe/mydll.dll"),
-    ("IMPORT.EXE",   "exe/import.exe"),
-    ("A.HRB",        "a/a.hrb"),
-    ("HELLO3.HRB",   "hello3/hello3.hrb"),
-    ("HELLO4.HRB",   "hello4/hello4.hrb"),
-    ("HELLO5.HRB",   "hello5/hello5.hrb"),
-    ("WINHELO.HRB",  "winhelo/winhelo.hrb"),
-    ("WINHELO2.HRB", "winhelo2/winhelo2.hrb"),
-    ("WINHELO3.HRB", "winhelo3/winhelo3.hrb"),
-    ("STAR1.HRB",    "star1/star1.hrb"),
-    ("STARS.HRB",    "stars/stars.hrb"),
-    ("STARS2.HRB",   "stars2/stars2.hrb"),
-    ("LINES.HRB",    "lines/lines.hrb"),
-    ("WALK.HRB",     "walk/walk.hrb"),
-    ("NOODLE.HRB",   "noodle/noodle.hrb"),
-    ("BEEPDOWN.HRB", "beepdown/beepdown.hrb"),
-    ("COLOR.HRB",    "color/color.hrb"),
-    ("COLOR2.HRB",   "color2/color2.hrb"),
-    ("SOSU.HRB",     "sosu/sosu.hrb"),
-    ("SOSU2.HRB",    "sosu2/sosu2.hrb"),
-    ("SOSU3.HRB",    "sosu3/sosu3.hrb"),
-    ("TYPE.HRB",     "type/type.hrb"),
-    ("IROHA.HRB",    "iroha/iroha.hrb"),
-    ("CHKLANG.HRB",  "chklang/chklang.hrb"),
-    ("NOTREC.HRB",   "notrec/notrec.hrb"),
-    ("BBALL.HRB",    "bball/bball.hrb"),
-    ("INVADER.HRB",  "invader/invader.hrb"),
-    ("CALC.HRB",     "calc/calc.hrb"),
-    ("TVIEW.HRB",    "tview/tview.hrb"),
-    ("MMLPLAY.HRB",  "mmlplay/mmlplay.hrb"),
-    ("GVIEW.HRB",    "gview/gview.hrb"),
+    ("WALL.BMP",     "assets/WALL.BMP"),
+    ("TEST.JPG",     "assets/TEST.JPG"),
+    ("TEST.WAV",     "assets/TEST.WAV"),
+    ("FILE2.FNT",    "assets/FONT2.FNT"),
+    ("U.TXT", "assets/U.TXT"),
+    ("UPLOAD.TXT", "assets/UPLOAD.TXT"),
+    ("UPDATE.PKG", "assets/UPDATE.PKG"),
+    ("WALL1.JPG",    "assets/WALL1.JPG"),
+    ("NIHONGO.FNT",  "nihongo/nihongo.fnt"),
     ("KIRAKIRA.MML", "mmldata/kirakira.mml"),
     ("FUJISAN.MML",  "mmldata/fujisan.mml"),
     ("DAIGO.MML",    "mmldata/daigo.mml"),
     ("DAIKU.MML",    "mmldata/daiku.mml"),
     ("FUJISAN.JPG",  "pictdata/fujisan.jpg"),
     ("NIGHT.BMP",    "pictdata/night.bmp"),
-    ("NIHONGO.FNT",  "nihongo/nihongo.fnt"),
 ]
+
+# 子目录文件：{目录路径: [(8.3 名, 相对路径)]}
+DIR_FILES = {
+    "SYSTEM": [
+        ("HELLO.EXE",  "exe/hello.exe"),
+        ("IMPORT.EXE", "exe/import.exe"),
+        ("MYDLL.DLL",  "exe/mydll.dll"),
+    ],
+    "USERFOLDER/ADMIN/DESKTOP": [
+        ("A.EXE",        "a/a.exe"),
+        ("HELLO3.EXE",   "hello3/hello3.exe"),
+        ("HELLO4.EXE",   "hello4/hello4.exe"),
+        ("HELLO5.EXE",   "hello5/hello5.exe"),
+        ("WINHELO.EXE",  "winhelo/winhelo.exe"),
+        ("WINHELO2.EXE", "winhelo2/winhelo2.exe"),
+        ("WINHELO3.EXE", "winhelo3/winhelo3.exe"),
+        ("STAR1.EXE",    "star1/star1.exe"),
+        ("STARS.EXE",    "stars/stars.exe"),
+        ("STARS2.EXE",   "stars2/stars2.exe"),
+        ("LINES.EXE",    "lines/lines.exe"),
+        ("WALK.EXE",     "walk/walk.exe"),
+        ("NOODLE.EXE",   "noodle/noodle.exe"),
+        ("BEEPDOWN.EXE", "beepdown/beepdown.exe"),
+        ("COLOR.EXE",    "color/color.exe"),
+        ("COLOR2.EXE",   "color2/color2.exe"),
+        ("SOSU.EXE",     "sosu/sosu.exe"),
+        ("SOSU2.EXE",    "sosu2/sosu2.exe"),
+        ("SOSU3.EXE",    "sosu3/sosu3.exe"),
+        ("TYPE.EXE",     "type/type.exe"),
+        ("IROHA.EXE",    "iroha/iroha.exe"),
+        ("CHKLANG.EXE",  "chklang/chklang.exe"),
+        ("NOTREC.EXE",   "notrec/notrec.exe"),
+        ("BBALL.EXE",    "bball/bball.exe"),
+        ("INVADER.EXE",  "invader/invader.exe"),
+        ("CALC.EXE",     "calc/calc.exe"),
+        ("TVIEW.EXE",    "tview/tview.exe"),
+        ("MMLPLAY.EXE",  "mmlplay/mmlplay.exe"),
+        ("NOTE.EXE",     "note/note.exe"),
+    ],
+}
 
 README = (
     "MyOS 8.0  -  30 days OS core + FAT32 + GPT\r\n"
     "\r\n"
     "This volume is a real FAT32 partition on a 128MB ATA disk.\r\n"
-    "Boot chain: MBR -> FAT32 VBR -> haribote.sys -> kernel.\r\n"
+    "Boot chain: MBR -> FAT32 VBR -> SystemKernel.exe -> kernel.\r\n"
     "The kernel talks to the disk with ATA PIO (LBA28) and mounts\r\n"
     "this FAT32 volume itself: dir / df / type / write / del all\r\n"
     "go through the FAT32 driver, including writing the FAT and\r\n"
@@ -184,8 +200,10 @@ class Fat32Image:
         self.fat = [0] * (self.fatsz * 128)
         self.fat[0] = 0x0FFFFFF8
         self.fat[1] = 0x0FFFFFFF
-        self.entries = []          # (name83, attr, cluster, size)
         self.next_free = 2
+        # 目录树：路径 -> 簇号；簇号 -> 目录项 [(name83, attr, cluster, size)]
+        self.dir_clu = {"/": 2}
+        self.dir_ent = {2: []}
 
     def alloc(self, nclust):
         if self.next_free + nclust > self.clusters + 2:
@@ -197,16 +215,37 @@ class Fat32Image:
         self.next_free += nclust
         return first
 
-    def add_file(self, name, data, attr=0x20):
+    def ensure_dir(self, path):
+        """逐级取/建目录；返回目录起始簇。目录项里补 '.' 和 '..'。"""
+        key = path.strip("/")
+        if key == "":
+            return self.dir_clu["/"]
+        if key in self.dir_clu:
+            return self.dir_clu[key]
+        parts = [p for p in key.split("/") if p]
+        parent = self.dir_clu["/"]
+        acc = ""
+        for part in parts:
+            acc = part if acc == "" else acc + "/" + part
+            if acc not in self.dir_clu:
+                first = self.alloc(2)
+                self.dir_clu[acc] = first
+                self.dir_ent[first] = [(".", 0x10, first, 0),
+                                       ("..", 0x10, parent, 0)]
+                self.dir_ent[parent].append((name83(part), 0x10, first, 0))
+            parent = self.dir_clu[acc]
+        return self.dir_clu[key]
+
+    def add_file(self, name, data, attr=0x20, path="/"):
+        clu = self.ensure_dir(path)
         nclust = (len(data) + SECTOR * SPC - 1) // (SECTOR * SPC)
         first = self.alloc(nclust) if nclust else 0
-        self.entries.append((name83(name), attr, first, len(data)))
+        self.dir_ent[clu].append((name83(name), attr, first, len(data)))
         return first, nclust, data
 
-    def add_dir(self, name, nclust):
-        first = self.alloc(nclust)
-        self.entries.append((name83(name), 0x10, first, 0))
-        return first
+    def add_dir(self, name, nclust, path="/"):
+        clu = self.ensure_dir(path.rstrip("/") + "/" + name) if path != "/" else self.ensure_dir("/" + name)
+        return clu
 
     def cluster_lba(self, cl):
         return self.data_lba + (cl - 2) * SPC
@@ -215,36 +254,43 @@ class Fat32Image:
 def build(gpt_mode=False):
     img = Fat32Image()
 
-    # 根目录先分配（簇 2 起）
+    # 根目录先占 4 簇（簇 2 起），内核紧随其后
     root_cluster = 2
-    root_nclust = 4
-    assert img.next_free == 2
-    img.add_dir("", root_nclust)
-    img.entries.pop()          # 根目录本身不写目录项
+    img.alloc(4)
+    assert img.next_free == 6
 
-    # 内核：紧跟根目录，连续存放，供引导扇区直接按扇区读
-    kern = open(os.path.join(ROOT, "haribote", "haribote.sys"), "rb").read()
+    # 内核：连续存放，供引导扇区直接按扇区读
+    kern = open(os.path.join(ROOT, "haribote", "SystemKernel.exe"), "rb").read()
     kern_sectors = (len(kern) + SECTOR - 1) // SECTOR
     if kern_sectors > 900:
         raise RuntimeError("kernel too big: %d sectors" % kern_sectors)
     kern_cluster = img.alloc(kern_sectors)
     kern_lba = img.cluster_lba(kern_cluster)
-    img.entries.append((name83("HARIBOTE.SYS"), 0x20, kern_cluster, len(kern)))
+    img.dir_ent[root_cluster].append((name83("SYSTEMK~1.EXE"), 0x20, kern_cluster, len(kern)))
 
-    # 其余文件
     blobs = [(kern_cluster, kern)]
-    for name, rel in FILES[1:]:
-        path = os.path.join(ROOT, rel)
-        if not os.path.exists(path):
+
+    def mount(name, rel, path):
+        p = os.path.join(ROOT, rel)
+        if not os.path.exists(p):
             print("  skip missing", rel)
-            continue
-        data = open(path, "rb").read()
-        first, nclust, data = img.add_file(name, data)
+            return
+        data = open(p, "rb").read()
+        first, _, data = img.add_file(name, data, path=path)
         blobs.append((first, data))
 
-    # README
+    # 根目录其余文件
+    for name, rel in ROOT_FILES:
+        mount(name, rel, "/")
+
+    # 子目录文件
+    for path, files in DIR_FILES.items():
+        for name, rel in files:
+            mount(name, rel, path)
+
+    # README 挂根目录
     data = README.encode("ascii")
-    first, nclust, data = img.add_file("README.TXT", data)
+    first, _, data = img.add_file("README.TXT", data, path="/")
     blobs.append((first, data))
 
     # ---------- 组装镜像 ----------
@@ -338,17 +384,26 @@ def build(gpt_mode=False):
     put(PART_START + RESERVED, fatbytes)
     put(PART_START + RESERVED + img.fatsz, fatbytes)
 
-    # 根目录项
-    d = bytearray()
-    for nm, attr, cl, size in img.entries:
+    # 各目录项（含 '.' / '..'），写回各自目录簇
+    def make_entry(nm11, attr, cl, size):
         e = bytearray(32)
-        e[0:11] = nm
+        e[0:11] = nm11
         e[11] = attr
         struct.pack_into("<H", e, 20, (cl >> 16) & 0xFFFF)
         struct.pack_into("<H", e, 26, cl & 0xFFFF)
         struct.pack_into("<I", e, 28, size)
-        d += e
-    put(img.cluster_lba(root_cluster), bytes(d))
+        return bytes(e)
+
+    for path, clu in img.dir_clu.items():
+        d = bytearray()
+        for nm, attr, fcl, size in img.dir_ent[clu]:
+            if nm == ".":
+                d += make_entry(b".           ", 0x10, clu, 0)
+            elif nm == "..":
+                d += make_entry(b"..          ", 0x10, fcl, 0)
+            else:
+                d += make_entry(nm, attr, fcl, size)
+        put(img.cluster_lba(clu), bytes(d))
 
     # 文件数据
     for first, data in blobs:
@@ -366,7 +421,6 @@ def build(gpt_mode=False):
         print("ntfs   : missing %s (partition stays empty)" % NTFS_PART)
 
     return bytes(buf), img, kern_sectors, kern_lba
-
 
 def make_vhd(img_bytes, path):
     """固定 VHD = 原始数据 + 512 字节页脚"""
@@ -401,8 +455,16 @@ def make_vhd(img_bytes, path):
 
 def main():
     gpt_mode = "--gpt" in sys.argv
+    outdir = ROOT
+    for i, a in enumerate(sys.argv):
+        if a == "--outdir" and i + 1 < len(sys.argv):
+            outdir = sys.argv[i + 1]
+        elif a.startswith("--outdir="):
+            outdir = a.split("=", 1)[1]
+    os.makedirs(outdir, exist_ok=True)
     img_bytes, img, kern_sectors, kern_lba = build(gpt_mode)
-    out_img = os.path.join(ROOT, "myos-gpt.img" if gpt_mode else "myos.img")
+    img_name = "myos-gpt.img" if gpt_mode else "myos.img"
+    out_img = os.path.join(outdir, img_name)
     with open(out_img, "wb") as f:
         f.write(img_bytes)
     print("kernel : %d sectors at LBA %d" % (kern_sectors, kern_lba))
@@ -411,7 +473,8 @@ def main():
     print("table  : %s" % ("GPT" if gpt_mode else "MBR"))
     print("image  : %s (%.1f MB)" % (out_img, len(img_bytes) / 1048576))
     if "--vhd" in sys.argv:
-        out_vhd = os.path.join(ROOT, "myos-gpt.vhd" if gpt_mode else "myos.vhd")
+        vhd_name = "myos-gpt.vhd" if gpt_mode else "myos.vhd"
+        out_vhd = os.path.join(outdir, vhd_name)
         make_vhd(img_bytes, out_vhd)
         print("vhd    : %s" % out_vhd)
 

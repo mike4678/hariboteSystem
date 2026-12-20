@@ -301,13 +301,28 @@ STRINGS = {
     "PE_NODLL": ("找不到依赖的 DLL", "Required DLL not found"),
     "PE_DLLOK": ("已加载 DLL", "DLL loaded"),
     # v9 启动菜单
-    "BM_TITLE": ("MyOS 11.0 启动选项", "MyOS 11.0 Boot Options"),
-    "BM_1": ("正常启动 MyOS", "Start MyOS normally"),
+    "BM_TITLE": ("MyOS 2026 启动选项", "MyOS 2026 Boot Options"),
+    "BM_1": ("MyOS 2026", "MyOS 2026"),
     "BM_2": ("安全模式（不加载网络 / 不画壁纸）", "Safe Mode (no network, no wallpaper)"),
     "BM_3": ("带网络的安全模式", "Safe Mode with Networking"),
     "BM_4": ("仅命令行模式", "Command line only"),
-    "BM_HINT": ("上下键选择   Enter 确认   也可直接按 1-4", "Up/Down select   Enter ok   or press 1-4"),
-    "BM_AUTO": ("秒后自动启动", "s to auto start"),
+    "BM_HINT": ("上下键选择   Enter 确认   也可直接按 1-4   F8 高级选项", "Up/Down select   Enter ok   or press 1-4   F8 advanced"),    "BM_AUTO": ("秒后自动启动", "s to auto start"),
+    # v13 回收站
+    "DI_BIN": ("回收站", "Recycle Bin"),
+    "RB_TITLE": ("回收站", "Recycle Bin"),
+    "RB_EMPTY": ("回收站是空的", "Recycle Bin is empty"),
+    "RB_RESTORE": ("还原", "Restore"),
+    "RB_DELETE": ("删除", "Delete"),
+    "RB_EMPTYALL": ("清空", "Empty"),
+    "RB_HINT": ("上下键选择   Enter 还原   Del 彻底删除   C 清空回收站", "Up/Down select   Enter restore   Del delete   C empty bin"),
+    "RB_DONE": ("已还原到根目录", "Restored to root"),
+    "RB_GONE": ("已彻底删除", "Permanently deleted"),
+    # v13 文件搜索
+    "DI_SEARCH": ("搜索", "Search"),
+    "SR_TITLE": ("文件搜索", "File Search"),
+    "SR_FIND": ("搜索", "Find"),
+    "SR_HINT": ("输入关键字后按 Enter 或点「搜索」", "Type a keyword then press Enter"),
+    "SR_NONE": ("没有匹配的文件", "No matching files"),
 }
 
 

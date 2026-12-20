@@ -88,7 +88,7 @@ static void putpix_s(unsigned char *buf, int xsize, int x, int y, int col)
 	if (x < 0 || x >= xsize || y < 0) {
 		return;
 	}
-	buf[x + y * xsize] = (unsigned char) col;
+	((unsigned int *) buf)[x + y * xsize] = (unsigned int) col;
 	return;
 }
 

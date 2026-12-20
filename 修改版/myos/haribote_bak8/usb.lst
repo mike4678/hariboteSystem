@@ -1,0 +1,604 @@
+     1 00000000                                 [FORMAT "WCOFF"]
+     2 00000000                                 [INSTRSET "i486p"]
+     3 00000000                                 [OPTIMIZE 1]
+     4 00000000                                 [OPTION 1]
+     5 00000000                                 [BITS 32]
+     6 00000000                                 	EXTERN	_usb_iobase
+     7 00000000                                 	EXTERN	_io_in16
+     8 00000000                                 	EXTERN	_pci_cfg_read
+     9 00000000                                 	EXTERN	_usb_ok
+    10 00000000                                 	EXTERN	_usb_nports
+    11 00000000                                 	EXTERN	_dbg_str
+    12 00000000                                 	EXTERN	_dbg_hex
+    13 00000000                                 	EXTERN	_dbg_dec
+    14 00000000                                 	EXTERN	_usb_events
+    15 00000000                                 	EXTERN	_io_out16
+    16 00000000                                 	EXTERN	_sprintf
+    17 00000000                                 	EXTERN	_log_put
+    18 00000000                                 	EXTERN	_cons_putstr0
+    19 00000000                                 	EXTERN	_cons_newline
+    20 00000000                                 [FILE "usb.c"]
+    21                                          [SECTION .data]
+    22 00000000                                 	ALIGNB	4
+    23 00000000                                 _usb_iobase:
+    24 00000000 00000000                        	DD	0
+    25 00000004                                 	ALIGNB	4
+    26 00000004                                 _usb_ok:
+    27 00000004 00000000                        	DD	0
+    28 00000008                                 	ALIGNB	4
+    29 00000008                                 _usb_nports:
+    30 00000008 00000000                        	DD	0
+    31 0000000C                                 	ALIGNB	4
+    32 0000000C                                 _usb_events:
+    33 0000000C 00000000                        	DD	0
+    34                                          [SECTION .text]
+    35 00000000                                 _usb_in16:
+    36 00000000 55                              	PUSH	EBP
+    37 00000001 A1 [00000000]                   	MOV	EAX,DWORD [_usb_iobase]
+    38 00000006 89 E5                           	MOV	EBP,ESP
+    39 00000008 01 45 08                        	ADD	DWORD [8+EBP],EAX
+    40 0000000B 5D                              	POP	EBP
+    41 0000000C E9 [00000000]                   	JMP	_io_in16
+    42 00000011                                 _usb_find:
+    43 00000011 55                              	PUSH	EBP
+    44 00000012 89 E5                           	MOV	EBP,ESP
+    45 00000014 56                              	PUSH	ESI
+    46 00000015 53                              	PUSH	EBX
+    47 00000016 31 F6                           	XOR	ESI,ESI
+    48 00000018                                 L18:
+    49 00000018 31 DB                           	XOR	EBX,EBX
+    50 0000001A                                 L17:
+    51 0000001A 6A 00                           	PUSH	0
+    52 0000001C 53                              	PUSH	EBX
+    53 0000001D 56                              	PUSH	ESI
+    54 0000001E E8 [00000000]                   	CALL	_pci_cfg_read
+    55 00000023 83 C4 0C                        	ADD	ESP,12
+    56 00000026 0F B7 D0                        	MOVZX	EDX,AX
+    57 00000029 81 FA 0000FFFF                  	CMP	EDX,65535
+    58 0000002F 74 26                           	JE	L9
+    59 00000031 66 85 C0                        	TEST	AX,AX
+    60 00000034 74 21                           	JE	L9
+    61 00000036 C1 E8 10                        	SHR	EAX,16
+    62 00000039 81 FA 00008086                  	CMP	EDX,32902
+    63 0000003F 74 55                           	JE	L24
+    64 00000041                                 L13:
+    65 00000041 6A 08                           	PUSH	8
+    66 00000043 53                              	PUSH	EBX
+    67 00000044 56                              	PUSH	ESI
+    68 00000045 E8 [00000000]                   	CALL	_pci_cfg_read
+    69 0000004A 83 C4 0C                        	ADD	ESP,12
+    70 0000004D 89 C2                           	MOV	EDX,EAX
+    71 0000004F C1 E8 18                        	SHR	EAX,24
+    72 00000052 83 F8 0C                        	CMP	EAX,12
+    73 00000055 74 15                           	JE	L25
+    74 00000057                                 L9:
+    75 00000057 43                              	INC	EBX
+    76 00000058 83 FB 07                        	CMP	EBX,7
+    77 0000005B 76 BD                           	JBE	L17
+    78 0000005D 46                              	INC	ESI
+    79 0000005E 83 FE 1F                        	CMP	ESI,31
+    80 00000061 76 B5                           	JBE	L18
+    81 00000063 31 C0                           	XOR	EAX,EAX
+    82 00000065                                 L2:
+    83 00000065 8D 65 F8                        	LEA	ESP,DWORD [-8+EBP]
+    84 00000068 5B                              	POP	EBX
+    85 00000069 5E                              	POP	ESI
+    86 0000006A 5D                              	POP	EBP
+    87 0000006B C3                              	RET
+    88 0000006C                                 L25:
+    89 0000006C 89 D0                           	MOV	EAX,EDX
+    90 0000006E C1 E8 10                        	SHR	EAX,16
+    91 00000071 3C 03                           	CMP	AL,3
+    92 00000073 75 E2                           	JNE	L9
+    93 00000075 C1 EA 08                        	SHR	EDX,8
+    94 00000078 84 D2                           	TEST	DL,DL
+    95 0000007A 75 DB                           	JNE	L9
+    96 0000007C 6A 20                           	PUSH	32
+    97 0000007E 53                              	PUSH	EBX
+    98 0000007F 56                              	PUSH	ESI
+    99 00000080 E8 [00000000]                   	CALL	_pci_cfg_read
+   100 00000085 83 C4 0C                        	ADD	ESP,12
+   101 00000088 A9 00000001                     	TEST	EAX,1
+   102 0000008D 74 C8                           	JE	L9
+   103 0000008F                                 L23:
+   104 0000008F 25 00FFFFE0                     	AND	EAX,16777184
+   105 00000094 EB CF                           	JMP	L2
+   106 00000096                                 L24:
+   107 00000096 3D 00007020                     	CMP	EAX,28704
+   108 0000009B 74 15                           	JE	L14
+   109 0000009D 3D 00007112                     	CMP	EAX,28946
+   110 000000A2 74 0E                           	JE	L14
+   111 000000A4 3D 00002934                     	CMP	EAX,10548
+   112 000000A9 74 07                           	JE	L14
+   113 000000AB 3D 00002938                     	CMP	EAX,10552
+   114 000000B0 75 8F                           	JNE	L13
+   115 000000B2                                 L14:
+   116 000000B2 6A 20                           	PUSH	32
+   117 000000B4 53                              	PUSH	EBX
+   118 000000B5 56                              	PUSH	ESI
+   119 000000B6 E8 [00000000]                   	CALL	_pci_cfg_read
+   120 000000BB EB D2                           	JMP	L23
+   121                                          [SECTION .data]
+   122 00000010                                 LC1:
+   123 00000010 75 73 62 3A 20 55 48 43 49 20   	DB	"usb: UHCI io=",0x00
+       0000001A 69 6F 3D 00 
+   124 0000001E                                 LC2:
+   125 0000001E 20 70 6F 72 74 73 3D 00         	DB	" ports=",0x00
+   126 00000026                                 LC3:
+   127 00000026 0D 0A 00                        	DB	0x0D,0x0A,0x00
+   128 00000029                                 LC4:
+   129 00000029 75 73 62 3A 20 70 6F 72 74 00   	DB	"usb: port",0x00
+   130 00000033                                 LC5:
+   131 00000033 20 69 6E 69 74 20 50 4F 52 54   	DB	" init PORTSC=",0x00
+       0000003D 53 43 3D 00 
+   132 00000041                                 LC6:
+   133 00000041 20 64 65 76 69 63 65 20 61 74   	DB	" device attached",0x0D,0x0A,0x00
+       0000004B 74 61 63 68 65 64 0D 0A 00 
+   134 00000054                                 LC7:
+   135 00000054 20 65 6D 70 74 79 0D 0A 00      	DB	" empty",0x0D,0x0A,0x00
+   136 0000005D                                 LC0:
+   137 0000005D 75 73 62 3A 20 6E 6F 20 55 48   	DB	"usb: no UHCI controller",0x0D,0x0A,0x00
+       00000067 43 49 20 63 6F 6E 74 72 6F 6C 
+       00000071 6C 65 72 0D 0A 00 
+   138                                          [SECTION .text]
+   139 000000BD                                 	GLOBAL	_usb_init
+   140 000000BD                                 _usb_init:
+   141 000000BD 55                              	PUSH	EBP
+   142 000000BE 89 E5                           	MOV	EBP,ESP
+   143 000000C0 57                              	PUSH	EDI
+   144 000000C1 56                              	PUSH	ESI
+   145 000000C2 53                              	PUSH	EBX
+   146 000000C3 E8 FFFFFF49                     	CALL	_usb_find
+   147 000000C8 A3 [00000000]                   	MOV	DWORD [_usb_iobase],EAX
+   148 000000CD 85 C0                           	TEST	EAX,EAX
+   149 000000CF 0F 84 0000010F                  	JE	L49
+   150 000000D5 C7 05 [00000004] 00000001       	MOV	DWORD [_usb_ok],1
+   151 000000DF C7 05 [00000008] 00000002       	MOV	DWORD [_usb_nports],2
+   152 000000E9 31 F6                           	XOR	ESI,ESI
+   153 000000EB BF 00000010                     	MOV	EDI,16
+   154 000000F0                                 L37:
+   155 000000F0 57                              	PUSH	EDI
+   156 000000F1 BB [00000180]                   	MOV	EBX,_usb_portsc
+   157 000000F6 E8 FFFFFF05                     	CALL	_usb_in16
+   158 000000FB 56                              	PUSH	ESI
+   159 000000FC 89 04 B3                        	MOV	DWORD [EBX+ESI*4],EAX
+   160 000000FF E8 00000160                     	CALL	_usb_port_reset
+   161 00000104 57                              	PUSH	EDI
+   162 00000105 E8 FFFFFEF6                     	CALL	_usb_in16
+   163 0000010A 83 C4 0C                        	ADD	ESP,12
+   164 0000010D A9 00000001                     	TEST	EAX,1
+   165 00000112 89 04 B3                        	MOV	DWORD [EBX+ESI*4],EAX
+   166 00000115 89 84 3F [00000180]             	MOV	DWORD [_usb_prev-32+EDI+EDI*1],EAX
+   167 0000011C 0F 84 000000BB                  	JE	L33
+   168 00000122 83 E0 04                        	AND	EAX,4
+   169 00000125 0F 95 C0                        	SETNE	AL
+   170 00000128 0F B6 C0                        	MOVZX	EAX,AL
+   171 0000012B 40                              	INC	EAX
+   172 0000012C                                 L34:
+   173 0000012C 46                              	INC	ESI
+   174 0000012D 89 84 3F [000001A0]             	MOV	DWORD [_usb_attach-32+EDI+EDI*1],EAX
+   175 00000134 83 C7 02                        	ADD	EDI,2
+   176 00000137 3B 35 [00000008]                	CMP	ESI,DWORD [_usb_nports]
+   177 0000013D 7C B1                           	JL	L37
+   178 0000013F 68 [00000010]                   	PUSH	LC1
+   179 00000144 31 F6                           	XOR	ESI,ESI
+   180 00000146 E8 [00000000]                   	CALL	_dbg_str
+   181 0000014B FF 35 [00000000]                	PUSH	DWORD [_usb_iobase]
+   182 00000151 E8 [00000000]                   	CALL	_dbg_hex
+   183 00000156 68 [0000001E]                   	PUSH	LC2
+   184 0000015B E8 [00000000]                   	CALL	_dbg_str
+   185 00000160 FF 35 [00000008]                	PUSH	DWORD [_usb_nports]
+   186 00000166 E8 [00000000]                   	CALL	_dbg_dec
+   187 0000016B 68 [00000026]                   	PUSH	LC3
+   188 00000170 E8 [00000000]                   	CALL	_dbg_str
+   189 00000175 83 C4 14                        	ADD	ESP,20
+   190 00000178 3B 35 [00000008]                	CMP	ESI,DWORD [_usb_nports]
+   191 0000017E 7C 0A                           	JL	L44
+   192 00000180                                 L48:
+   193 00000180 31 C0                           	XOR	EAX,EAX
+   194 00000182                                 L26:
+   195 00000182 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
+   196 00000185 5B                              	POP	EBX
+   197 00000186 5E                              	POP	ESI
+   198 00000187 5F                              	POP	EDI
+   199 00000188 5D                              	POP	EBP
+   200 00000189 C3                              	RET
+   201 0000018A                                 L44:
+   202 0000018A 68 [00000029]                   	PUSH	LC4
+   203 0000018F E8 [00000000]                   	CALL	_dbg_str
+   204 00000194 8D 46 01                        	LEA	EAX,DWORD [1+ESI]
+   205 00000197 50                              	PUSH	EAX
+   206 00000198 E8 [00000000]                   	CALL	_dbg_dec
+   207 0000019D 68 [00000033]                   	PUSH	LC5
+   208 000001A2 E8 [00000000]                   	CALL	_dbg_str
+   209 000001A7 FF 34 B5 [00000180]             	PUSH	DWORD [_usb_portsc+ESI*4]
+   210 000001AE E8 [00000000]                   	CALL	_dbg_hex
+   211 000001B3 83 3C B5 [000001C0] 00          	CMP	DWORD [_usb_attach+ESI*4],0
+   212 000001BB 74 19                           	JE	L42
+   213 000001BD B8 [00000041]                   	MOV	EAX,LC6
+   214 000001C2                                 L43:
+   215 000001C2 50                              	PUSH	EAX
+   216 000001C3 46                              	INC	ESI
+   217 000001C4 E8 [00000000]                   	CALL	_dbg_str
+   218 000001C9 83 C4 14                        	ADD	ESP,20
+   219 000001CC 3B 35 [00000008]                	CMP	ESI,DWORD [_usb_nports]
+   220 000001D2 7C B6                           	JL	L44
+   221 000001D4 EB AA                           	JMP	L48
+   222 000001D6                                 L42:
+   223 000001D6 B8 [00000054]                   	MOV	EAX,LC7
+   224 000001DB EB E5                           	JMP	L43
+   225 000001DD                                 L33:
+   226 000001DD 31 C0                           	XOR	EAX,EAX
+   227 000001DF E9 FFFFFF48                     	JMP	L34
+   228 000001E4                                 L49:
+   229 000001E4 68 [0000005D]                   	PUSH	LC0
+   230 000001E9 C7 05 [00000004] 00000000       	MOV	DWORD [_usb_ok],0
+   231 000001F3 E8 [00000000]                   	CALL	_dbg_str
+   232 000001F8 83 C8 FF                        	OR	EAX,-1
+   233 000001FB EB 85                           	JMP	L26
+   234 000001FD                                 	GLOBAL	_usb_ready
+   235 000001FD                                 _usb_ready:
+   236 000001FD 55                              	PUSH	EBP
+   237 000001FE A1 [00000004]                   	MOV	EAX,DWORD [_usb_ok]
+   238 00000203 89 E5                           	MOV	EBP,ESP
+   239 00000205 5D                              	POP	EBP
+   240 00000206 C3                              	RET
+   241 00000207                                 	GLOBAL	_usb_io
+   242 00000207                                 _usb_io:
+   243 00000207 55                              	PUSH	EBP
+   244 00000208 A1 [00000000]                   	MOV	EAX,DWORD [_usb_iobase]
+   245 0000020D 89 E5                           	MOV	EBP,ESP
+   246 0000020F 5D                              	POP	EBP
+   247 00000210 C3                              	RET
+   248 00000211                                 	GLOBAL	_usb_ports
+   249 00000211                                 _usb_ports:
+   250 00000211 55                              	PUSH	EBP
+   251 00000212 A1 [00000008]                   	MOV	EAX,DWORD [_usb_nports]
+   252 00000217 89 E5                           	MOV	EBP,ESP
+   253 00000219 5D                              	POP	EBP
+   254 0000021A C3                              	RET
+   255 0000021B                                 	GLOBAL	_usb_port_state
+   256 0000021B                                 _usb_port_state:
+   257 0000021B 55                              	PUSH	EBP
+   258 0000021C 89 E5                           	MOV	EBP,ESP
+   259 0000021E 8B 45 08                        	MOV	EAX,DWORD [8+EBP]
+   260 00000221 85 C0                           	TEST	EAX,EAX
+   261 00000223 78 08                           	JS	L55
+   262 00000225 3B 05 [00000008]                	CMP	EAX,DWORD [_usb_nports]
+   263 0000022B 7C 05                           	JL	L54
+   264 0000022D                                 L55:
+   265 0000022D 83 C8 FF                        	OR	EAX,-1
+   266 00000230                                 L53:
+   267 00000230 5D                              	POP	EBP
+   268 00000231 C3                              	RET
+   269 00000232                                 L54:
+   270 00000232 8B 04 85 [000001C0]             	MOV	EAX,DWORD [_usb_attach+EAX*4]
+   271 00000239 EB F5                           	JMP	L53
+   272 0000023B                                 	GLOBAL	_usb_port_reg
+   273 0000023B                                 _usb_port_reg:
+   274 0000023B 55                              	PUSH	EBP
+   275 0000023C 89 E5                           	MOV	EBP,ESP
+   276 0000023E 8B 45 08                        	MOV	EAX,DWORD [8+EBP]
+   277 00000241 85 C0                           	TEST	EAX,EAX
+   278 00000243 78 08                           	JS	L58
+   279 00000245 3B 05 [00000008]                	CMP	EAX,DWORD [_usb_nports]
+   280 0000024B 7C 04                           	JL	L57
+   281 0000024D                                 L58:
+   282 0000024D 31 C0                           	XOR	EAX,EAX
+   283 0000024F                                 L56:
+   284 0000024F 5D                              	POP	EBP
+   285 00000250 C3                              	RET
+   286 00000251                                 L57:
+   287 00000251 8B 04 85 [00000180]             	MOV	EAX,DWORD [_usb_portsc+EAX*4]
+   288 00000258 EB F5                           	JMP	L56
+   289 0000025A                                 	GLOBAL	_usb_event_count
+   290 0000025A                                 _usb_event_count:
+   291 0000025A 55                              	PUSH	EBP
+   292 0000025B A1 [0000000C]                   	MOV	EAX,DWORD [_usb_events]
+   293 00000260 89 E5                           	MOV	EBP,ESP
+   294 00000262 5D                              	POP	EBP
+   295 00000263 C3                              	RET
+   296 00000264                                 _usb_port_reset:
+   297 00000264 55                              	PUSH	EBP
+   298 00000265 89 E5                           	MOV	EBP,ESP
+   299 00000267 57                              	PUSH	EDI
+   300 00000268 56                              	PUSH	ESI
+   301 00000269 8B 7D 08                        	MOV	EDI,DWORD [8+EBP]
+   302 0000026C 53                              	PUSH	EBX
+   303 0000026D 8D 5C 3F 10                     	LEA	EBX,DWORD [16+EDI+EDI*1]
+   304 00000271 53                              	PUSH	EBX
+   305 00000272 E8 FFFFFD89                     	CALL	_usb_in16
+   306 00000277 5E                              	POP	ESI
+   307 00000278 89 C2                           	MOV	EDX,EAX
+   308 0000027A A9 00000001                     	TEST	EAX,1
+   309 0000027F 74 07                           	JE	L60
+   310 00000281 A9 00000004                     	TEST	EAX,4
+   311 00000286 74 08                           	JE	L71
+   312 00000288                                 L60:
+   313 00000288 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
+   314 0000028B 5B                              	POP	EBX
+   315 0000028C 5E                              	POP	ESI
+   316 0000028D 5F                              	POP	EDI
+   317 0000028E 5D                              	POP	EBP
+   318 0000028F C3                              	RET
+   319 00000290                                 L71:
+   320 00000290 81 E2 00000FFE                  	AND	EDX,4094
+   321 00000296 A1 [00000000]                   	MOV	EAX,DWORD [_usb_iobase]
+   322 0000029B 81 CA 00000200                  	OR	EDX,512
+   323 000002A1 01 D8                           	ADD	EAX,EBX
+   324 000002A3 52                              	PUSH	EDX
+   325 000002A4 31 F6                           	XOR	ESI,ESI
+   326 000002A6 50                              	PUSH	EAX
+   327 000002A7 E8 [00000000]                   	CALL	_io_out16
+   328 000002AC 5A                              	POP	EDX
+   329 000002AD 59                              	POP	ECX
+   330 000002AE                                 L68:
+   331 000002AE 53                              	PUSH	EBX
+   332 000002AF E8 FFFFFD4C                     	CALL	_usb_in16
+   333 000002B4 89 C2                           	MOV	EDX,EAX
+   334 000002B6 58                              	POP	EAX
+   335 000002B7 F7 C2 00000200                  	TEST	EDX,512
+   336 000002BD 74 09                           	JE	L64
+   337 000002BF 46                              	INC	ESI
+   338 000002C0 81 FE 00061A7F                  	CMP	ESI,399999
+   339 000002C6 7E E6                           	JLE	L68
+   340 000002C8                                 L64:
+   341 000002C8 81 E2 00000DFE                  	AND	EDX,3582
+   342 000002CE A1 [00000000]                   	MOV	EAX,DWORD [_usb_iobase]
+   343 000002D3 52                              	PUSH	EDX
+   344 000002D4 01 D8                           	ADD	EAX,EBX
+   345 000002D6 50                              	PUSH	EAX
+   346 000002D7 E8 [00000000]                   	CALL	_io_out16
+   347 000002DC 53                              	PUSH	EBX
+   348 000002DD E8 FFFFFD1E                     	CALL	_usb_in16
+   349 000002E2 83 C4 0C                        	ADD	ESP,12
+   350 000002E5 89 C2                           	MOV	EDX,EAX
+   351 000002E7 25 00000105                     	AND	EAX,261
+   352 000002EC 48                              	DEC	EAX
+   353 000002ED 74 09                           	JE	L72
+   354 000002EF                                 L69:
+   355 000002EF 89 14 BD [00000180]             	MOV	DWORD [_usb_portsc+EDI*4],EDX
+   356 000002F6 EB 90                           	JMP	L60
+   357 000002F8                                 L72:
+   358 000002F8 81 E2 00000FFE                  	AND	EDX,4094
+   359 000002FE A1 [00000000]                   	MOV	EAX,DWORD [_usb_iobase]
+   360 00000303 83 CA 04                        	OR	EDX,4
+   361 00000306 01 D8                           	ADD	EAX,EBX
+   362 00000308 52                              	PUSH	EDX
+   363 00000309 50                              	PUSH	EAX
+   364 0000030A E8 [00000000]                   	CALL	_io_out16
+   365 0000030F 53                              	PUSH	EBX
+   366 00000310 E8 FFFFFCEB                     	CALL	_usb_in16
+   367 00000315 83 C4 0C                        	ADD	ESP,12
+   368 00000318 89 C2                           	MOV	EDX,EAX
+   369 0000031A EB D3                           	JMP	L69
+   370                                          [SECTION .data]
+   371 00000077                                 LC8:
+   372 00000077 65 6E 61 62 6C 65 64 00         	DB	"enabled",0x00
+   373 0000007F                                 LC9:
+   374 0000007F 6E 6F 74 20 65 6E 61 62 6C 65   	DB	"not enabled",0x00
+       00000089 64 00 
+   375 0000008B                                 LC10:
+   376 0000008B 75 73 62 3A 20 70 6F 72 74 25   	DB	"usb: port%d device attached (%s)",0x00
+       00000095 64 20 64 65 76 69 63 65 20 61 
+       0000009F 74 74 61 63 68 65 64 20 28 25 
+       000000A9 73 29 00 
+   377 000000AC                                 LC11:
+   378 000000AC 75 73 62 3A 20 70 6F 72 74 25   	DB	"usb: port%d device removed",0x00
+       000000B6 64 20 64 65 76 69 63 65 20 72 
+       000000C0 65 6D 6F 76 65 64 00 
+   379                                          [SECTION .text]
+   380 0000031C                                 	GLOBAL	_usb_poll
+   381 0000031C                                 _usb_poll:
+   382 0000031C 55                              	PUSH	EBP
+   383 0000031D 89 E5                           	MOV	EBP,ESP
+   384 0000031F 57                              	PUSH	EDI
+   385 00000320 56                              	PUSH	ESI
+   386 00000321 53                              	PUSH	EBX
+   387 00000322 83 EC 54                        	SUB	ESP,84
+   388 00000325 83 3D [00000004] 00             	CMP	DWORD [_usb_ok],0
+   389 0000032C 0F 84 000000D1                  	JE	L73
+   390 00000332 31 C0                           	XOR	EAX,EAX
+   391 00000334 C7 45 A0 00000000               	MOV	DWORD [-96+EBP],0
+   392 0000033B 3B 05 [00000008]                	CMP	EAX,DWORD [_usb_nports]
+   393 00000341 0F 8D 000000BC                  	JGE	L73
+   394 00000347 BF 00000010                     	MOV	EDI,16
+   395 0000034C                                 L89:
+   396 0000034C 57                              	PUSH	EDI
+   397 0000034D E8 FFFFFCAE                     	CALL	_usb_in16
+   398 00000352 59                              	POP	ECX
+   399 00000353 89 C6                           	MOV	ESI,EAX
+   400 00000355 83 E0 05                        	AND	EAX,5
+   401 00000358 48                              	DEC	EAX
+   402 00000359 0F 84 000000D4                  	JE	L91
+   403 0000035F                                 L79:
+   404 0000035F 89 B4 3F [00000160]             	MOV	DWORD [_usb_portsc-32+EDI+EDI*1],ESI
+   405 00000366 F7 C6 00000001                  	TEST	ESI,1
+   406 0000036C 0F 84 000000B1                  	JE	L80
+   407 00000372 31 C0                           	XOR	EAX,EAX
+   408 00000374 F7 C6 00000004                  	TEST	ESI,4
+   409 0000037A 0F 95 C0                        	SETNE	AL
+   410 0000037D 40                              	INC	EAX
+   411 0000037E 89 84 3F [000001A0]             	MOV	DWORD [_usb_attach-32+EDI+EDI*1],EAX
+   412 00000385                                 L83:
+   413 00000385 89 F2                           	MOV	EDX,ESI
+   414 00000387 8B 84 3F [00000180]             	MOV	EAX,DWORD [_usb_prev-32+EDI+EDI*1]
+   415 0000038E 83 E2 01                        	AND	EDX,1
+   416 00000391 83 E0 01                        	AND	EAX,1
+   417 00000394 39 C2                           	CMP	EDX,EAX
+   418 00000396 74 4F                           	JE	L84
+   419 00000398 FF 05 [0000000C]                	INC	DWORD [_usb_events]
+   420 0000039E 85 D2                           	TEST	EDX,EDX
+   421 000003A0 74 69                           	JE	L85
+   422 000003A2 B8 [00000077]                   	MOV	EAX,LC8
+   423 000003A7 F7 C6 00000004                  	TEST	ESI,4
+   424 000003AD 75 05                           	JNE	L87
+   425 000003AF B8 [0000007F]                   	MOV	EAX,LC9
+   426 000003B4                                 L87:
+   427 000003B4 50                              	PUSH	EAX
+   428 000003B5 8B 45 A0                        	MOV	EAX,DWORD [-96+EBP]
+   429 000003B8 40                              	INC	EAX
+   430 000003B9 50                              	PUSH	EAX
+   431 000003BA 8D 45 A4                        	LEA	EAX,DWORD [-92+EBP]
+   432 000003BD 68 [0000008B]                   	PUSH	LC10
+   433 000003C2 50                              	PUSH	EAX
+   434 000003C3 E8 [00000000]                   	CALL	_sprintf
+   435 000003C8 83 C4 10                        	ADD	ESP,16
+   436 000003CB                                 L88:
+   437 000003CB 8D 5D A4                        	LEA	EBX,DWORD [-92+EBP]
+   438 000003CE 53                              	PUSH	EBX
+   439 000003CF E8 [00000000]                   	CALL	_log_put
+   440 000003D4 53                              	PUSH	EBX
+   441 000003D5 E8 [00000000]                   	CALL	_dbg_str
+   442 000003DA 68 [00000026]                   	PUSH	LC3
+   443 000003DF E8 [00000000]                   	CALL	_dbg_str
+   444 000003E4 83 C4 0C                        	ADD	ESP,12
+   445 000003E7                                 L84:
+   446 000003E7 FF 45 A0                        	INC	DWORD [-96+EBP]
+   447 000003EA 89 B4 3F [00000180]             	MOV	DWORD [_usb_prev-32+EDI+EDI*1],ESI
+   448 000003F1 8B 45 A0                        	MOV	EAX,DWORD [-96+EBP]
+   449 000003F4 83 C7 02                        	ADD	EDI,2
+   450 000003F7 3B 05 [00000008]                	CMP	EAX,DWORD [_usb_nports]
+   451 000003FD 0F 8C FFFFFF49                  	JL	L89
+   452 00000403                                 L73:
+   453 00000403 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
+   454 00000406 5B                              	POP	EBX
+   455 00000407 5E                              	POP	ESI
+   456 00000408 5F                              	POP	EDI
+   457 00000409 5D                              	POP	EBP
+   458 0000040A C3                              	RET
+   459 0000040B                                 L85:
+   460 0000040B 8B 45 A0                        	MOV	EAX,DWORD [-96+EBP]
+   461 0000040E 40                              	INC	EAX
+   462 0000040F 50                              	PUSH	EAX
+   463 00000410 8D 45 A4                        	LEA	EAX,DWORD [-92+EBP]
+   464 00000413 68 [000000AC]                   	PUSH	LC11
+   465 00000418 50                              	PUSH	EAX
+   466 00000419 E8 [00000000]                   	CALL	_sprintf
+   467 0000041E 83 C4 0C                        	ADD	ESP,12
+   468 00000421 EB A8                           	JMP	L88
+   469 00000423                                 L80:
+   470 00000423 C7 84 3F [000001A0] 00000000    	MOV	DWORD [_usb_attach-32+EDI+EDI*1],0
+   471 0000042E E9 FFFFFF52                     	JMP	L83
+   472 00000433                                 L91:
+   473 00000433 FF 75 A0                        	PUSH	DWORD [-96+EBP]
+   474 00000436 E8 FFFFFE29                     	CALL	_usb_port_reset
+   475 0000043B 57                              	PUSH	EDI
+   476 0000043C E8 FFFFFBBF                     	CALL	_usb_in16
+   477 00000441 89 C6                           	MOV	ESI,EAX
+   478 00000443 58                              	POP	EAX
+   479 00000444 5A                              	POP	EDX
+   480 00000445 E9 FFFFFF15                     	JMP	L79
+   481                                          [SECTION .data]
+   482 000000C7                                 LC12:
+   483 000000C7 75 73 62 3A 20 6E 6F 20 55 48   	DB	"usb: no UHCI host controller found on PCI bus.",0x0A,0x00
+       000000D1 43 49 20 68 6F 73 74 20 63 6F 
+       000000DB 6E 74 72 6F 6C 6C 65 72 20 66 
+       000000E5 6F 75 6E 64 20 6F 6E 20 50 43 
+       000000EF 49 20 62 75 73 2E 0A 00 
+   484 000000F7                                 LC13:
+   485 000000F7 55 48 43 49 20 68 6F 73 74 20   	DB	"UHCI host controller @ io %x, %d port(s), %d hotplug event(s)",0x0A,0x00
+       00000101 63 6F 6E 74 72 6F 6C 6C 65 72 
+       0000010B 20 40 20 69 6F 20 25 78 2C 20 
+       00000115 25 64 20 70 6F 72 74 28 73 29 
+       0000011F 2C 20 25 64 20 68 6F 74 70 6C 
+       00000129 75 67 20 65 76 65 6E 74 28 73 
+       00000133 29 0A 00 
+   486 00000136                                 LC16:
+   487 00000136 64 65 76 69 63 65 20 65 6E 61   	DB	"device enabled",0x00
+       00000140 62 6C 65 64 00 
+   488 00000145                                 LC14:
+   489 00000145 64 65 76 69 63 65 20 61 74 74   	DB	"device attached",0x00
+       0000014F 61 63 68 65 64 00 
+   490 00000155                                 LC15:
+   491 00000155 65 6D 70 74 79 00               	DB	"empty",0x00
+   492 0000015B                                 LC17:
+   493 0000015B 20 20 70 6F 72 74 25 64 3A 20   	DB	"  port%d: PORTSC=%04x  %s",0x0A,0x00
+       00000165 50 4F 52 54 53 43 3D 25 30 34 
+       0000016F 78 20 20 25 73 0A 00 
+   494                                          [SECTION .text]
+   495 0000044A                                 	GLOBAL	_cmd_usb
+   496 0000044A                                 _cmd_usb:
+   497 0000044A 55                              	PUSH	EBP
+   498 0000044B 89 E5                           	MOV	EBP,ESP
+   499 0000044D 57                              	PUSH	EDI
+   500 0000044E 56                              	PUSH	ESI
+   501 0000044F 53                              	PUSH	EBX
+   502 00000450 83 EC 70                        	SUB	ESP,112
+   503 00000453 8B 7D 08                        	MOV	EDI,DWORD [8+EBP]
+   504 00000456 83 3D [00000004] 00             	CMP	DWORD [_usb_ok],0
+   505 0000045D 75 19                           	JNE	L93
+   506 0000045F 68 [000000C7]                   	PUSH	LC12
+   507 00000464 57                              	PUSH	EDI
+   508 00000465 E8 [00000000]                   	CALL	_cons_putstr0
+   509 0000046A                                 L104:
+   510 0000046A 57                              	PUSH	EDI
+   511 0000046B E8 [00000000]                   	CALL	_cons_newline
+   512 00000470 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
+   513 00000473 5B                              	POP	EBX
+   514 00000474 5E                              	POP	ESI
+   515 00000475 5F                              	POP	EDI
+   516 00000476 5D                              	POP	EBP
+   517 00000477 C3                              	RET
+   518 00000478                                 L93:
+   519 00000478 FF 35 [0000000C]                	PUSH	DWORD [_usb_events]
+   520 0000047E FF 35 [00000008]                	PUSH	DWORD [_usb_nports]
+   521 00000484 FF 35 [00000000]                	PUSH	DWORD [_usb_iobase]
+   522 0000048A 68 [000000F7]                   	PUSH	LC13
+   523 0000048F 8D 5D 84                        	LEA	EBX,DWORD [-124+EBP]
+   524 00000492 53                              	PUSH	EBX
+   525 00000493 E8 [00000000]                   	CALL	_sprintf
+   526 00000498 53                              	PUSH	EBX
+   527 00000499 57                              	PUSH	EDI
+   528 0000049A E8 [00000000]                   	CALL	_cons_putstr0
+   529 0000049F 83 C4 1C                        	ADD	ESP,28
+   530 000004A2 31 C9                           	XOR	ECX,ECX
+   531 000004A4 3B 0D [00000008]                	CMP	ECX,DWORD [_usb_nports]
+   532 000004AA 7D BE                           	JGE	L104
+   533 000004AC                                 L102:
+   534 000004AC 8B 04 8D [000001C0]             	MOV	EAX,DWORD [_usb_attach+ECX*4]
+   535 000004B3 BA [00000136]                   	MOV	EDX,LC16
+   536 000004B8 83 F8 02                        	CMP	EAX,2
+   537 000004BB 74 0D                           	JE	L99
+   538 000004BD BA [00000145]                   	MOV	EDX,LC14
+   539 000004C2 48                              	DEC	EAX
+   540 000004C3 74 05                           	JE	L99
+   541 000004C5 BA [00000155]                   	MOV	EDX,LC15
+   542 000004CA                                 L99:
+   543 000004CA 52                              	PUSH	EDX
+   544 000004CB 8D 71 01                        	LEA	ESI,DWORD [1+ECX]
+   545 000004CE FF 34 8D [00000180]             	PUSH	DWORD [_usb_portsc+ECX*4]
+   546 000004D5 56                              	PUSH	ESI
+   547 000004D6 8D 5D 84                        	LEA	EBX,DWORD [-124+EBP]
+   548 000004D9 68 [0000015B]                   	PUSH	LC17
+   549 000004DE 53                              	PUSH	EBX
+   550 000004DF E8 [00000000]                   	CALL	_sprintf
+   551 000004E4 53                              	PUSH	EBX
+   552 000004E5 57                              	PUSH	EDI
+   553 000004E6 E8 [00000000]                   	CALL	_cons_putstr0
+   554 000004EB 89 F1                           	MOV	ECX,ESI
+   555 000004ED 83 C4 1C                        	ADD	ESP,28
+   556 000004F0 3B 35 [00000008]                	CMP	ESI,DWORD [_usb_nports]
+   557 000004F6 7C B4                           	JL	L102
+   558 000004F8 E9 FFFFFF6D                     	JMP	L104
+   559                                          [SECTION .data]
+   560 00000176 00 00 00 00 00 00 00 00 00 00   	ALIGNB	16
+   561 00000180                                 _usb_portsc:
+   562 00000180 00 00 00 00 00 00 00 00 00 00   	RESB	32
+       0000018A 00 00 00 00 00 00 00 00 00 00 
+       00000194 00 00 00 00 00 00 00 00 00 00 
+       0000019E 00 00 
+   563                                          [SECTION .data]
+   564 000001A0                                 	ALIGNB	16
+   565 000001A0                                 _usb_prev:
+   566 000001A0 00 00 00 00 00 00 00 00 00 00   	RESB	32
+       000001AA 00 00 00 00 00 00 00 00 00 00 
+       000001B4 00 00 00 00 00 00 00 00 00 00 
+       000001BE 00 00 
+   567                                          [SECTION .data]
+   568 000001C0                                 	ALIGNB	16
+   569 000001C0                                 _usb_attach:
+   570 000001C0 00 00 00 00 00 00 00 00 00 00   	RESB	32
+       000001CA 00 00 00 00 00 00 00 00 00 00 
+       000001D4 00 00 00 00 00 00 00 00 00 00 
+       000001DE 00 00 

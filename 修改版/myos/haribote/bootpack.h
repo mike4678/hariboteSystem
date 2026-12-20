@@ -56,29 +56,30 @@ int fifo32_status(struct FIFO32 *fifo);
 /* graphic.c */
 void init_palette(void);
 void set_palette(int start, int end, unsigned char *rgb);
-void boxfill8(unsigned char *vram, int xsize, unsigned char c, int x0, int y0, int x1, int y1);
+void boxfill8(unsigned char *vram, int xsize, int c, int x0, int y0, int x1, int y1);
 void init_screen8(char *vram, int x, int y);
-void putfont8(char *vram, int xsize, int x, int y, char c, char *font);
-void putfonts8_asc(char *vram, int xsize, int x, int y, char c, unsigned char *s);
-void init_mouse_cursor8(char *mouse, char bc);
+void putfont8(char *vram, int xsize, int x, int y, int c, char *font);
+void putfonts8_asc(char *vram, int xsize, int x, int y, int c, unsigned char *s);
+void init_mouse_cursor8(char *mouse, int bc);
 void putblock8_8(char *vram, int vxsize, int pxsize,
 	int pysize, int px0, int py0, char *buf, int bxsize);
-#define COL8_000000		0
-#define COL8_FF0000		1
-#define COL8_00FF00		2
-#define COL8_FFFF00		3
-#define COL8_0000FF		4
-#define COL8_FF00FF		5
-#define COL8_00FFFF		6
-#define COL8_FFFFFF		7
-#define COL8_C6C6C6		8
-#define COL8_840000		9
-#define COL8_008400		10
-#define COL8_848400		11
-#define COL8_000084		12
-#define COL8_840084		13
-#define COL8_008484		14
-#define COL8_848484		15
+/* 真彩色（32bpp XRGB）：0xFF000000 | R<<16 | G<<8 | B */
+#define COL8_000000		0xFF000000
+#define COL8_FF0000		0xFFFF0000
+#define COL8_00FF00		0xFF00FF00
+#define COL8_FFFF00		0xFFFFFF00
+#define COL8_0000FF		0xFF0000FF
+#define COL8_FF00FF		0xFFFF00FF
+#define COL8_00FFFF		0xFF00FFFF
+#define COL8_FFFFFF		0xFFFFFFFF
+#define COL8_C6C6C6		0xFFC6C6C6
+#define COL8_840000		0xFF840000
+#define COL8_008400		0xFF008400
+#define COL8_848400		0xFF848400
+#define COL8_000084		0xFF000084
+#define COL8_840084		0xFF840084
+#define COL8_008484		0xFF008484
+#define COL8_848484		0xFF848484
 
 /* dsctbl.c */
 struct SEGMENT_DESCRIPTOR {
@@ -278,7 +279,7 @@ void cons_putstr1(struct CONSOLE *cons, char *s, int l);
 void cons_runcmd(char *cmdline, struct CONSOLE *cons, int *fat, int memtotal);
 void cmd_mem(struct CONSOLE *cons, int memtotal);
 void cmd_cls(struct CONSOLE *cons);
-void cmd_dir(struct CONSOLE *cons);
+void cmd_dir(struct CONSOLE *cons, char *path);
 void cmd_exit(struct CONSOLE *cons, int *fat);
 void cmd_start(struct CONSOLE *cons, char *cmdline, int memtotal);
 void cmd_ncst(struct CONSOLE *cons, char *cmdline, int memtotal);
@@ -302,6 +303,8 @@ int os_install(struct CONSOLE *cons);
 int tcp_connect(int slot, unsigned int ip, int port);
 int tcp_write(int slot, unsigned char *d, int n);
 int tcp_read(int slot, unsigned char *out, int max, int ms, int *got);
+unsigned int tcp_seq_get(int slot);
+void tcp_seq_set(int slot, unsigned int v);
 void tcp_consume(int slot, int n);
 void tcp_close(int slot);
 int tcp_state_get(int slot);
@@ -314,12 +317,29 @@ int tcp_state_get(int slot);
 /* netapp.c */ void ui_open_ssh(void);
 /* netapp.c */ int ftp_list_dir(char *host, char *dir, char *out, int omax, char *msg, int msz);
 /* netapp.c */ int smb_probe(char *host, char *out, int omax, char *msg, int msz);
+
+/* crypt.c */
+void md5_digest(const unsigned char *data, int len, unsigned char out[16]);
+void md4_digest(const unsigned char *data, int len, unsigned char out[16]);
+void hmac_md5(const unsigned char *key, int klen, const unsigned char *data, int dlen, unsigned char out[16]);
+int crypt_selftest(void);
+
+/* ntlm.c */
+void ntlm_hash(const char *password, unsigned char out16[16]);
+void ntv2_hash(const unsigned char ntlm[16], const char *user, const char *domain, unsigned char out16[16]);
+int ntlm_selftest(void);
+
+/* smb2.c */
+int smb2_login(char *host, char *user, char *pass, char *share, char *file,
+	       char *puttext, int putlen,
+	       char *out, int omax, char *msg, int msz);
+
 int ata_readsect(unsigned int lba, unsigned char *buf);
 int ata_writesect(unsigned int lba, unsigned char *buf);
 
 /* file.c : FAT32 ???? */
 struct FAT32ENT {
-	char name[13];
+	char name[64];
 	int attr;
 	unsigned int cluster;
 	unsigned int size;
@@ -339,6 +359,9 @@ unsigned char *f32_read_at(unsigned int dircl, char *name, int *psize);
 int f32_create(char *name, char *data, unsigned int size);
 int f32_create_at(unsigned int dircl, char *name, char *data, unsigned int size);
 int f32_mkdir_at(unsigned int dircl, char *name);
+unsigned int f32_resolve(char *path, int create);
+int f32_mkdir_path(char *path);
+int f32_create_path(char *path, char *data, unsigned int size);
 int f32_delete(char *name);
 int f32_delete_at(unsigned int dircl, char *name);
 void f32_info(char *s);
@@ -355,7 +378,7 @@ struct TASK *open_constask(struct SHEET *sht, unsigned int memtotal);
 struct SHEET *open_console(struct SHTCTL *shtctl, unsigned int memtotal);
 
 /* 6x6x6 palette cube (16..231) */
-#define RGB6(r, g, b)	(16 + (r) + (g) * 6 + (b) * 36)
+#define RGB6(r, g, b)	(0xFF000000 | ((r) * 0x330000) | ((g) * 0x3300) | ((b) * 0x33))
 
 /* ---- v2 auto prototypes ---- */
 /* bootpack.c */ void setname(char *d, char *s);/* bootpack.c */ void splash_show(int percent, char *msg);
@@ -364,6 +387,7 @@ struct SHEET *open_console(struct SHTCTL *shtctl, unsigned int memtotal);
 /* bootpack.c */ void taskbar_draw(void);
 /* bootpack.c */ void close_guiwin(struct SHEET *sht);
 /* bootpack.c */ int kernel_set_mode(int w, int h);
+/* bootpack.c */ int kernel_cycle_mode(void);
 /* bootpack.c */ void HariMain(void);
 /* bootpack.c */ void keywin_off(struct SHEET *key_win);
 /* bootpack.c */ void keywin_on(struct SHEET *key_win);
@@ -391,6 +415,43 @@ struct SHEET *open_console(struct SHTCTL *shtctl, unsigned int memtotal);
 /* ntfs.c */ unsigned char *ntfs_readfile(char *name, int *psize);
 /* pe.c */ int pe_exec(unsigned char *p, int size, struct TASK *task, struct CONSOLE *cons);
 /* pe.c */ int cmd_exe(struct CONSOLE *cons, char *cmdline);
+/* ntp.c */
+/* assoc.c */
+char *assoc_prog(char *name);
+int assoc_open(struct CONSOLE *cons, char *name);
+void cmd_assoc(struct CONSOLE *cons, char *line);
+void cmd_open(struct CONSOLE *cons, char *name);
+/* pkg.c */
+int font_install(char *name);
+void cmd_fontinst(struct CONSOLE *cons, char *line);
+int pkg_install(char *name, int *psize);
+void cmd_setup(struct CONSOLE *cons, char *rest);
+void cmd_apps(struct CONSOLE *cons);
+int pkg_update(int *papplied, int *pbytes);
+void cmd_update(struct CONSOLE *cons);
+/* pnp.c */
+int pnp_scan(void);
+int pnp_count(void);
+void pnp_diag_gpu(void);
+
+/* video.c : 显示后端抽象层 */
+struct VIDEO_INFO;
+void video_init(void);
+struct VIDEO_INFO *video_info(void);
+char *video_be_name(int be);
+void svga_flush(int x, int y, int w, int h);
+void cmd_lspci(struct CONSOLE *cons);
+unsigned int pci_cfg_read(int dev, int fn, int off);
+/* usb.c */
+int usb_init(void);
+int usb_ready(void);
+int usb_io(void);
+int usb_ports(void);
+int usb_port_state(int i);
+unsigned int usb_port_reg(int i);
+int usb_event_count(void);
+void usb_poll(void);
+void cmd_usb(struct CONSOLE *cons);
 /* sheet.c */ void sheet_refreshmap(struct SHTCTL *ctl, int vx0, int vy0, int vx1, int vy1, int h0);
 /* sheet.c */ void sheet_refreshsub(struct SHTCTL *ctl, int vx0, int vy0, int vx1, int vy1, int h0, int h1);
 /* ui.c */ void uipad(char *d, char *s, int n);
@@ -403,6 +464,9 @@ struct SHEET *open_console(struct SHTCTL *shtctl, unsigned int memtotal);
 /* ui.c */ void fm_exec(struct SHEET *sht, char *name);
 /* ui.c */ void fm_task(struct SHEET *sht, int dummy, char *arg);
 /* ui.c */ void ui_open_files(void);
+/* ui.c */ void ui_open_run(void);
+/* ui.c */ void ui_open_mydocs(void);
+/* ui.c */ void run_task(struct SHEET *sht, int dummy, char *arg);
 /* ui.c */ void tm_draw(struct SHEET *sht);
 /* ui.c */ void tm_task(struct SHEET *sht, int dummy, char *arg);
 /* ui.c */ void ui_open_tasks(void);
@@ -421,7 +485,7 @@ struct SHEET *open_console(struct SHTCTL *shtctl, unsigned int memtotal);
 #define COL8_c6c6c6	RGB6(4, 4, 4)
 #define COL8_ff0000	RGB6(5, 0, 0)
 #define COL8_ffff00	RGB6(5, 5, 0)
-#define COL8_ffffff		7
+#define COL8_ffffff		0xFFFFFFFF
 
 #include "lang.h"
 
@@ -441,6 +505,9 @@ struct DATETIME {
 #define TZ_N	9
 int lang_get(void);
 void lang_set(int l);
+int ntp_sync(unsigned int ip, int port, int timeout_ms, struct DATETIME *pout);
+void rtc_write(struct DATETIME *dt);
+void cmd_timesync(struct CONSOLE *cons, char *line);
 int rtc_read(struct DATETIME *dt);
 void time_now(struct DATETIME *dt);
 int tz_count(void);
@@ -494,6 +561,7 @@ void lang_apply(int l);
 void timebar_draw(void);
 void kernel_shutdown(void);
 void kernel_reboot(void);
+void kernel_panic(char *stop, char *msg);
 
 /* gdi.c : 图形设备接口 ------------------------------------------------ */
 struct GDIDC {
@@ -534,6 +602,11 @@ extern int gdi_mx, gdi_my, gdi_btn;		/* 主循环每帧更新的鼠标状态 */
 
 /* ui2.c */
 void ui_open_disks(void);
+void ui_open_disp(void);
+void ui_open_drv(void);
+void disp_boot_apply(void);
+int drv_set(int i, int ch);
+int drv_letter(int i, char *buf);
 void ui_open_time(void);
 void ui_open_panel(void);
 void ui_open_devices(void);
@@ -585,6 +658,7 @@ void desktop_menu_action(int id);
 /* net.c */
 int net_init(struct MEMMAN *memman);
 void ndbg(char *s);
+void serial_init(void);
 void net_start(struct MEMMAN *memman);
 void net_task(void);
 void net_service(void);
@@ -593,6 +667,9 @@ int net_ping(unsigned int ip, int timeout_ms, unsigned int *pms);
 int net_resolve(char *name, unsigned int *pip);
 int net_http(char *host, char *path, unsigned int ip, int port, unsigned char *out, int max, int *plen);
 int net_arp(unsigned int ip, int wait_ms);
+int net_udp_send(unsigned int dst, unsigned int sport, unsigned int dport, unsigned char *data, int len);
+void ntp_input(unsigned char *p, int len);
+void net_diag(char *out, int max);
 unsigned int net_parse_ip(char *s);
 void net_ip_str(char *d, unsigned int ip);
 void dhcp_input(unsigned char *p, int len);
@@ -606,6 +683,7 @@ extern unsigned int net_tx_pk, net_rx_pk, net_tx_by, net_rx_by;
 /* ---- v11 : user.c ---- */
 extern int g_cur_user;
 extern int g_need_setup;
+extern int g_mouse_x, g_mouse_y, g_mouse_btn;
 void user_init(void);
 int user_count(void);
 int user_at(int n);
@@ -619,6 +697,33 @@ void demo_poll(void);
 extern int g_demo;
 extern int g_logon_done;
 void ui_open_users(void);
+/* recycle.c */
+unsigned int recycle_dir(void);
+int recycle_count(void);
+int recycle_put(unsigned int dircl, char *name);
+void ui_open_recycle(void);
+/* wallpaper.c */
+extern struct SHEET *sht_back_g;
+extern int g_wall;
+int wall_load_bmp(char *name);
+void wall_apply(int repaint);
+/* search.c */
+void ui_open_search(void);
+/* jpeg.c */
+int jpg_draw(unsigned char *src, int len, unsigned char *dst, int dststride, int ox, int oy, int maxw, int maxh, int *poutw, int *pouth);
+/* viewer.c */
+int bmp_draw(unsigned char *p, int sz, unsigned char *dst, int stride, int ox, int oy, int maxw, int maxh, int *poutw, int *pouth);
+void ui_open_image(char *name);
+/* dbg.c */
+void dbg_putc(int c);
+void dbg_str(char *s);
+void dbg_hex(unsigned int v);
+void dbg_dec(int v);
+void dbg_num(char *tag, int v);
+/* log.c */
+int log_put(char *s);
+int log_dump(int kb);
+unsigned char *log_read(int *psz);
 void ui_open_newuser(void);
 void logon_task(struct SHEET *sht, int dummy, char *arg);
 void uadm_task(struct SHEET *sht, int dummy, char *arg);
@@ -709,6 +814,20 @@ extern int g_cur_res;
 #ifndef MSG_LANG
 #define MSG_LANG	0x3000
 #endif
+#ifndef MSG_IME
+#define MSG_IME		0x3101
+#endif
+
+/* 输入法（ctfmon）：拼音 -> 汉字候选 */
+struct IME_ENT {
+	char *py;
+	unsigned short gb;
+};
+extern const struct IME_ENT ime_tab[];
+extern const int ime_tab_n;
+extern int ime_on;
+int ime_cands(const char *py, unsigned short *out, int max);
+void ime_toggle(void);
 void ui_open_schednew(void);
 void snew_task(struct SHEET *sht, int dummy, char *arg);
 void sched_save(void);
@@ -732,3 +851,18 @@ int font_vec_text(unsigned char *buf, int xsize, int x, int y, int col, char *s,
 int font_vec_width(char *s, int scale);
 int font_text(unsigned char *buf, int xsize, int x, int y, int col, char *s, int scale);
 int font_text_width(char *s, int scale);
+
+void pci_scan(void);
+int pci_count(void);
+int pci_get(int i, unsigned int *id, unsigned int *cls, unsigned int *bsf);
+void pci_hex(char *d, unsigned int v, int n);
+char *pci_classname(unsigned int cls);
+
+void drvreg_scan(void);
+int drvreg_count(void);
+char *drvreg_name(int i, int *state);
+void drvreg_hex(char *d, unsigned int v);
+int drvreg_bound_count(void);
+int drvreg_kind(int i);
+char *drvreg_kind_name(int kind);
+int drvreg_load_sys(char *img, int size);

@@ -15,32 +15,166 @@ void cons_banner(struct CONSOLE *cons)
 {
 	struct TASK *task = task_now();
 	char s[120];
+	char *ver = reg_get("SYS.VER");
+	char *build = reg_get("SYS.BUILD");
 
 	if (cons->sht == 0) {
 		return;
 	}
-	cons_putstr0(cons, L_BOOT);
-	cons_putstr0(cons, "\n");
-	if (f32_ready() != 0) {
-		cons_putstr0(cons, L_ATAOK);
-	} else {
-		cons_putstr0(cons, L_NOFAT);
-	}
-	cons_putstr0(cons, "\n");
-	if (f32_ready() == 0) {
-		sprintf(s, "dbg ata=%x lba=%d rd=%x sig=%x%x bps=%d fs=%d root=%d tot=%d spc=%d\n",
-			f32_dbg_ata, f32_dbg_lba, f32_dbg[0], f32_dbg[1], f32_dbg[2],
-			f32_dbg[3], f32_dbg[4], f32_dbg[5], f32_dbg[6], f32_dbg[7]);
-		cons_putstr0(cons, s);
-	}
-	cons_putstr0(cons, L_HELP1);
-	cons_putstr0(cons, "\n");
-	cons_putstr0(cons, L_HELP2);
-	cons_putstr0(cons, "\n");
-	cons_putstr0(cons, L_HELP3);
-	cons_putstr0(cons, "\n");
+	/* #44：控制台启动只显示版本行；帮助/内存信息不再堆在 banner 里 */
+	sprintf(s, "Source System [%s build %s]",
+		ver != 0 ? ver : "8.0", build != 0 ? build : "2026-12-18");
+	cons_putstr0(cons, s);
+	cons_newline(cons);
 	(void) task;
 	return;
+}
+
+/* ---------- 输入法（ctfmon）---------- */
+
+#define IME_COMP_MAX	14
+
+static char ime_comp[IME_COMP_MAX + 1];
+static int ime_comp_len = 0;
+static unsigned short ime_cl[6];
+static int ime_cln = 0;
+static int ime_bar_on = 0;
+
+static void ime_bar_show(struct CONSOLE *cons)
+{
+	char t[96];
+	int n, i, y;
+
+	if (cons == 0 || cons->sht == 0) {
+		return;
+	}
+	y = cons->sht->bysize - 26;
+	if (y < 60) {
+		return;
+	}
+	n = 0;
+	t[n++] = '[';
+	for (i = 0; i < ime_comp_len && n < 18; i++) {
+		t[n++] = ime_comp[i];
+	}
+	t[n++] = ']';
+	t[n++] = ' ';
+	for (i = 0; i < ime_cln && i < 6 && n < 84; i++) {
+		t[n++] = '0' + i + 1;
+		t[n++] = '.';
+		t[n++] = (char) (ime_cl[i] >> 8);
+		t[n++] = (char) (ime_cl[i] & 0xff);
+		t[n++] = ' ';
+	}
+	t[n] = 0;
+	boxfill8(cons->sht->buf, cons->sht->bxsize, COL8_000000, 0, y - 2, cons->sht->bxsize - 1, y + 17);
+	putcn8_asc(cons->sht->buf, cons->sht->bxsize, 8, y, COL8_FFFF00, t);
+	sheet_refresh(cons->sht, 0, y - 2, cons->sht->bxsize, y + 18);
+	ime_bar_on = 1;
+	return;
+}
+
+static void ime_bar_hide(struct CONSOLE *cons)
+{
+	int y;
+
+	ime_bar_on = 0;
+	ime_comp_len = 0;
+	ime_comp[0] = 0;
+	ime_cln = 0;
+	if (cons == 0 || cons->sht == 0) {
+		return;
+	}
+	y = cons->sht->bysize - 26;
+	if (y < 60) {
+		return;
+	}
+	boxfill8(cons->sht->buf, cons->sht->bxsize, COL8_000000, 0, y - 2, cons->sht->bxsize - 1, y + 17);
+	sheet_refresh(cons->sht, 0, y - 2, cons->sht->bxsize, y + 18);
+	return;
+}
+
+/* 把一个 GBK 字符插入命令行缓冲区（占 2 个字符格 = 16px） */
+static void ime_commit(struct CONSOLE *cons, char *cmdline, unsigned short gb)
+{
+	int idx;
+
+	if (gb != 0 && cons != 0 && cons->sht != 0) {
+		if (cons->cur_x < 16) {
+			cons->cur_x = 16;
+		}
+		idx = cons->cur_x / 8 - 2;
+		if (cons->cur_x < CONS_W(cons) - 16 && idx >= 0 && idx < 62) {
+			cmdline[idx] = (char) (gb >> 8);
+			cmdline[idx + 1] = (char) (gb & 0xff);
+			cons_putcn(cons, gb >> 8, gb & 0xff);
+		}
+	}
+	ime_bar_hide(cons);
+	return;
+}
+
+/* 返回 1 表示这个键被输入法处理掉了 */
+static int ime_key(struct CONSOLE *cons, char *cmdline, int i)
+{
+	int c;
+
+	if (i == MSG_IME) {
+		ime_toggle();
+		if (ime_on != 0) {
+			ime_comp_len = 0;
+			ime_comp[0] = 0;
+			ime_cln = 0;
+			ime_bar_show(cons);
+		} else {
+			ime_bar_hide(cons);
+		}
+		return 1;
+	}
+	if (ime_on == 0) {
+		return 0;
+	}
+	c = i - 256;
+	if ('a' <= c && c <= 'z') {
+		if (ime_comp_len < IME_COMP_MAX) {
+			ime_comp[ime_comp_len] = (char) c;
+			ime_comp_len++;
+			ime_comp[ime_comp_len] = 0;
+			ime_cln = ime_cands(ime_comp, ime_cl, 6);
+		}
+		ime_bar_show(cons);
+		return 1;
+	}
+	if (c == 8) {			/* 退格：只删拼音，不删正文 */
+		if (ime_comp_len > 0) {
+			ime_comp_len--;
+			ime_comp[ime_comp_len] = 0;
+			ime_cln = ime_cands(ime_comp, ime_cl, 6);
+			ime_bar_show(cons);
+			return 1;
+		}
+		return 0;
+	}
+	if (c == 13) {			/* 回车：放弃组字，继续走正常回车 */
+		if (ime_comp_len > 0) {
+			ime_bar_hide(cons);
+		}
+		return 0;
+	}
+	if (c == ' ' && ime_comp_len > 0) {
+		ime_commit(cons, cmdline, (ime_cln > 0) ? ime_cl[0] : 0);
+		return 1;
+	}
+	if ('1' <= c && c <= '6' && ime_comp_len > 0 && ime_cln > 0) {
+		c = c - '1';
+		if (c < ime_cln) {
+			ime_commit(cons, cmdline, ime_cl[c]);
+		} else {
+			ime_bar_hide(cons);
+		}
+		return 1;
+	}
+	return 0;
 }
 
 void console_task(struct SHEET *sheet, int memtotal, char *bootcmd, int appmode)
@@ -151,12 +285,27 @@ void console_task(struct SHEET *sheet, int memtotal, char *bootcmd, int appmode)
 					cons_putchar(&cons, '>', 1);
 				}
 			}
+			if (i == MSG_IME) {	/* Ctrl+Space：输入法开关（ctfmon） */
+				ime_key(&cons, cmdline, i);
+			}
 			if (256 <= i && i <= 511) { /* 键盘数据 */
-				if (i == 8 + 256) {
+				if (ime_key(&cons, cmdline, i) != 0) {
+					/* 键被输入法消费 */
+				} else if (i == 8 + 256) {
 					/* 退格 */
 					if (cons.cur_x > 16) {
-						cons_putchar(&cons, ' ', 0);
-						cons.cur_x -= 8;
+						if (cons.sht != 0 && cons.cur_x >= 32 &&
+								((unsigned char) cmdline[cons.cur_x / 8 - 3]) >= 0x81) {
+							/* 一个汉字占 2 格，整块擦掉 */
+							boxfill8(cons.sht->buf, cons.sht->bxsize, COL8_000000,
+								cons.cur_x - 16, cons.cur_y, cons.cur_x - 1, cons.cur_y + 15);
+							sheet_refresh(cons.sht, cons.cur_x - 16, cons.cur_y,
+								cons.cur_x, cons.cur_y + 16);
+							cons.cur_x -= 16;
+						} else {
+							cons_putchar(&cons, ' ', 0);
+							cons.cur_x -= 8;
+						}
 					}
 				} else if (i == 10 + 256) {
 					/* 回车 */
@@ -244,12 +393,12 @@ void cons_newline(struct CONSOLE *cons)
 		if (sheet != 0) {
 			for (y = 28; y < 28 + h; y++) {
 				for (x = 8; x < 8 + w; x++) {
-					sheet->buf[x + y * sheet->bxsize] = sheet->buf[x + (y + 16) * sheet->bxsize];
+					((unsigned int *) sheet->buf)[x + y * sheet->bxsize] = ((unsigned int *) sheet->buf)[x + (y + 16) * sheet->bxsize];
 				}
 			}
 			for (y = 28 + h; y < 28 + h + 16; y++) {
 				for (x = 8; x < 8 + w; x++) {
-					sheet->buf[x + y * sheet->bxsize] = COL8_000000;
+					((unsigned int *) sheet->buf)[x + y * sheet->bxsize] = COL8_000000;
 				}
 			}
 			sheet_refresh(sheet, 8, 28, 8 + w, 28 + h + 16);
@@ -587,6 +736,8 @@ static void cmd_http(struct CONSOLE *cons, char *arg)
 
 void cmd_play(struct CONSOLE *cons, char *cmdline);
 void cmd_smb(struct CONSOLE *cons, char *cmdline);
+void cmd_smbput(struct CONSOLE *cons, char *cmdline);
+void cmd_smbputf(struct CONSOLE *cons, char *cmdline);
 void cmd_ftpget(struct CONSOLE *cons, char *cmdline);
 void cmd_vol(struct CONSOLE *cons, char *cmdline);
 void cmd_whoami(struct CONSOLE *cons);
@@ -599,16 +750,186 @@ void cons_runcmd(char *cmdline, struct CONSOLE *cons, int *fat, int memtotal)
 	if (strcmp(cmdline, "files") == 0 || strcmp(cmdline, "fm") == 0) {
 		ui_open_files();
 		cons_newline(cons);
+	} else if (strcmp(cmdline, "bin") == 0 || strcmp(cmdline, "recycle") == 0) {
+		ui_open_recycle();
+		cons_newline(cons);
+	} else if (strcmp(cmdline, "drvlist") == 0 || strcmp(cmdline, "drivers") == 0) {
+		int di, dn = drvreg_count(), dst;
+		char dh[16];
+		cons_putstr0(cons, "Driver registry:");
+		cons_newline(cons);
+		for (di = 0; di < dn; di++) {
+			cons_putstr0(cons, "  ");
+			cons_putstr0(cons, drvreg_name(di, &dst));
+			cons_putstr0(cons, "  [");
+			cons_putstr0(cons, drvreg_kind_name(drvreg_kind(di)));
+			cons_putstr0(cons, dst ? "]  [bound]" : "]  [-     ]");
+			cons_newline(cons);
+		}
+} else if (strcmp(cmdline, "pci") == 0 || strcmp(cmdline, "lspci") == 0) {
+		int pi, pn = pci_count();
+		unsigned int pid, pcl, pbsf;
+		char ph[16];
+		cons_putstr0(cons, "PCI devices:");
+		cons_newline(cons);
+		for (pi = 0; pi < pn; pi++) {
+			pci_get(pi, &pid, &pcl, &pbsf);
+			pci_hex(ph, pid & 0xffff, 4);
+			cons_putstr0(cons, ph);
+			cons_putstr0(cons, ":");
+			pci_hex(ph, (pid >> 16) & 0xffff, 4);
+			cons_putstr0(cons, ph);
+			cons_putstr0(cons, "  ");
+			cons_putstr0(cons, pci_classname(pcl));
+			cons_newline(cons);
+		}
+} else if (strcmp(cmdline, "drives") == 0 || strcmp(cmdline, "vol") == 0) {
+		int dn = part_count();
+		int di;
+		char dl[4];
+		char ds[64];
+		struct PART *dp;
+		cons_putstr0(cons, "Drives:");
+		cons_newline(cons);
+		for (di = 0; di < dn; di++) {
+			dp = part_get(di);
+			drv_letter(di, dl);
+			ds[0] = 0;
+			uicat(ds, dl);
+			uicat(ds, "  ");
+			uicat(ds, part_typename(di));
+			uicat(ds, "  ");
+			{
+				unsigned int mb = dp->sectors / 2048;
+				char nb[12];
+				int k = 0;
+				if (mb == 0) { nb[k++] = '0'; }
+				while (mb > 0 && k < 11) { nb[k++] = (char) ('0' + mb % 10); mb = mb / 10; }
+				nb[k] = 0;
+				{
+					int a = 0, b = k - 1, t;
+					while (a < b) { t = nb[a]; nb[a] = nb[b]; nb[b] = (char) t; a++; b--; }
+				}
+				uicat(ds, nb);
+				uicat(ds, " MB");
+			}
+			cons_putstr0(cons, ds);
+			cons_newline(cons);
+		}
+		cons_newline(cons);
+	} else if (strcmp(cmdline, "drv") == 0 || strcmp(cmdline, "letters") == 0) {
+		ui_open_drv();
+		cons_newline(cons);
+	} else if (strcmp(cmdline, "disp") == 0 || strcmp(cmdline, "display") == 0) {
+		ui_open_disp();
+		cons_newline(cons);
+	} else if (strcmp(cmdline, "find") == 0 || strcmp(cmdline, "search") == 0) {
+		ui_open_search();
+		cons_newline(cons);
+	} else if (strncmp(cmdline, "wall", 4) == 0) {
+		int rc;
+		if (cmdline[4] == ' ') {
+			int k = 5;
+			while (cmdline[k] == ' ') {
+				k++;
+			}
+			rc = wall_load_bmp(cmdline + k);
+			if (rc == 0) {
+				g_wall = 4;
+				desktop_refresh_all();
+				cons_putstr0(cons, "Wallpaper applied.");
+			} else {
+				cons_putstr0(cons, "Wallpaper load failed (need 24/32-bit BMP).");
+			}
+		} else {
+			rc = wall_load_bmp("WALL.BMP");
+			if (rc == 0) {
+				g_wall = 4;
+				desktop_refresh_all();
+				cons_putstr0(cons, "Wallpaper applied: WALL.BMP");
+			} else {
+				cons_putstr0(cons, "Usage: wall FILE.BMP  (also tried WALL.BMP, failed)");
+			}
+		}
+		cons_newline(cons);
+	} else if (strcmp(cmdline, "log") == 0) {
+		int sz = 0, k;
+		unsigned char *p = log_read(&sz);
+		if (p == 0) {
+			cons_putstr0(cons, "No LOG.TXT yet.");
+		} else {
+			cons_putstr0(cons, "---- LOG.TXT ----");
+			cons_newline(cons);
+			for (k = 0; k < sz && k < 600; k++) {
+				cons_putchar(cons, p[k], 1);
+			}
+			if (sz > 600) {
+				cons_putstr0(cons, "\n... (truncated)");
+			}
+			cons_putstr0(cons, "\n---- end ----");
+		}
+		cons_newline(cons);
+	} else if (strncmp(cmdline, "dump", 4) == 0) {
+		int kb = 4096, rc, k;
+		if (cmdline[4] == ' ') {
+			kb = 0;
+			for (k = 5; cmdline[k] >= '0' && cmdline[k] <= '9'; k++) {
+				kb = kb * 10 + (cmdline[k] - '0');
+			}
+		}
+		rc = log_dump(kb);
+		if (rc >= 0) {
+			cons_putstr0(cons, "Memory dumped to CRASH.DMP");
+		} else {
+			cons_putstr0(cons, "Dump failed (no space)");
+		}
+		cons_newline(cons);
+	} else if (strncmp(cmdline, "img", 3) == 0 && (cmdline[3] == ' ' || cmdline[3] == 0)) {
+		char *fn = cmdline + 3;
+		while (*fn == ' ') { fn++; }
+		if (*fn == 0) {
+			cons_putstr0(cons, "Usage: img FILE.BMP | FILE.JPG");
+		} else {
+			ui_open_image(fn);
+		}
+		cons_newline(cons);
 	} else if (strcmp(cmdline, "mem") == 0 && cons->sht != 0) {
 		cmd_mem(cons, memtotal);
 	} else if (strcmp(cmdline, "cls") == 0 && cons->sht != 0) {
 		cmd_cls(cons);
-	} else if (strcmp(cmdline, "dir") == 0 && cons->sht != 0) {
-		cmd_dir(cons);
+	} else if (strncmp(cmdline, "dir", 3) == 0 && cons->sht != 0) {
+		char *dp = cmdline + 3;
+		while (*dp == ' ') { dp++; }
+		cmd_dir(cons, *dp ? dp : 0);
+	} else if (strncmp(cmdline, "mkdir", 5) == 0 && cons->sht != 0) {
+		char *mp = cmdline + 5;
+		while (*mp == ' ') { mp++; }
+		if (*mp == 0) {
+			cons_putstr0(cons, "Usage: mkdir PATH\n");
+		} else if (f32_mkdir_path(mp) == 0) {
+			cons_putstr0(cons, "Directory created\n");
+		} else {
+			cons_putstr0(cons, "mkdir failed\n");
+		}
+		cons_newline(cons);
+	} else if (strncmp(cmdline, "cd", 2) == 0 && cons->sht != 0) {
+		char *cp = cmdline + 2;
+		while (*cp == ' ') { cp++; }
+		if (*cp == 0) {
+			f32_chdir(0);
+		} else {
+			unsigned int dcl = f32_resolve(cp, 0);
+			if (dcl < 2) {
+				cons_putstr0(cons, "Directory not found\n");
+			} else {
+				f32_chdir(dcl);
+			}
+		}
+		cons_newline(cons);
 	} else if (strcmp(cmdline, "df") == 0 && cons->sht != 0) {
 		cmd_df(cons);
 	} else if (strcmp(cmdline, "help") == 0 && cons->sht != 0) {
-		cons_putstr0(cons, "dir  df  type F  write F T  del F\n");
+		cons_putstr0(cons, "dir [PATH]  cd PATH  mkdir PATH  df  type F  del F\n");
 		cons_putstr0(cons, "files tasks disk panel dev  - open GUI window\n");
 		cons_putstr0(cons, "view F   time  part  lang N  - viewer / clock / part / language\n");
 		cons_putstr0(cons, "mode 800 600         - change resolution\n");
@@ -619,7 +940,14 @@ void cons_runcmd(char *cmdline, struct CONSOLE *cons, int *fat, int memtotal)
 		cons_putstr0(cons, "install              - install MyOS to the 2nd disk\n");
 		cons_putstr0(cons, "www  ftp  ssh        - browser / ftp / telnet windows\n");
 		cons_putstr0(cons, "smb HOST  ftpget HOST - smb2 probe / ftp listing\n");
+	cons_putstr0(cons, "smbput HOST SHARE FILE TEXT - smb2 write file\n");
+	cons_putstr0(cons, "smbputf HOST SHARE RFILE LFILE - upload local file (4KB chunks)\n");
 		cons_putstr0(cons, "mem  cls  start A  ncst A  exit\n");
+		cons_putstr0(cons, "timesync [S] assoc open F setup F apps update font install F\n");
+		cons_putstr0(cons, "lspci | pnp   - PCI / plug and play devices\n");
+		cons_putstr0(cons, "svc list|start|stop   gp list|on|off   sch list|on|off|del\n");
+		cons_putstr0(cons, "drvlist drivers   drives vol   dump   img F   wall F.BMP\n");
+		cons_putstr0(cons, "langmode N   tz N   - language / time zone\n");
 		cons_newline(cons);
 	} else if (strcmp(cmdline, "shutdown") == 0 || strcmp(cmdline, "halt") == 0) {
 		cons_putstr0(cons, "Shutting down MyOS ...\n");
@@ -640,6 +968,10 @@ void cons_runcmd(char *cmdline, struct CONSOLE *cons, int *fat, int memtotal)
 	} else if (strcmp(cmdline, "ssh") == 0 || strcmp(cmdline, "telnet") == 0) {
 		ui_open_ssh();
 		cons_newline(cons);
+	} else if (strncmp(cmdline, "smbputf ", 8) == 0) {
+		cmd_smbputf(cons, cmdline);
+	} else if (strncmp(cmdline, "smbput ", 7) == 0) {
+		cmd_smbput(cons, cmdline);
 	} else if (strncmp(cmdline, "smb ", 4) == 0) {
 		cmd_smb(cons, cmdline);
 	} else if (strncmp(cmdline, "ftpget ", 7) == 0) {
@@ -672,6 +1004,9 @@ void cons_runcmd(char *cmdline, struct CONSOLE *cons, int *fat, int memtotal)
 		cmd_del(cons, cmdline);
 	} else if (strncmp(cmdline, "mode ", 5) == 0) {
 		cmd_mode(cons, cmdline);
+	} else if (strcmp(cmdline, "usb") == 0 || strcmp(cmdline, "lsusb") == 0) {
+		usb_poll();
+		cmd_usb(cons);
 	} else if (strcmp(cmdline, "ls") == 0 || strcmp(cmdline, "cn") == 0) {
 		cons_putstr0(cons, "cn ready=");
 		cons_putchar(cons, '0' + cn_ready(), 1);
@@ -756,8 +1091,31 @@ void cons_runcmd(char *cmdline, struct CONSOLE *cons, int *fat, int memtotal)
 		cmd_dns(cons, cmdline + 4);
 	} else if (strncmp(cmdline, "http ", 5) == 0) {
 		cmd_http(cons, cmdline + 5);
+	} else if (strncmp(cmdline, "timesync", 8) == 0) {
+		cmd_timesync(cons, cmdline);
+	} else if (strcmp(cmdline, "assoc") == 0 || strncmp(cmdline, "assoc ", 6) == 0) {
+		cmd_assoc(cons, cmdline);
+	} else if (strncmp(cmdline, "open ", 5) == 0) {
+		cmd_open(cons, cmdline + 5);
+	} else if (strncmp(cmdline, "setup ", 6) == 0 || strcmp(cmdline, "setup") == 0) {
+		cmd_setup(cons, cmdline + 5);
+	} else if (strcmp(cmdline, "apps") == 0) {
+		cmd_apps(cons);
+	} else if (strcmp(cmdline, "update") == 0) {
+		cmd_update(cons);
+	} else if (strncmp(cmdline, "font", 4) == 0 && (cmdline[4] == 0 || cmdline[4] == 32)) {
+		cmd_fontinst(cons, cmdline);
+	} else if (strcmp(cmdline, "nd") == 0) {
+		char buf[400];
+		net_diag(buf, 400);
+		cons_putstr0(cons, buf);
+		cons_newline(cons);
+	} else if (strcmp(cmdline, "lspci") == 0 || strcmp(cmdline, "pnp") == 0) {
+		cmd_lspci(cons);
 	} else if (uiext(cmdline, ".exe") != 0) {
-		cmd_exe(cons, cmdline);
+		if (cmd_exe(cons, cmdline) == -11) {
+			cmd_app(cons, fat, cmdline);
+		}
 	} else if (cmdline[0] != 0) {
 		if (cmd_app(cons, fat, cmdline) == 0) {
 			cons_putstr0(cons, "Bad command.\n\n");
@@ -893,7 +1251,7 @@ void cmd_cls(struct CONSOLE *cons)
 	h = CONS_H(cons) - 28;
 	for (y = 28; y < 28 + h; y++) {
 		for (x = 8; x < 8 + w; x++) {
-			sheet->buf[x + y * sheet->bxsize] = COL8_000000;
+			((unsigned int *) sheet->buf)[x + y * sheet->bxsize] = COL8_000000;
 		}
 	}
 	sheet_refresh(sheet, 8, 28, 8 + w, 28 + h);
@@ -902,14 +1260,24 @@ void cmd_cls(struct CONSOLE *cons)
 }
 
 /* 列目录：直接读 FAT32 根目录 */
-void cmd_dir(struct CONSOLE *cons)
+void cmd_dir(struct CONSOLE *cons, char *path)
 {
 	struct FAT32ENT list[48];
+	unsigned int cl;
 	int n, i, j, len;
 	char s[40];
 	char *p;
 
-	n = f32_list(list, 48);
+	if (path == 0 || path[0] == 0) {
+		cl = f32_cwd();
+	} else {
+		cl = f32_resolve(path, 0);
+		if (cl < 2) {
+			cons_putstr0(cons, "Directory not found\n");
+			return;
+		}
+	}
+	n = f32_list_at(cl, list, 48);
 	for (i = 0; i < n; i++) {
 		p = list[i].name;
 		for (j = 0; j < 12; j++) {
@@ -1101,7 +1469,7 @@ void cmd_langmode(struct CONSOLE *cons, char *cmdline)
 	return;
 }
 
-/* 运行 .hrb 应用：文件从 FAT32 分区读取 */
+/* 运行 flat 应用（映像后缀 .exe）：文件从 FAT32 分区读取 */
 int cmd_app(struct CONSOLE *cons, int *fat, char *cmdline)
 {
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
@@ -1123,11 +1491,11 @@ int cmd_app(struct CONSOLE *cons, int *fat, char *cmdline)
 
 	ent = f32_find(name);
 	if (ent == 0 && name[i - 1] != '.') {
-		/* 找不到就补上 .HRB 再找 */
+		/* 找不到就补上 .EXE 再找 */
 		name[i    ] = '.';
-		name[i + 1] = 'H';
-		name[i + 2] = 'R';
-		name[i + 3] = 'B';
+		name[i + 1] = 'E';
+		name[i + 2] = 'X';
+		name[i + 3] = 'E';
 		name[i + 4] = 0;
 		ent = f32_find(name);
 	}
@@ -1165,7 +1533,7 @@ int cmd_app(struct CONSOLE *cons, int *fat, char *cmdline)
 			memman_free_4k(memman, (int) q, segsiz);
 			task->langbyte1 = 0;
 		} else {
-			cons_putstr0(cons, ".hrb file format error.\n");
+			cons_putstr0(cons, ".exe file format error.\n");
 		}
 		memman_free_4k(memman, (int) p, appsiz);
 		cons_newline(cons);
@@ -1229,7 +1597,7 @@ int *hrb_api(int edi, int esi, int ebp, int esp, int ebx, int edx, int ecx, int 
 		memman_free((struct MEMMAN *) (ebx + ds_base), eax, ecx);
 	} else if (edx == 11) {
 		sht = (struct SHEET *) (ebx & 0xfffffffe);
-		sht->buf[sht->bxsize * edi + esi] = eax;
+		((unsigned int *) sht->buf)[sht->bxsize * edi + esi] = (unsigned int) eax;
 		if ((ebx & 1) == 0) {
 			sheet_refresh(sht, esi, edi, esi + 1, edi + 1);
 		}
@@ -1381,6 +1749,20 @@ int *hrb_api(int edi, int esi, int ebp, int esp, int ebx, int edx, int ecx, int 
 		reg[7] = i;
 	} else if (edx == 27) {
 		reg[7] = task->langmode;
+	} else if (edx == 28) {
+		reg[7] = g_mouse_x;
+	} else if (edx == 29) {
+		reg[7] = g_mouse_y;
+	} else if (edx == 30) {
+		reg[7] = g_mouse_btn;
+	} else if (edx == 31) {
+		/* api_fwrite(char *fname, char *buf, int size)：覆盖写文件，返回 0/负数 */
+		char *fname = (char *) ebx + ds_base;
+		char *data = (char *) eax + ds_base;
+		if (f32_find(fname) != 0) {
+			f32_delete(fname);
+		}
+		reg[7] = f32_create_path(fname, data, ecx);
 	}
 	return 0;
 }
@@ -1448,7 +1830,7 @@ void hrb_api_linewin(struct SHEET *sht, int x0, int y0, int x1, int y1, int col)
 	}
 
 	for (i = 0; i < len; i++) {
-		sht->buf[(y >> 10) * sht->bxsize + (x >> 10)] = col;
+		((unsigned int *) sht->buf)[(y >> 10) * sht->bxsize + (x >> 10)] = (unsigned int) col;
 		x += dx;
 		y += dy;
 	}
@@ -1476,8 +1858,8 @@ void cmd_mode(struct CONSOLE *cons, char *cmdline)
 		h = h * 10 + (cmdline[i] - '0');
 		i++;
 	}
-	if (w < 320 || h < 200 || w > 1600 || h > 1200) {
-		cons_putstr0(cons, "usage: mode 800 600 / 1024 768 / 1280 1024\n\n");
+	if (w < 320 || h < 200 || w > 4096 || h > 4096) {
+		cons_putstr0(cons, "usage: mode 800 600 / 1024 768 / 1920 1080 / 2560 1440 / 3840 2160\n\n");
 		return;
 	}
 	if (kernel_set_mode(w, h) != 0) {
@@ -1803,25 +2185,45 @@ void cmd_vol(struct CONSOLE *cons, char *cmdline)
 /* ---------------- ??:smb ?? / ftp ??? ---------------- */
 void cmd_smb(struct CONSOLE *cons, char *cmdline)
 {
-	char host[64];
+	char host[64], share[32], file[64];
 	char out[512];
 	char msg[64];
-	int i, r;
+	int i, j, k, r;
 
+	file[0] = 0;
+	/* 第一个参数：主机 */
 	for (i = 0; i < 60 && cmdline[4 + i] != 0 && cmdline[4 + i] != ' '; i++) {
 		host[i] = cmdline[4 + i];
 	}
 	host[i] = 0;
 	if (host[0] == 0) {
-		cons_putstr0(cons, "usage: smb HOST\n\n");
+		cons_putstr0(cons, "usage: smb HOST [SHARE] [FILE]\n\n");
 		return;
 	}
-	cons_putstr0(cons, "SMB probe ");
+	/* 第二个参数：共享名，缺省 music */
+	j = 4 + i + 1;
+	for (i = 0; i < 30 && cmdline[j + i] != 0 && cmdline[j + i] != ' '; i++) {
+		share[i] = cmdline[j + i];
+	}
+	share[i] = 0;
+	if (share[0] == 0) {
+		strcpy(share, "music");
+	}
+	/* 第三个参数：可选文件名（给出则打开并读取该文件） */
+	k = j + i + 1;
+	for (i = 0; i < 62 && cmdline[k + i] != 0 && cmdline[k + i] != ' '; i++) {
+		file[i] = cmdline[k + i];
+	}
+	file[i] = 0;
+	cons_putstr0(cons, "SMB2 login ");
 	cons_putstr0(cons, host);
+	cons_putstr0(cons, "\\");
+	cons_putstr0(cons, share);
+	if (file[0] != 0) { cons_putstr0(cons, "\\"); cons_putstr0(cons, file); }
 	cons_putstr0(cons, " ...\n");
 	out[0] = 0;
 	msg[0] = 0;
-	r = smb_probe(host, out, 511, msg, 63);
+	r = smb2_login(host, "Home", "123456789@q.com-", share, file, 0, 0, out, 511, msg, 63);
 	cons_putstr0(cons, out);
 	if (r == 0) {
 		cons_putstr0(cons, "  ");
@@ -1829,6 +2231,122 @@ void cmd_smb(struct CONSOLE *cons, char *cmdline)
 		cons_putstr0(cons, "\n");
 	}
 	cons_newline(cons);
+	return;
+}
+
+/* smbput HOST SHARE FILE TEXT...
+ * 经 SMB2 以 FILE_OVERWRITE_IF 打开 FILE，写入本行剩余文本后 CLOSE。
+ * share 必须显式给出（不设默认，避免与 FILE 混淆）；TEXT 取本行剩余全部，上限 200 字节。 */
+void cmd_smbput(struct CONSOLE *cons, char *cmdline)
+{
+	char host[64], share[32], file[64], text[200];
+	char out[512], msg[64];
+	int p, i, r, tl;
+
+	host[0] = share[0] = file[0] = text[0] = 0;
+	p = 7;					/* 跳过 "smbput " */
+	for (i = 0; i < 60 && cmdline[p] != 0 && cmdline[p] != ' '; i++) { host[i] = cmdline[p++]; }
+	host[i] = 0;
+	if (cmdline[p] == ' ') { p++; }
+	for (i = 0; i < 30 && cmdline[p] != 0 && cmdline[p] != ' '; i++) { share[i] = cmdline[p++]; }
+	share[i] = 0;
+	if (cmdline[p] == ' ') { p++; }
+	for (i = 0; i < 60 && cmdline[p] != 0 && cmdline[p] != ' '; i++) { file[i] = cmdline[p++]; }
+	file[i] = 0;
+	if (cmdline[p] == ' ') { p++; }
+	for (i = 0; i < 199 && cmdline[p] != 0; i++) { text[i] = cmdline[p++]; }
+	text[i] = 0;
+	tl = i;
+
+	if (host[0] == 0 || share[0] == 0 || file[0] == 0 || text[0] == 0) {
+		cons_putstr0(cons, "usage: smbput HOST SHARE FILE TEXT...\n\n");
+		return;
+	}
+	cons_putstr0(cons, "SMB WRITE ");
+	cons_putstr0(cons, host);
+	cons_putstr0(cons, " ");
+	cons_putstr0(cons, share);
+	cons_putstr0(cons, "/");
+	cons_putstr0(cons, file);
+	cons_newline(cons);
+	r = smb2_login(host, "Home", "123456789@q.com-", share, file, text, tl,
+		       out, 511, msg, 63);
+	cons_putstr0(cons, out);
+	if (msg[0] != 0) {
+		cons_putstr0(cons, "\n  msg: ");
+		cons_putstr0(cons, msg);
+	}
+	if (r == 0) {
+		cons_putstr0(cons, "\n  failed: see msg above");
+	}
+	cons_newline(cons);
+	return;
+}
+
+/* smbputf HOST SHARE RFILE LFILE
+ * 把本地（当前目录）文件 LFILE 整个上传为服务器上的 RFILE，按 4KB 分块写。
+ * 用于绕开控制台单行输入长度限制，并支持大于单帧的文本/二进制内容。 */
+void cmd_smbputf(struct CONSOLE *cons, char *cmdline)
+{
+	char host[64], share[32], rfile[64], lfile[64];
+	char out[512], msg[64];
+	unsigned char *data;
+	int p, i, r, size = 0, alloc;
+
+	host[0] = share[0] = rfile[0] = lfile[0] = 0;
+	p = 8;					/* 跳过 "smbputf " */
+	for (i = 0; i < 60 && cmdline[p] != 0 && cmdline[p] != ' '; i++) { host[i] = cmdline[p++]; }
+	host[i] = 0;
+	if (cmdline[p] == ' ') { p++; }
+	for (i = 0; i < 30 && cmdline[p] != 0 && cmdline[p] != ' '; i++) { share[i] = cmdline[p++]; }
+	share[i] = 0;
+	if (cmdline[p] == ' ') { p++; }
+	for (i = 0; i < 60 && cmdline[p] != 0 && cmdline[p] != ' '; i++) { rfile[i] = cmdline[p++]; }
+	rfile[i] = 0;
+	if (cmdline[p] == ' ') { p++; }
+	for (i = 0; i < 60 && cmdline[p] != 0 && cmdline[p] != ' '; i++) { lfile[i] = cmdline[p++]; }
+	lfile[i] = 0;
+
+	if (host[0] == 0 || share[0] == 0 || rfile[0] == 0 || lfile[0] == 0) {
+		cons_putstr0(cons, "usage: smbputf HOST SHARE RFILE LFILE\n\n");
+		return;
+	}
+	data = f32_readname(lfile, &size);
+	if (data == 0 || size <= 0) {
+		cons_putstr0(cons, "local file not found or empty: ");
+		cons_putstr0(cons, lfile);
+		cons_putstr0(cons, "\n\n");
+		return;
+	}
+	alloc = (size + 4095) & ~0xfff;
+	if (size > 512 * 1024) {
+		cons_putstr0(cons, "file too big (max 512KB)\n\n");
+		memman_free_4k((struct MEMMAN *) MEMMAN_ADDR, (int) data, alloc);
+		return;
+	}
+	cons_putstr0(cons, "SMB UPLOAD ");
+	cons_putstr0(cons, host);
+	cons_putstr0(cons, " ");
+	cons_putstr0(cons, share);
+	cons_putstr0(cons, "/");
+	cons_putstr0(cons, rfile);
+	cons_putstr0(cons, " <- ");
+	cons_putstr0(cons, lfile);
+	cons_newline(cons);
+	out[0] = 0;
+	msg[0] = 0;
+	r = smb2_login(host, "Home", "123456789@q.com-", share, rfile, (char *) data, size,
+		       out, 511, msg, 63);
+	cons_putstr0(cons, out);
+	if (msg[0] != 0) {
+		cons_putstr0(cons, "\n  msg: ");
+		cons_putstr0(cons, msg);
+	}
+	if (r == 0) {
+		cons_putstr0(cons, "\n  failed: see msg above");
+	}
+	cons_newline(cons);
+	memman_free_4k((struct MEMMAN *) MEMMAN_ADDR, (int) data, alloc);
 	return;
 }
 

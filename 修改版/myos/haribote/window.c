@@ -14,6 +14,21 @@ void make_window8(unsigned char *buf, int xsize, int ysize, char *title, char ac
 	boxfill8(buf, xsize, COL8_848484, 1,         ysize - 2, xsize - 2, ysize - 2);
 	boxfill8(buf, xsize, COL8_000000, 0,         ysize - 1, xsize - 1, ysize - 1);
 	make_wtitle8(buf, xsize, title, act);
+	{
+		int cx, cy, d2, r = 6, r2 = 36;
+		unsigned int *bb = (unsigned int *) buf;
+		for (cy = 0; cy < r; cy++) {
+			for (cx = 0; cx < r; cx++) {
+				d2 = (r - cx) * (r - cx) + (r - cy) * (r - cy);
+				if (d2 > r2) {
+					bb[cy * xsize + cx] = 0xFFFFFFFF;
+					bb[cy * xsize + (xsize - 1 - cx)] = 0xFFFFFFFF;
+					bb[(ysize - 1 - cy) * xsize + cx] = 0xFFFFFFFF;
+					bb[(ysize - 1 - cy) * xsize + (xsize - 1 - cx)] = 0xFFFFFFFF;
+				}
+			}
+		}
+	}
 	make_grip8(buf, xsize, ysize);
 	return;
 }
@@ -30,8 +45,8 @@ void make_grip8(unsigned char *buf, int xsize, int ysize)
 		x1 = xsize - 7 - k * 4;
 		y1 = ysize - 7;
 		for (t = 0; t < 4; t++) {
-			buf[(y1 - t) * xsize + (x1 - t)] = COL8_FFFFFF;
-			buf[(y1 - t + 1) * xsize + (x1 - t)] = COL8_848484;
+			((unsigned int *) buf)[(y1 - t) * xsize + (x1 - t)] = COL8_FFFFFF;
+			((unsigned int *) buf)[(y1 - t + 1) * xsize + (x1 - t)] = COL8_848484;
 		}
 	}
 	return;
@@ -92,7 +107,7 @@ static char btn_min[14][17] = {
 static void wbtn_draw(unsigned char *buf, int xsize, int x0, int y0, char pat[14][17])
 {
 	int x, y;
-	char c;
+	int c;
 	for (y = 0; y < 14; y++) {
 		for (x = 0; x < 16; x++) {
 			c = pat[y][x];
@@ -105,7 +120,7 @@ static void wbtn_draw(unsigned char *buf, int xsize, int x0, int y0, char pat[14
 			} else {
 				c = COL8_FFFFFF;
 			}
-			buf[(y0 + y) * xsize + (x0 + x)] = c;
+			((unsigned int *) buf)[(y0 + y) * xsize + (x0 + x)] = (unsigned int) c;
 		}
 	}
 	return;
@@ -121,7 +136,20 @@ void make_wtitle8(unsigned char *buf, int xsize, char *title, char act)
 		tc = COL8_C6C6C6;
 		tbc = COL8_848484;
 	}
-	boxfill8(buf, xsize, tbc, 3, 3, xsize - 4, 20);
+	if (act != 0) {
+		int yy, rr, gg, bb, cc, tt;
+		for (yy = 3; yy <= 20; yy++) {
+			tt = (yy - 3) * 100 / 17;
+			rr = 126 - tt * 66 / 100;
+			gg = 176 - tt * 76 / 100;
+			bb = 238 - tt * 90 / 100;
+			cc = 0xFF000000 | (rr << 16) | (gg << 8) | bb;
+			boxfill8(buf, xsize, cc, 3, yy, xsize - 4, yy);
+		}
+		tc = COL8_ffffff;
+	} else {
+		boxfill8(buf, xsize, tbc, 3, 3, xsize - 4, 20);
+	}
 	/* 标题栏左侧应用图标 */
 	boxfill8(buf, xsize, COL8_000000, 6, 5, 17, 16);
 	boxfill8(buf, xsize, COL8_ffffff, 7, 6, 16, 15);
@@ -167,7 +195,8 @@ void make_textbox8(struct SHEET *sht, int x0, int y0, int sx, int sy, int c)
 void change_wtitle8(struct SHEET *sht, char act)
 {
 	int x, y, xsize = sht->bxsize;
-	char c, tc_new, tbc_new, tc_old, tbc_old, *buf = sht->buf;
+	int c, tc_new, tbc_new, tc_old, tbc_old;
+	char *buf = sht->buf;
 	if (act != 0) {
 		tc_new  = COL8_FFFFFF;
 		tbc_new = COL8_000084;
@@ -191,7 +220,7 @@ void change_wtitle8(struct SHEET *sht, char act)
 			} else if (c == tbc_old) {
 				c = tbc_new;
 			}
-			buf[y * xsize + x] = c;
+			((unsigned int *) buf)[y * xsize + x] = (unsigned int) c;
 		}
 	}
 	sheet_refresh(sht, 3, 3, xsize, 21);

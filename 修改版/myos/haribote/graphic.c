@@ -1,26 +1,26 @@
-/* ƒOƒ‰ƒtƒBƒbƒNˆ—ŠÖŒW */
+/* ï¿½Oï¿½ï¿½ï¿½tï¿½Bï¿½bï¿½Nï¿½ï¿½ï¿½ï¿½ï¿½ÖŒW */
 
 #include "bootpack.h"
 
 void init_palette(void)
 {
 	static unsigned char table_rgb[16 * 3] = {
-		0x00, 0x00, 0x00,	/*  0:• */
-		0xff, 0x00, 0x00,	/*  1:–¾‚é‚¢Ô */
-		0x00, 0xff, 0x00,	/*  2:–¾‚é‚¢—Î */
-		0xff, 0xff, 0x00,	/*  3:–¾‚é‚¢‰©F */
-		0x00, 0x00, 0xff,	/*  4:–¾‚é‚¢Â */
-		0xff, 0x00, 0xff,	/*  5:–¾‚é‚¢‡ */
-		0x00, 0xff, 0xff,	/*  6:–¾‚é‚¢…F */
-		0xff, 0xff, 0xff,	/*  7:”’ */
-		0xc6, 0xc6, 0xc6,	/*  8:–¾‚é‚¢ŠDF */
-		0x84, 0x00, 0x00,	/*  9:ˆÃ‚¢Ô */
-		0x00, 0x84, 0x00,	/* 10:ˆÃ‚¢—Î */
-		0x84, 0x84, 0x00,	/* 11:ˆÃ‚¢‰©F */
-		0x00, 0x00, 0x84,	/* 12:ˆÃ‚¢Â */
-		0x84, 0x00, 0x84,	/* 13:ˆÃ‚¢‡ */
-		0x00, 0x84, 0x84,	/* 14:ˆÃ‚¢…F */
-		0x84, 0x84, 0x84	/* 15:ˆÃ‚¢ŠDF */
+		0x00, 0x00, 0x00,	/*  0:ï¿½ï¿½ */
+		0xff, 0x00, 0x00,	/*  1:ï¿½ï¿½ï¿½é‚¢ï¿½ï¿½ */
+		0x00, 0xff, 0x00,	/*  2:ï¿½ï¿½ï¿½é‚¢ï¿½ï¿½ */
+		0xff, 0xff, 0x00,	/*  3:ï¿½ï¿½ï¿½é‚¢ï¿½ï¿½ï¿½F */
+		0x00, 0x00, 0xff,	/*  4:ï¿½ï¿½ï¿½é‚¢ï¿½ï¿½ */
+		0xff, 0x00, 0xff,	/*  5:ï¿½ï¿½ï¿½é‚¢ï¿½ï¿½ */
+		0x00, 0xff, 0xff,	/*  6:ï¿½ï¿½ï¿½é‚¢ï¿½ï¿½ï¿½F */
+		0xff, 0xff, 0xff,	/*  7:ï¿½ï¿½ */
+		0xc6, 0xc6, 0xc6,	/*  8:ï¿½ï¿½ï¿½é‚¢ï¿½Dï¿½F */
+		0x84, 0x00, 0x00,	/*  9:ï¿½Ã‚ï¿½ï¿½ï¿½ */
+		0x00, 0x84, 0x00,	/* 10:ï¿½Ã‚ï¿½ï¿½ï¿½ */
+		0x84, 0x84, 0x00,	/* 11:ï¿½Ã‚ï¿½ï¿½ï¿½ï¿½F */
+		0x00, 0x00, 0x84,	/* 12:ï¿½Ã‚ï¿½ï¿½ï¿½ */
+		0x84, 0x00, 0x84,	/* 13:ï¿½Ã‚ï¿½ï¿½ï¿½ */
+		0x00, 0x84, 0x84,	/* 14:ï¿½Ã‚ï¿½ï¿½ï¿½ï¿½F */
+		0x84, 0x84, 0x84	/* 15:ï¿½Ã‚ï¿½ï¿½Dï¿½F */
 	};
 	unsigned char table2[216 * 3];
 	int r, g, b;
@@ -41,8 +41,8 @@ void init_palette(void)
 void set_palette(int start, int end, unsigned char *rgb)
 {
 	int i, eflags;
-	eflags = io_load_eflags();	/* Š„‚è‚İ‹–‰Âƒtƒ‰ƒO‚Ì’l‚ğ‹L˜^‚·‚é */
-	io_cli(); 					/* ‹–‰Âƒtƒ‰ƒO‚ğ0‚É‚µ‚ÄŠ„‚è‚İ‹Ö~‚É‚·‚é */
+	eflags = io_load_eflags();	/* ï¿½ï¿½ï¿½èï¿½İ‹ï¿½ï¿½Âƒtï¿½ï¿½ï¿½Oï¿½Ì’lï¿½ï¿½ï¿½Lï¿½^ï¿½ï¿½ï¿½ï¿½ */
+	io_cli(); 					/* ï¿½ï¿½ï¿½Âƒtï¿½ï¿½ï¿½Oï¿½ï¿½0ï¿½É‚ï¿½ï¿½ÄŠï¿½ï¿½èï¿½İ‹Ö~ï¿½É‚ï¿½ï¿½ï¿½ */
 	io_out8(0x03c8, start);
 	for (i = start; i <= end; i++) {
 		io_out8(0x03c9, rgb[0] / 4);
@@ -50,16 +50,37 @@ void set_palette(int start, int end, unsigned char *rgb)
 		io_out8(0x03c9, rgb[2] / 4);
 		rgb += 3;
 	}
-	io_store_eflags(eflags);	/* Š„‚è‚İ‹–‰Âƒtƒ‰ƒO‚ğŒ³‚É–ß‚· */
+	io_store_eflags(eflags);	/* ï¿½ï¿½ï¿½èï¿½İ‹ï¿½ï¿½Âƒtï¿½ï¿½ï¿½Oï¿½ï¿½ï¿½ï¿½ï¿½É–ß‚ï¿½ */
 	return;
 }
 
-void boxfill8(unsigned char *vram, int xsize, unsigned char c, int x0, int y0, int x1, int y1)
+void boxfill8(unsigned char *vram, int xsize, int c, int x0, int y0, int x1, int y1)
 {
 	int x, y;
+	static int guard_n = 0;
+
+	/* è¶Šç•Œè‡ªæ£€ï¼šæ‰€æœ‰åˆæ³•å›¾å±‚ç¼“å†²éƒ½åœ¨ 1MB ä»¥ä¸Šï¼›åæ ‡ä¸å¯èƒ½ >= 4096
+	   ä¸€æ—¦å‘½ä¸­å°±æ‹’ç»ç»˜åˆ¶å¹¶æ‰“ä¸²å£æ—¥å¿—ï¼Œé¿å…åˆ·å GDT / ä»»åŠ¡æ ˆ */
+	if ((unsigned int) vram < 0x100000 || xsize <= 0 || xsize > 4096 ||
+			x1 >= 4096 || y1 >= 4096 || x0 > x1 || y0 > y1) {
+		if (guard_n < 24) {
+			guard_n++;
+			dbg_str("BOXFILL bad buf=");
+			dbg_hex((unsigned int) vram);
+			dbg_str(" xs=");
+			dbg_dec(xsize);
+			dbg_str(" box=");
+			dbg_dec(x0); dbg_str(","); dbg_dec(y0);
+			dbg_str("-"); dbg_dec(x1); dbg_str(","); dbg_dec(y1);
+			dbg_str(" c="); dbg_dec(c);
+			dbg_str("\r\n");
+		}
+		return;
+	}
 	for (y = y0; y <= y1; y++) {
-		for (x = x0; x <= x1; x++)
-			vram[y * xsize + x] = c;
+		unsigned int *row = (unsigned int *) (vram + (y * xsize + x0) * 4);
+		for (x = 0; x <= x1 - x0; x++)
+			row[x] = (unsigned int) c;
 	}
 	return;
 }
@@ -85,26 +106,28 @@ void init_screen8(char *vram, int x, int y)
 	return;
 }
 
-void putfont8(char *vram, int xsize, int x, int y, char c, char *font)
+void putfont8(char *vram, int xsize, int x, int y, int c, char *font)
 {
 	int i;
-	char *p, d /* data */;
+	unsigned int *p, cc;
+	char d;
+	cc = (unsigned int) c;
 	for (i = 0; i < 16; i++) {
-		p = vram + (y + i) * xsize + x;
+		p = (unsigned int *) (vram + ((y + i) * xsize + x) * 4);
 		d = font[i];
-		if ((d & 0x80) != 0) { p[0] = c; }
-		if ((d & 0x40) != 0) { p[1] = c; }
-		if ((d & 0x20) != 0) { p[2] = c; }
-		if ((d & 0x10) != 0) { p[3] = c; }
-		if ((d & 0x08) != 0) { p[4] = c; }
-		if ((d & 0x04) != 0) { p[5] = c; }
-		if ((d & 0x02) != 0) { p[6] = c; }
-		if ((d & 0x01) != 0) { p[7] = c; }
+		if ((d & 0x80) != 0) { p[0] = cc; }
+		if ((d & 0x40) != 0) { p[1] = cc; }
+		if ((d & 0x20) != 0) { p[2] = cc; }
+		if ((d & 0x10) != 0) { p[3] = cc; }
+		if ((d & 0x08) != 0) { p[4] = cc; }
+		if ((d & 0x04) != 0) { p[5] = cc; }
+		if ((d & 0x02) != 0) { p[6] = cc; }
+		if ((d & 0x01) != 0) { p[7] = cc; }
 	}
 	return;
 }
 
-void putfonts8_asc(char *vram, int xsize, int x, int y, char c, unsigned char *s)
+void putfonts8_asc(char *vram, int xsize, int x, int y, int c, unsigned char *s)
 {
 	extern char hankaku[4096];
 	struct TASK *task = task_now();
@@ -141,8 +164,8 @@ void putfonts8_asc(char *vram, int xsize, int x, int y, char c, unsigned char *s
 				}
 				task->langbyte1 = 0;
 				font = nihongo + 256 * 16 + (k * 94 + t) * 32;
-				putfont8(vram, xsize, x - 8, y, c, font     );	/* ¶”¼•ª */
-				putfont8(vram, xsize, x    , y, c, font + 16);	/* ‰E”¼•ª */
+				putfont8(vram, xsize, x - 8, y, c, font     );	/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
+				putfont8(vram, xsize, x    , y, c, font + 16);	/* ï¿½Eï¿½ï¿½ï¿½ï¿½ */
 			}
 			x += 8;
 		}
@@ -160,8 +183,8 @@ void putfonts8_asc(char *vram, int xsize, int x, int y, char c, unsigned char *s
 				t = *s - 0xa1;
 				task->langbyte1 = 0;
 				font = nihongo + 256 * 16 + (k * 94 + t) * 32;
-				putfont8(vram, xsize, x - 8, y, c, font     );	/* ¶”¼•ª */
-				putfont8(vram, xsize, x    , y, c, font + 16);	/* ‰E”¼•ª */
+				putfont8(vram, xsize, x - 8, y, c, font     );	/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
+				putfont8(vram, xsize, x    , y, c, font + 16);	/* ï¿½Eï¿½ï¿½ï¿½ï¿½ */
 			}
 			x += 8;
 		}
@@ -169,8 +192,8 @@ void putfonts8_asc(char *vram, int xsize, int x, int y, char c, unsigned char *s
 	return;
 }
 
-void init_mouse_cursor8(char *mouse, char bc)
-/* ƒ}ƒEƒXƒJ[ƒ\ƒ‹‚ğ€”õi16x16j */
+void init_mouse_cursor8(char *mouse, int bc)
+/* ï¿½}ï¿½Eï¿½Xï¿½Jï¿½[ï¿½\ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½i16x16ï¿½j */
 {
 	static char cursor[16][16] = {
 		"**************..",
@@ -195,13 +218,13 @@ void init_mouse_cursor8(char *mouse, char bc)
 	for (y = 0; y < 16; y++) {
 		for (x = 0; x < 16; x++) {
 			if (cursor[y][x] == '*') {
-				mouse[y * 16 + x] = COL8_000000;
+				((unsigned int *) mouse)[y * 16 + x] = COL8_000000;
 			}
 			if (cursor[y][x] == 'O') {
-				mouse[y * 16 + x] = COL8_FFFFFF;
+				((unsigned int *) mouse)[y * 16 + x] = COL8_FFFFFF;
 			}
 			if (cursor[y][x] == '.') {
-				mouse[y * 16 + x] = bc;
+				((unsigned int *) mouse)[y * 16 + x] = (unsigned int) bc;
 			}
 		}
 	}
@@ -212,9 +235,12 @@ void putblock8_8(char *vram, int vxsize, int pxsize,
 	int pysize, int px0, int py0, char *buf, int bxsize)
 {
 	int x, y;
+	unsigned int *d, *s;
 	for (y = 0; y < pysize; y++) {
+		d = (unsigned int *) (vram + ((py0 + y) * vxsize + px0) * 4);
+		s = (unsigned int *) (buf + (y * bxsize) * 4);
 		for (x = 0; x < pxsize; x++) {
-			vram[(py0 + y) * vxsize + (px0 + x)] = buf[y * bxsize + x];
+			d[x] = s[x];
 		}
 	}
 	return;

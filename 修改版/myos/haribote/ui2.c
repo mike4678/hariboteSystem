@@ -256,6 +256,12 @@ static void dk_draw(struct DKDATA *d)
 		t[1] = 0;
 		uicat(s, t);
 		uicat(s, " ");
+		{
+			char lt2[4];
+			drv_letter(i, lt2);
+			uicat(s, lt2);
+			uicat(s, " ");
+		}
 		if (p->gpt) {
 			uicat(s, part_typename(i));
 		} else if (p->type == 0x0c || p->type == 0x0b) {
@@ -869,7 +875,7 @@ static void cp_draw(struct CPDATA *d)
 	/* 底部系统信息 */
 	s[0] = 0;
 	uicat(s, L_SYS_VER);
-	uicat(s, " MyOS 11.0   ");
+	uicat(s, " Alpha 1.25   ");
 	uicat(s, L_SYS_MEM);
 	uicat(s, " ");
 	uinum(t, memtotal_get() / (1024 * 1024));
@@ -892,14 +898,8 @@ static void cp_act(struct CPDATA *d, int i)
 {
 	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
 
-	if (i == 0) {				/* 分辨率 */
-		if (binfo->scrnx <= 800) {
-			kernel_set_mode(1024, 768);
-		} else if (binfo->scrnx <= 1024) {
-			kernel_set_mode(1280, 1024);
-		} else {
-			kernel_set_mode(800, 600);
-		}
+	if (i == 0) {				/* 分辨率：800x600 → … → 4K 循环 */
+		kernel_cycle_mode();
 	} else if (i == 1) {
 		ui_open_time();
 	} else if (i == 2) {
@@ -922,7 +922,7 @@ static void cp_act(struct CPDATA *d, int i)
 		ui_open_gpedit();
 	} else {
 		/* 系统信息：写到底部状态栏 */
-		char *m = "MyOS 11.0  i386  32bit  FAT32 + NTFS(ro)  PE32 + DLL";
+		char *m = "Alpha 1.25  i386  32bpp  FAT32 + NTFS(ro)  PE32 + DLL";
 		int k = 0;
 		while (m[k] != 0 && k < 76) {
 			d->msg[k] = m[k];
@@ -1975,134 +1975,8 @@ void ui_open_net(void)
 #define AB_W	452
 #define AB_H	316
 
-static void ab_draw(struct SHEET *sht)
-{
-	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
-	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
-	char s[96], t[16];
-	int i, y;
 
-	boxfill8(sht->buf, sht->bxsize, COL8_ffffff, 8, 26, AB_W - 9, AB_H - 30);
-	/* 顶部横幅 */
-	boxfill8(sht->buf, sht->bxsize, COL8_000080, 8, 26, AB_W - 9, 74);
-	boxfill8(sht->buf, sht->bxsize, COL8_0080ff, 20, 36, 39, 55);
-	boxfill8(sht->buf, sht->bxsize, COL8_00ffff, 41, 36, 60, 55);
-	boxfill8(sht->buf, sht->bxsize, COL8_00ff00, 20, 57, 39, 74 - 2);
-	boxfill8(sht->buf, sht->bxsize, COL8_ffff00, 41, 57, 60, 74 - 2);
-	bigtx(sht->buf, sht->bxsize, 74, 34, COL8_ffffff, 2, "MyOS 8.0");
 
-	/* 说明行 */
-	y = 80;
-	tx(sht, 20, y, COL8_000080, COL8_ffffff, L_AB_L1); y += 22;
-	tx(sht, 20, y, COL8_000000, COL8_ffffff, L_AB_L2); y += 18;
-	tx(sht, 20, y, COL8_000000, COL8_ffffff, L_AB_L3); y += 18;
-	tx(sht, 20, y, COL8_000000, COL8_ffffff, L_AB_L4); y += 26;
-
-	/* 关键数据 */
-	s[0] = 0;
-	uicat(s, L_AB_KERNEL);
-	uicat(s, ":  HARIBOTE.SYS  ");
-	uinum(t, (unsigned int) 156000);
-	uicat(s, "~");
-	uicat(s, t);
-	uicat(s, " B");
-	tx(sht, 20, y, COL8_3c3c3c, COL8_ffffff, s); y += 18;
-
-	s[0] = 0;
-	uicat(s, L_AB_MEM);
-	uicat(s, ":  ");
-	uinum(t, memtotal_get() / (1024 * 1024));
-	uicat(s, t);
-	uicat(s, " MB   ");
-	uicat(s, L_AB_TASK);
-	uicat(s, ":  ");
-	i = 0;
-	{
-		int k;
-		for (k = 0; k < MAX_TASKS; k++) {
-			if (taskctl->tasks0[k].flags != 0) {
-				i++;
-			}
-		}
-	}
-	uinum(t, (unsigned int) i);
-	uicat(s, t);
-	tx(sht, 20, y, COL8_3c3c3c, COL8_ffffff, s); y += 18;
-
-	s[0] = 0;
-	uicat(s, L_AB_DISK);
-	uicat(s, ":  FAT32 (rw) + NTFS (ro)   ");
-	uinum(t, (unsigned int) binfo->scrnx);
-	uicat(s, t);
-	uicat(s, "x");
-	uinum(t, (unsigned int) binfo->scrny);
-	uicat(s, t);
-	tx(sht, 20, y, COL8_3c3c3c, COL8_ffffff, s); y += 18;
-
-	s[0] = 0;
-	{
-		char *v = reg_get("SYS.BUILD");
-		uicat(s, "Build ");
-		uicat(s, (v != 0) ? v : "2026-12-18");
-		uicat(s, "    Boot #");
-		v = reg_get("SYS.BOOT");
-		uicat(s, (v != 0) ? v : "1");
-	}
-	tx(sht, 20, y, COL8_3c3c3c, COL8_ffffff, s); y += 24;
-
-	tx(sht, 20, y, COL8_000080, COL8_ffffff, L_AB_L5);
-
-	/* 底部按钮 */
-	btn3d(sht, AB_W - 96, AB_H - 50, 78, 24, L_AB_OK, 0);
-	boxfill8(sht->buf, sht->bxsize, COL8_c6c6c6, 3, AB_H - 26, AB_W - 4, AB_H - 4);
-	boxfill8(sht->buf, sht->bxsize, COL8_ffffff, 3, AB_H - 26, AB_W - 4, AB_H - 26);
-	tx(sht, 10, AB_H - 22, COL8_3c3c3c, COL8_c6c6c6, "(c) 2026  MyOS Project");
-	sheet_refresh(sht, 3, 24, AB_W - 3, AB_H - 3);
-	return;
-}
-
-void about_task(struct SHEET *sht, int dummy, char *arg)
-{
-	struct TASK *task = task_now();
-	int msg, x, y;
-	(void) dummy; (void) arg;
-	task->cons = 0;
-	ab_draw(sht);
-	for (;;) {
-		io_cli();
-		if (fifo32_status(&task->fifo) == 0) {
-			task_sleep(task);
-			io_sti();
-		} else {
-			msg = fifo32_get(&task->fifo);
-			io_sti();
-			if (msg == U2_CLICK) {
-				io_cli();
-				x = fifo32_get(&task->fifo);
-				y = fifo32_get(&task->fifo);
-				io_sti();
-				if (AB_W - 96 <= x && x < AB_W - 18 && AB_H - 50 <= y && y < AB_H - 26) {
-					gui_close_self(sht);
-				}
-			} else if (msg == U2_LANG) {
-				window_set_title(sht, L_WIN_ABOUT);
-				ab_draw(sht);
-			} else if (msg == 0x2003) {
-					ab_draw(sht);
-			} else if (msg == U2_CLOSE || (256 <= msg && msg <= 511)) {
-				gui_close_self(sht);
-			}
-		}
-	}
-	return;
-}
-
-void ui_open_about(void)
-{
-	struct TASK *task;
-	gui_open((int) &about_task, L_WIN_ABOUT, AB_W, AB_H, 0, 0, &task);
-	return;
-}
 
 /* ================= 注册表编辑器 ================= */
 #define RG_W	492

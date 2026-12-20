@@ -14,9 +14,12 @@ static int snd_playing = 0;
 
 static void snd_wait(int ms)
 {
-	int t0 = tick10_get();
-	while (tick10_get() - t0 < ms) {
-		;
+	/* 注意：tick10_g 只在主循环里累加，系统空闲（主循环 io_hlt）时会停住，
+	 * 所以这里必须用 task_sleep 让出 CPU —— 由定时器任务真正推进时间。 */
+	while (ms > 0) {
+		int d = (ms > 10) ? 10 : ms;
+		task_sleep(d);
+		ms -= d;
 	}
 	return;
 }
@@ -132,7 +135,7 @@ static void sb_play_seg(unsigned int addr, int len)
 	dma5_setup(addr, len);
 	sb_rate(snd_rate);
 	dsp_wr(0xb0);							/* 16bit DMA 输出 */
-	dsp_wr(0x20);							/* 立体声 */
+	dsp_wr(0x30);							/* 立体声 */
 	dsp_wr(((len / 4) - 1) & 0xff);
 	dsp_wr((((len / 4) - 1) >> 8) & 0xff);
 	return;

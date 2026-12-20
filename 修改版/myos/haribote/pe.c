@@ -2,6 +2,7 @@
 
 #include "bootpack.h"
 #include <stdio.h>
+#include <string.h>
 
 static unsigned int pe_u16(unsigned char *p)
 {
@@ -490,6 +491,11 @@ int cmd_exe(struct CONSOLE *cons, char *cmdline)
 		cons_putstr0(cons, name);
 		cons_putstr0(cons, "\n\n");
 		return 0;
+	}
+	/* flat 映像（首字节 0x00 + "Hari"）不是 PE32，交回 cmd_app 加载 */
+	if (p[0] == 0x00 && strncmp((char *) p + 4, "Hari", 4) == 0) {
+		memman_free_4k(memman, (int) p, size);
+		return -11;
 	}
 	r = pe_exec(p, size, task, cons);
 	memman_free_4k(memman, (int) p, size);

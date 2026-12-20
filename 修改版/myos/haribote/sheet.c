@@ -1,4 +1,4 @@
-/* ƒ}ƒEƒX‚âƒEƒBƒ“ƒhƒE‚Ìd‚Ë‡‚í‚¹ˆ— */
+/* ï¿½}ï¿½Eï¿½Xï¿½ï¿½Eï¿½Bï¿½ï¿½ï¿½hï¿½Eï¿½Ìdï¿½Ëï¿½ï¿½í‚¹ï¿½ï¿½ï¿½ï¿½ */
 
 #include "bootpack.h"
 
@@ -20,10 +20,10 @@ struct SHTCTL *shtctl_init(struct MEMMAN *memman, unsigned char *vram, int xsize
 	ctl->vram = vram;
 	ctl->xsize = xsize;
 	ctl->ysize = ysize;
-	ctl->top = -1; /* ƒV[ƒg‚Íˆê–‡‚à‚È‚¢ */
+	ctl->top = -1; /* ï¿½Vï¿½[ï¿½gï¿½Íˆê–‡ï¿½ï¿½ï¿½È‚ï¿½ */
 	for (i = 0; i < MAX_SHEETS; i++) {
-		ctl->sheets0[i].flags = 0; /* –¢g—pƒ}[ƒN */
-		ctl->sheets0[i].ctl = ctl; /* Š‘®‚ğ‹L˜^ */
+		ctl->sheets0[i].flags = 0; /* ï¿½ï¿½ï¿½gï¿½pï¿½}ï¿½[ï¿½N */
+		ctl->sheets0[i].ctl = ctl; /* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Lï¿½^ */
 	}
 err:
 	return ctl;
@@ -36,8 +36,8 @@ struct SHEET *sheet_alloc(struct SHTCTL *ctl)
 	for (i = 0; i < MAX_SHEETS; i++) {
 		if (ctl->sheets0[i].flags == 0) {
 			sht = &ctl->sheets0[i];
-			sht->flags = SHEET_USE; /* g—p’†ƒ}[ƒN */
-			sht->height = -1; /* ”ñ•\¦’† */
+			sht->flags = SHEET_USE; /* ï¿½gï¿½pï¿½ï¿½ï¿½}ï¿½[ï¿½N */
+			sht->height = -1; /* ï¿½ï¿½\ï¿½ï¿½ï¿½ï¿½ */
 			sht->task = 0;
 			sht->title[0] = 0;
 			sht->norm_w = 0;
@@ -45,11 +45,11 @@ struct SHEET *sheet_alloc(struct SHTCTL *ctl)
 			sht->norm_x = 0;
 			sht->norm_y = 0;
 			sht->maxed = 0;
-			sht->flags |= 0;	/* ©“®‚Å•Â‚¶‚é‹@”\‚ğg‚í‚È‚¢ */
+			sht->flags |= 0;	/* ï¿½ï¿½ï¿½ï¿½ï¿½Å•Â‚ï¿½ï¿½ï¿½@ï¿½\ï¿½ï¿½ï¿½gï¿½ï¿½È‚ï¿½ */
 			return sht;
 		}
 	}
-	return 0;	/* ‘S‚Ä‚ÌƒV[ƒg‚ªg—p’†‚¾‚Á‚½ */
+	return 0;	/* ï¿½Sï¿½Ä‚ÌƒVï¿½[ï¿½gï¿½ï¿½ï¿½gï¿½pï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
 }
 
 void sheet_setbuf(struct SHEET *sht, unsigned char *buf, int xsize, int ysize, int col_inv)
@@ -63,8 +63,9 @@ void sheet_setbuf(struct SHEET *sht, unsigned char *buf, int xsize, int ysize, i
 
 void sheet_refreshmap(struct SHTCTL *ctl, int vx0, int vy0, int vx1, int vy1, int h0)
 {
-	int h, bx, by, vx, vy, bx0, by0, bx1, by1, sid4, *p;
-	unsigned char *buf, sid, *map = ctl->map;
+	int h, bx, by, vx, vy, bx0, by0, bx1, by1, sid;
+	unsigned char *map = ctl->map;
+	unsigned int *buf, cinv;
 	struct SHEET *sht;
 	if (vx0 < 0) { vx0 = 0; }
 	if (vy0 < 0) { vy0 = 0; }
@@ -72,8 +73,9 @@ void sheet_refreshmap(struct SHTCTL *ctl, int vx0, int vy0, int vx1, int vy1, in
 	if (vy1 > ctl->ysize) { vy1 = ctl->ysize; }
 	for (h = h0; h <= ctl->top; h++) {
 		sht = ctl->sheets[h];
-		sid = sht - ctl->sheets0; /* ”Ô’n‚ğˆø‚«Z‚µ‚Ä‚»‚ê‚ğ‰º‚¶‚«”Ô†‚Æ‚µ‚Ä—˜—p */
-		buf = sht->buf;
+		sid = sht - ctl->sheets0;
+		buf = (unsigned int *) sht->buf;
+		cinv = (unsigned int) sht->col_inv;
 		bx0 = vx0 - sht->vx0;
 		by0 = vy0 - sht->vy0;
 		bx1 = vx1 - sht->vx0;
@@ -83,35 +85,21 @@ void sheet_refreshmap(struct SHTCTL *ctl, int vx0, int vy0, int vx1, int vy1, in
 		if (bx1 > sht->bxsize) { bx1 = sht->bxsize; }
 		if (by1 > sht->bysize) { by1 = sht->bysize; }
 		if (sht->col_inv == -1) {
-			if ((sht->vx0 & 3) == 0 && (bx0 & 3) == 0 && (bx1 & 3) == 0) {
-				/* “§–¾F‚È‚µê—p‚Ì‚‘¬”Åi4ƒoƒCƒgŒ^j */
-				bx1 = (bx1 - bx0) / 4; /* MOV‰ñ” */
-				sid4 = sid | sid << 8 | sid << 16 | sid << 24;
-				for (by = by0; by < by1; by++) {
-					vy = sht->vy0 + by;
-					vx = sht->vx0 + bx0;
-					p = (int *) &map[vy * ctl->xsize + vx];
-					for (bx = 0; bx < bx1; bx++) {
-						p[bx] = sid4;
-					}
-				}
-			} else {
-				/* “§–¾F‚È‚µê—p‚Ì‚‘¬”Åi1ƒoƒCƒgŒ^j */
-				for (by = by0; by < by1; by++) {
-					vy = sht->vy0 + by;
-					for (bx = bx0; bx < bx1; bx++) {
-						vx = sht->vx0 + bx;
-						map[vy * ctl->xsize + vx] = sid;
-					}
-				}
-			}
-		} else {
-			/* “§–¾F‚ ‚è‚Ìˆê”Ê”Å */
+			/* æ²¡æœ‰é€æ˜è‰²ï¼šæ•´å—ç›´æ¥æ ‡è®° */
 			for (by = by0; by < by1; by++) {
 				vy = sht->vy0 + by;
 				for (bx = bx0; bx < bx1; bx++) {
 					vx = sht->vx0 + bx;
-					if (buf[by * sht->bxsize + bx] != sht->col_inv) {
+					map[vy * ctl->xsize + vx] = sid;
+				}
+			}
+		} else {
+			/* æŒ‰ 32 ä½åƒç´ æ¯”å¯¹é€æ˜è‰²ï¼ˆ0xFFFFFFFFï¼‰ */
+			for (by = by0; by < by1; by++) {
+				vy = sht->vy0 + by;
+				for (bx = bx0; bx < bx1; bx++) {
+					vx = sht->vx0 + bx;
+					if (buf[by * sht->bxsize + bx] != cinv) {
 						map[vy * ctl->xsize + vx] = sid;
 					}
 				}
@@ -123,19 +111,18 @@ void sheet_refreshmap(struct SHTCTL *ctl, int vx0, int vy0, int vx1, int vy1, in
 
 void sheet_refreshsub(struct SHTCTL *ctl, int vx0, int vy0, int vx1, int vy1, int h0, int h1)
 {
-	int h, bx, by, vx, vy, bx0, by0, bx1, by1, bx2, sid4, i, i1, *p, *q, *r;
-	unsigned char *buf, *vram = ctl->vram, *map = ctl->map, sid;
+	int h, bx, by, vx, vy, bx0, by0, bx1, by1, sid;
+	unsigned char *vram = ctl->vram, *map = ctl->map;
+	unsigned int *buf, *vrow;
 	struct SHEET *sht;
-	/* refresh”ÍˆÍ‚ª‰æ–ÊŠO‚É‚Í‚İo‚µ‚Ä‚¢‚½‚ç•â³ */
 	if (vx0 < 0) { vx0 = 0; }
 	if (vy0 < 0) { vy0 = 0; }
 	if (vx1 > ctl->xsize) { vx1 = ctl->xsize; }
 	if (vy1 > ctl->ysize) { vy1 = ctl->ysize; }
 	for (h = h0; h <= h1; h++) {
 		sht = ctl->sheets[h];
-		buf = sht->buf;
+		buf = (unsigned int *) sht->buf;
 		sid = sht - ctl->sheets0;
-		/* vx0`vy1‚ğg‚Á‚ÄAbx0`by1‚ğ‹tZ‚·‚é */
 		bx0 = vx0 - sht->vx0;
 		by0 = vy0 - sht->vy0;
 		bx1 = vx1 - sht->vx0;
@@ -144,85 +131,48 @@ void sheet_refreshsub(struct SHTCTL *ctl, int vx0, int vy0, int vx1, int vy1, in
 		if (by0 < 0) { by0 = 0; }
 		if (bx1 > sht->bxsize) { bx1 = sht->bxsize; }
 		if (by1 > sht->bysize) { by1 = sht->bysize; }
-		if ((sht->vx0 & 3) == 0) {
-			/* 4ƒoƒCƒgŒ^ */
-			i  = (bx0 + 3) / 4; /* bx0‚ğ4‚ÅŠ„‚Á‚½‚à‚Ìi’[”Ø‚èã‚°j */
-			i1 =  bx1      / 4; /* bx1‚ğ4‚ÅŠ„‚Á‚½‚à‚Ìi’[”Ø‚èÌ‚Äj */
-			i1 = i1 - i;
-			sid4 = sid | sid << 8 | sid << 16 | sid << 24;
-			for (by = by0; by < by1; by++) {
-				vy = sht->vy0 + by;
-				for (bx = bx0; bx < bx1 && (bx & 3) != 0; bx++) {	/* ‘O‚Ì’[”‚ğ1ƒoƒCƒg‚¸‚Â */
-					vx = sht->vx0 + bx;
-					if (map[vy * ctl->xsize + vx] == sid) {
-						vram[vy * ctl->xsize + vx] = buf[by * sht->bxsize + bx];
-					}
-				}
+		for (by = by0; by < by1; by++) {
+			vy = sht->vy0 + by;
+			vrow = (unsigned int *) (vram + (vy * ctl->xsize) * 4);
+			for (bx = bx0; bx < bx1; bx++) {
 				vx = sht->vx0 + bx;
-				p = (int *) &map[vy * ctl->xsize + vx];
-				q = (int *) &vram[vy * ctl->xsize + vx];
-				r = (int *) &buf[by * sht->bxsize + bx];
-				for (i = 0; i < i1; i++) {							/* 4‚Ì”{”•”•ª */
-					if (p[i] == sid4) {
-						q[i] = r[i];
-					} else {
-						bx2 = bx + i * 4;
-						vx = sht->vx0 + bx2;
-						if (map[vy * ctl->xsize + vx + 0] == sid) {
-							vram[vy * ctl->xsize + vx + 0] = buf[by * sht->bxsize + bx2 + 0];
-						}
-						if (map[vy * ctl->xsize + vx + 1] == sid) {
-							vram[vy * ctl->xsize + vx + 1] = buf[by * sht->bxsize + bx2 + 1];
-						}
-						if (map[vy * ctl->xsize + vx + 2] == sid) {
-							vram[vy * ctl->xsize + vx + 2] = buf[by * sht->bxsize + bx2 + 2];
-						}
-						if (map[vy * ctl->xsize + vx + 3] == sid) {
-							vram[vy * ctl->xsize + vx + 3] = buf[by * sht->bxsize + bx2 + 3];
-						}
-					}
-				}
-				for (bx += i1 * 4; bx < bx1; bx++) {				/* Œã‚ë‚Ì’[”‚ğ1ƒoƒCƒg‚¸‚Â */
-					vx = sht->vx0 + bx;
-					if (map[vy * ctl->xsize + vx] == sid) {
-						vram[vy * ctl->xsize + vx] = buf[by * sht->bxsize + bx];
-					}
-				}
-			}
-		} else {
-			/* 1ƒoƒCƒgŒ^ */
-			for (by = by0; by < by1; by++) {
-				vy = sht->vy0 + by;
-				for (bx = bx0; bx < bx1; bx++) {
-					vx = sht->vx0 + bx;
-					if (map[vy * ctl->xsize + vx] == sid) {
-						vram[vy * ctl->xsize + vx] = buf[by * sht->bxsize + bx];
-					}
+				if (map[vy * ctl->xsize + vx] == sid) {
+					vrow[vx] = buf[by * sht->bxsize + bx];
 				}
 			}
 		}
 	}
+	/* å¸§ç¼“å†²è„çŸ©å½¢æ¨é€ç»™åç«¯ï¼ˆVMware SVGA èµ° FIFO UPDATE+SYNCï¼›å…¶ä»–åç«¯ç©ºè½¬ï¼‰ */
+	svga_flush(vx0, vy0, vx1 - vx0, vy1 - vy0);
 	return;
 }
 
 void sheet_updown(struct SHEET *sht, int height)
 {
 	struct SHTCTL *ctl = sht->ctl;
-	int h, old = sht->height; /* İ’è‘O‚Ì‚‚³‚ğ‹L‰¯‚·‚é */
+	int h, old = sht->height; /* ï¿½İ’ï¿½Oï¿½Ìï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Lï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
 
-	/* w’è‚ª’á‚·‚¬‚â‚‚·‚¬‚¾‚Á‚½‚çAC³‚·‚é */
+	/* é«˜åº¦é’³ä½ï¼šä¸èƒ½è¶…è¿‡å½“å‰æœ€å¤§å±‚+1ï¼Œä¹Ÿä¸èƒ½è¶Šè¿‡ sheet è¡¨ä¸Šç•Œï¼›æœ€åº•å±‚ä¸º -1ï¼ˆéšè—ï¼‰ã€‚
+	   è¿™æ˜¯ä¸å˜é‡ï¼šctl->sheets[h] åœ¨ [0, ctl->top] ä¹‹é—´å¿…é¡»æœ‰æ•ˆï¼Œè¶Šç•Œå³æ‹’ç»ã€‚ */
 	if (height > ctl->top + 1) {
 		height = ctl->top + 1;
+	}
+	if (height >= MAX_SHEETS) {
+		height = MAX_SHEETS - 1;
 	}
 	if (height < -1) {
 		height = -1;
 	}
-	sht->height = height; /* ‚‚³‚ğİ’è */
+	/* å·²å­˜åœ¨çš„å±‚å·ä¸å¾—è¢«æ”¹å†™ä¸ºè¶Šç•Œå€¼ */
+	if (old >= 0 && old <= ctl->top && height >= MAX_SHEETS) {
+		height = old;
+	}
+	sht->height = height; /* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½İ’ï¿½ */
 
-	/* ˆÈ‰º‚Íå‚Ésheets[]‚Ì•À‚×‘Ö‚¦ */
-	if (old > height) {	/* ˆÈ‘O‚æ‚è‚à’á‚­‚È‚é */
+	/* ï¿½È‰ï¿½ï¿½Íï¿½ï¿½sheets[]ï¿½Ì•ï¿½ï¿½×‘Ö‚ï¿½ */
+	if (old > height) {	/* ï¿½È‘Oï¿½ï¿½ï¿½ï¿½ï¿½á‚­ï¿½È‚ï¿½ */
 		if (height >= 0) {
-			/* ŠÔ‚Ì‚à‚Ì‚ğˆø‚«ã‚°‚é */
+			/* ï¿½Ô‚Ì‚ï¿½ï¿½Ì‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ã‚°ï¿½ï¿½ */
 			for (h = old; h > height; h--) {
 				ctl->sheets[h] = ctl->sheets[h - 1];
 				ctl->sheets[h]->height = h;
@@ -230,34 +180,34 @@ void sheet_updown(struct SHEET *sht, int height)
 			ctl->sheets[height] = sht;
 			sheet_refreshmap(ctl, sht->vx0, sht->vy0, sht->vx0 + sht->bxsize, sht->vy0 + sht->bysize, height + 1);
 			sheet_refreshsub(ctl, sht->vx0, sht->vy0, sht->vx0 + sht->bxsize, sht->vy0 + sht->bysize, height + 1, old);
-		} else {	/* ”ñ•\¦‰» */
+		} else {	/* ï¿½ï¿½\ï¿½ï¿½ï¿½ï¿½ */
 			if (ctl->top > old) {
-				/* ã‚É‚È‚Á‚Ä‚¢‚é‚à‚Ì‚ğ‚¨‚ë‚· */
+				/* ï¿½ï¿½É‚È‚ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½ï¿½ï¿½Ì‚ï¿½ï¿½ï¿½ï¿½ë‚· */
 				for (h = old; h < ctl->top; h++) {
 					ctl->sheets[h] = ctl->sheets[h + 1];
 					ctl->sheets[h]->height = h;
 				}
 			}
-			ctl->top--; /* •\¦’†‚Ì‰º‚¶‚«‚ªˆê‚ÂŒ¸‚é‚Ì‚ÅAˆê”Ôã‚Ì‚‚³‚ªŒ¸‚é */
+			ctl->top--; /* ï¿½\ï¿½ï¿½ï¿½ï¿½ï¿½Ì‰ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÂŒï¿½ï¿½ï¿½Ì‚ÅAï¿½ï¿½Ôï¿½Ìï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
 			sheet_refreshmap(ctl, sht->vx0, sht->vy0, sht->vx0 + sht->bxsize, sht->vy0 + sht->bysize, 0);
 			sheet_refreshsub(ctl, sht->vx0, sht->vy0, sht->vx0 + sht->bxsize, sht->vy0 + sht->bysize, 0, old - 1);
 		}
-	} else if (old < height) {	/* ˆÈ‘O‚æ‚è‚à‚‚­‚È‚é */
+	} else if (old < height) {	/* ï¿½È‘Oï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½ */
 		if (old >= 0) {
-			/* ŠÔ‚Ì‚à‚Ì‚ğ‰Ÿ‚µ‰º‚°‚é */
+			/* ï¿½Ô‚Ì‚ï¿½ï¿½Ì‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
 			for (h = old; h < height; h++) {
 				ctl->sheets[h] = ctl->sheets[h + 1];
 				ctl->sheets[h]->height = h;
 			}
 			ctl->sheets[height] = sht;
-		} else {	/* ”ñ•\¦ó‘Ô‚©‚ç•\¦ó‘Ô‚Ö */
-			/* ã‚É‚È‚é‚à‚Ì‚ğ‚¿ã‚°‚é */
+		} else {	/* ï¿½ï¿½\ï¿½ï¿½ï¿½ï¿½Ô‚ï¿½ï¿½ï¿½\ï¿½ï¿½ï¿½ï¿½Ô‚ï¿½ */
+			/* ï¿½ï¿½É‚È‚ï¿½ï¿½ï¿½Ì‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ã‚°ï¿½ï¿½ */
 			for (h = ctl->top; h >= height; h--) {
 				ctl->sheets[h + 1] = ctl->sheets[h];
 				ctl->sheets[h + 1]->height = h + 1;
 			}
 			ctl->sheets[height] = sht;
-			ctl->top++; /* •\¦’†‚Ì‰º‚¶‚«‚ªˆê‚Â‘‚¦‚é‚Ì‚ÅAˆê”Ôã‚Ì‚‚³‚ª‘‚¦‚é */
+			ctl->top++; /* ï¿½\ï¿½ï¿½ï¿½ï¿½ï¿½Ì‰ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Â‘ï¿½ï¿½ï¿½ï¿½ï¿½Ì‚ÅAï¿½ï¿½Ôï¿½Ìï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
 		}
 		sheet_refreshmap(ctl, sht->vx0, sht->vy0, sht->vx0 + sht->bxsize, sht->vy0 + sht->bysize, height);
 		sheet_refreshsub(ctl, sht->vx0, sht->vy0, sht->vx0 + sht->bxsize, sht->vy0 + sht->bysize, height, height);
@@ -267,7 +217,15 @@ void sheet_updown(struct SHEET *sht, int height)
 
 void sheet_refresh(struct SHEET *sht, int bx0, int by0, int bx1, int by1)
 {
-	if (sht->height >= 0) { /* ‚à‚µ‚à•\¦’†‚È‚çAV‚µ‚¢‰º‚¶‚«‚Ìî•ñ‚É‰ˆ‚Á‚Ä‰æ–Ê‚ğ•`‚«’¼‚· */
+	/* çª—å£å†…åæ ‡å…ˆé’³ä½åˆ° [0, bxsize] / [0, bysize]ï¼Œé¿å…è´Ÿåæ ‡æˆ–è¶Šç•Œå›ç»•é€ æˆèŠ±å± */
+	if (bx0 < 0) { bx0 = 0; }
+	if (by0 < 0) { by0 = 0; }
+	if (bx1 > sht->bxsize) { bx1 = sht->bxsize; }
+	if (by1 > sht->bysize) { by1 = sht->bysize; }
+	if (bx0 >= bx1 || by0 >= by1) {
+		return;
+	}
+	if (sht->height >= 0) { /* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½\ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½Aï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ìï¿½ï¿½É‰ï¿½ï¿½ï¿½ï¿½Ä‰ï¿½Ê‚ï¿½`ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
 		sheet_refreshsub(sht->ctl, sht->vx0 + bx0, sht->vy0 + by0, sht->vx0 + bx1, sht->vy0 + by1, sht->height, sht->height);
 	}
 	return;
@@ -279,7 +237,7 @@ void sheet_slide(struct SHEET *sht, int vx0, int vy0)
 	int old_vx0 = sht->vx0, old_vy0 = sht->vy0;
 	sht->vx0 = vx0;
 	sht->vy0 = vy0;
-	if (sht->height >= 0) { /* ‚à‚µ‚à•\¦’†‚È‚çAV‚µ‚¢‰º‚¶‚«‚Ìî•ñ‚É‰ˆ‚Á‚Ä‰æ–Ê‚ğ•`‚«’¼‚· */
+	if (sht->height >= 0) { /* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½\ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½Aï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ìï¿½ï¿½É‰ï¿½ï¿½ï¿½ï¿½Ä‰ï¿½Ê‚ï¿½`ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
 		sheet_refreshmap(ctl, old_vx0, old_vy0, old_vx0 + sht->bxsize, old_vy0 + sht->bysize, 0);
 		sheet_refreshmap(ctl, vx0, vy0, vx0 + sht->bxsize, vy0 + sht->bysize, sht->height);
 		sheet_refreshsub(ctl, old_vx0, old_vy0, old_vx0 + sht->bxsize, old_vy0 + sht->bysize, 0, sht->height - 1);
@@ -291,8 +249,8 @@ void sheet_slide(struct SHEET *sht, int vx0, int vy0)
 void sheet_free(struct SHEET *sht)
 {
 	if (sht->height >= 0) {
-		sheet_updown(sht, -1); /* •\¦’†‚È‚ç‚Ü‚¸”ñ•\¦‚É‚·‚é */
+		sheet_updown(sht, -1); /* ï¿½\ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½Ü‚ï¿½ï¿½ï¿½\ï¿½ï¿½ï¿½É‚ï¿½ï¿½ï¿½ */
 	}
-	sht->flags = 0; /* –¢g—pƒ}[ƒN */
+	sht->flags = 0; /* ï¿½ï¿½ï¿½gï¿½pï¿½}ï¿½[ï¿½N */
 	return;
 }

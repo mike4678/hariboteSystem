@@ -38,6 +38,13 @@ struct TCPCONN {
 static struct TCPCONN tcp_c[2];
 static struct TCPCONN *tc = &tcp_c[0];
 
+/* 每连接常驻接收缓冲。net_service() 在主循环/其它任务里也会被调用，响应完全可能在
+ * 两次 tcp_read() 之间到达；以前 tc->buf 只挂在 tcp_read 内部，其余时刻到达的数据被
+ * 静默丢掉、而 ACK 还前进了，服务器认为已送达不再重传——这正是 SMB 随机"发出去没回音"
+ * 的根因。改成常驻缓冲后，数据先落在环里，tcp_read 再取走。 */
+#define TCP_RB_SIZE	8300
+static unsigned char tcp_rb[2][TCP_RB_SIZE];
+
 #define tcp_sport (tc->sport)
 #define tcp_dport (tc->dport)
 #define tcp_peer  (tc->peer)
@@ -57,7 +64,7 @@ static unsigned int dns_res;
 static int icmp_state;			/* 0 等 1 收到 */
 
 /* ---------------- 串口调试（QEMU -serial） ---------------- */
-static void ser_init(void)
+void serial_init(void)
 {
 	io_out8(0x3f9, 0x00);
 	io_out8(0x3fb, 0x80);
@@ -224,7 +231,7 @@ static int nic_reset(void)
 
 static int nic_send(unsigned char *buf, int len)
 {
-	int t, d, att;
+	int t, d, guard;
 	unsigned int v = 0;
 
 	if (net_ready == 0 || len <= 0 || len > 1792) {
@@ -234,39 +241,41 @@ static int nic_send(unsigned char *buf, int len)
 		memset(buf + len, 0, 60 - len);
 		len = 60;
 	}
-	d = tx_desc;
-	for (att = 0; att < 3; att++) {
-		memcpy(txbuf + d * 2048, buf, len);
-		io_out32(nio + 0x40, 0x03000700);					/* TCR：IFG=3, MXDMA=7 */
-		io_out32(nio + 0x20 + d * 4, (unsigned int) (txbuf + d * 2048));	/* TSAD */
-		io_out32(nio + 0x10 + d * 4, (unsigned int) len);	/* OWN=0：交给网卡发送 */
-		for (t = 0; t < 200000; t++) {
-			v = io_in32(nio + 0x10 + d * 4);
-			if ((v & 0x8000) != 0) {			/* TOK */
-				break;
-			}
-		}
-		if (t < 200000) {
+	/* QEMU 的 rtl8139 在发送完成后把 TSD 写成 OWN=1|TOK=1|长度，
+	 * 而真硬件是 OWN=0|TOK=1。只按 OWN 判"忙"会误判成一直忙、
+	 * 转 4 圈后又硬写进总线上的描述符，帧被悄悄丢掉——这就是发几帧后
+	 * 网卡"没声音"的根因。这里 OWN=0 或 TOK=1 都算空闲。 */
+	d = tx_desc & 3;
+	for (guard = 0; guard < 8; guard++) {
+		v = io_in32(nio + 0x10 + d * 4);
+		if ((v & 0x8000) == 0 || (v & 0x2000) != 0) {
 			break;
 		}
-		if (tx_dbg < 3) {
-			char s[80];
-			sprintf(s, "tx: fail d=%d tsd=%x retry\n", d, v);
-			ndbg(s);
-			tx_dbg++;
+		d = (d + 1) & 3;					/* 这个还在网卡手里，换下一个 */
+	}
+	memcpy(txbuf + d * 2048, buf, len);
+	/* TCR 只在初始化时设一次；以前每帧写 0x03000700（高位是保留位），
+	 * 连续大帧时行卡偶发不置 TOK、帧根本没发出去，别再动它。 */
+	io_out32(nio + 0x20 + d * 4, (unsigned int) (txbuf + d * 2048));	/* TSAD */
+	io_out32(nio + 0x10 + d * 4, (unsigned int) len);	/* OWN=0：交给网卡发送 */
+	for (t = 0; t < 2000000; t++) {			/* 等发送完成 */
+		v = io_in32(nio + 0x10 + d * 4);
+		if ((v & 0x2000) != 0) {			/* TOK */
+			break;
 		}
-		io_out32(nio + 0x10 + d * 4, 0x00000000);	/* 描述符卡死：强制清零 */
-		d = (d + 1) & 3;
-		tx_desc = d;
+		if ((v & 0x4000) != 0) {			/* TUN：发送被中断 */
+			break;
+		}
 	}
-	if (att >= 3) {
-		return 0;
+	if ((v & 0x2000) == 0 && (v & 0x8000) != 0) {
+		char s[64];
+		sprintf(s, "tx no tok: tsd=%x len=%d\n", v, len);
+		ndbg(s);
 	}
-	io_out32(nio + 0x10 + d * 4, 0x00000000);
 	tx_desc = (d + 1) & 3;
 	net_tx_pk++;
 	net_tx_by += len;
-	if (tx_dbg < 2) {
+	if (tx_dbg < 3) {
 		char s[80];
 		sprintf(s, "tx: ok d=%d len=%d tsd=%x\n", d, len, v);
 		ndbg(s);
@@ -389,6 +398,36 @@ static void icmp_send(unsigned int dst, unsigned char type, unsigned char code,
 }
 
 /* ---------------- 接收 ---------------- */
+/* 诊断：把网卡寄存器和接收环前 32 字节打出来 */
+void net_diag(char *out, int max)
+{
+	int i, n = 0;
+	char t[96];
+	if (net_ready == 0) {
+		return;
+	}
+	sprintf(t, "CR=%02x ISR=%04x IMR=%04x RCR=%08x RBSTART=%08x CAPR=%04x\n",
+		io_in8(nio + 0x37), io_in16(nio + 0x3e), io_in16(nio + 0x3c),
+		io_in32(nio + 0x44), io_in32(nio + 0x30), io_in16(nio + 0x38));
+	for (i = 0; t[i] != 0 && n < max - 1; i++) {
+		out[n++] = t[i];
+	}
+	sprintf(t, "rx_pos=%d rxbuf=%08x txbuf=%08x\n", rx_pos, (unsigned int) rxbuf, (unsigned int) txbuf);
+	for (i = 0; t[i] != 0 && n < max - 1; i++) {
+		out[n++] = t[i];
+	}
+	sprintf(t, "ring:");
+	for (i = 0; t[i] != 0 && n < max - 1; i++) {
+		out[n++] = t[i];
+	}
+	for (i = 0; i < 32 && n < max - 4; i++) {
+		sprintf(t, " %02x", rxbuf[i]);
+		out[n++] = t[1]; out[n++] = t[2]; out[n++] = t[3];
+	}
+	out[n] = 0;
+	return;
+}
+
 void net_service(void)
 {
 	unsigned char pkt[NET_MAXPK];
@@ -406,9 +445,7 @@ void net_service(void)
 		st = (unsigned short) (rxbuf[rx_pos] | (rxbuf[rx_pos + 1] << 8));
 		len = (unsigned short) (rxbuf[rx_pos + 2] | (rxbuf[rx_pos + 3] << 8));
 		if ((st & 0x01) == 0 || len < 8 || len > NET_RSIZE - 4) {
-			/* 环错乱：重来 */
-			rx_pos = 0;
-			io_out16(nio + 0x38, 0);
+			/* 这不是合法帧：停下等待，不回卷指针 */
 			break;
 		}
 		if (len - 4 <= NET_MAXPK) {
@@ -419,11 +456,23 @@ void net_service(void)
 			net_rx_by += len - 4;
 			net_handle(pkt, len - 4);
 		}
-		rx_pos = (rx_pos + len + 4) & ~3u;
+		rx_pos = (rx_pos + len + 4 + 3) & ~3u;
 		if (rx_pos >= NET_RSIZE) {
 			rx_pos -= NET_RSIZE;
 		}
-		io_out16(nio + 0x38, (unsigned short) ((rx_pos - 16) & 0xffff));	/* CAPR */
+		if (rx_pos + 4 > NET_RSIZE) {
+			rx_pos = 0;					/* 帧头不能跨环端 */
+		}
+		/* CAPR 是环内偏移，必须落在 0..NET_RSIZE-1。回卷后 rx_pos 会小于 16，
+		 * 老代码 (rx_pos-16)&0xffff 会写进 0xFFFF 附近，网卡据此认为"已读到环尾"，
+		 * 从此不再产生接收——表现就是收发几轮后 RX 永久静默。这里夹到 0。 */
+		{
+			int capr = rx_pos - 16;
+			if (capr < 0) {
+				capr = 0;
+			}
+			io_out16(nio + 0x38, (unsigned short) capr);	/* CAPR */
+		}
 	}
 	in_service = 0;
 	return;
@@ -575,6 +624,8 @@ static void udp_input(unsigned char *p, int len, unsigned int src)
 		dhcp_input(p + 8, ulen - 8);
 	} else if (sport == 53) {					/* DNS */
 		dns_input(p + 8, ulen - 8);
+	} else if (dport == 12345 || sport == 123) {		/* SNTP */
+		ntp_input(p + 8, ulen - 8);
 	}
 	return;
 }
@@ -633,9 +684,22 @@ static void tcp_input2(unsigned char *p, int len, unsigned int src,
 		return;
 	}
 	if (tcp_state != 2) {
+		char s[64];
+		sprintf(s, "rx while state=%d flags=%02x\n", tcp_state, flags);
+		ndbg(s);
+		return;
+	}
+	if ((flags & 0x04) != 0) {					/* RST：对端已经放弃这条连接 */
+		ndbg("rx rst from peer\n");
+		tcp_state = 3;
 		return;
 	}
 	if (dlen > 0) {
+		if (seq != tcp_ack) {
+			char s[96];
+			sprintf(s, "rx oob: exp=%u got=%u dlen=%u\n", tcp_ack, seq, dlen);
+			ndbg(s);
+		}
 		if (seq == tcp_ack) {
 			if (tcp_len + (int) dlen <= tcp_max) {
 				memcpy(tcp_buf + tcp_len, p + hlen, dlen);
@@ -650,6 +714,7 @@ static void tcp_input2(unsigned char *p, int len, unsigned int src,
 		tcp_send_seg(0x10, tcp_seq, tcp_ack, 0, 0);
 	}
 	if ((flags & 0x01) != 0) {					/* FIN */
+		ndbg("rx fin from peer\n");
 		tcp_ack += 1;
 		tcp_send_seg(0x10, tcp_seq, tcp_ack, 0, 0);
 		tcp_state = 3;
@@ -661,6 +726,10 @@ static void tcp_input2(unsigned char *p, int len, unsigned int src,
 int net_arp(unsigned int ip, int wait_ms)
 {
 	int t0;
+	/* 外网段：NAT 下网关代答，应 ARP 解析网关 MAC，而不是目标外网 IP */
+	if (net_gw != 0 && (ip & net_mask) != (net_ip & net_mask)) {
+		ip = net_gw;
+	}
 	if (ip == arp_ip && arp_ok != 0) {
 		return 1;
 	}
@@ -673,6 +742,16 @@ int net_arp(unsigned int ip, int wait_ms)
 		}
 	}
 	return 0;
+}
+
+static int udp_send(unsigned int dst, unsigned int sport, unsigned int dport,
+		unsigned char *data, int len);
+
+/* 对外：UDP 发送（NTP 等协议用） */
+int net_udp_send(unsigned int dst, unsigned int sport, unsigned int dport,
+		unsigned char *data, int len)
+{
+	return udp_send(dst, sport, dport, data, len);
 }
 
 static int udp_send(unsigned int dst, unsigned int sport, unsigned int dport,
@@ -1136,9 +1215,9 @@ int tcp_connect(int slot, unsigned int ip, int port)
 	tc->sport = 49152 + slot * 1024 + (rnd() & 0x3ff);
 	tc->seq = rnd() * 60000 + 12345;
 	tc->ack = 0;
-	tc->buf = 0;
+	tc->buf = tcp_rb[slot];
+	tc->max = TCP_RB_SIZE;
 	tc->len = 0;
-	tc->max = 0;
 	tc->state = 1;
 	tcp_send_seg(0x02, tc->seq, 0, 0, 0);
 	t0 = tick10_get();
@@ -1158,25 +1237,54 @@ int tcp_connect(int slot, unsigned int ip, int port)
 
 int tcp_write(int slot, unsigned char *d, int n)
 {
+	int off = 0, seg;
+
 	if (slot < 0 || slot > 1) {
 		return 0;
 	}
 	tc = &tcp_c[slot];
 	if (tc->state != 2) {
+		char s[64];
+		sprintf(s, "tw drop: state=%d n=%d\n", tc->state, n);
+		ndbg(s);
 		return 0;
 	}
-	if (n > 1400) {
-		n = 1400;
+	/* 单段上限 1400（避免超过以太网 MTU）。以前超出部分被静默截断，
+	 * 大块写（SMB WRITE 4KB 分块）会变成残帧、服务器只等不答；这里改成分段发送。 */
+	while (off < n) {
+		seg = n - off;
+		if (seg > 1400) {
+			seg = 1400;
+		}
+		tcp_send_seg(0x18, tc->seq, tc->ack, d + off, seg);
+		tc->seq += seg;
+		off += seg;
 	}
-	tcp_send_seg(0x18, tc->seq, tc->ack, d, n);
-	tc->seq += n;
 	return 1;
+}
+
+/* 取/设当前发送序号：上层重传时必须用原序号重发，否则服务器看到序号跳跃会丢弃。 */
+unsigned int tcp_seq_get(int slot)
+{
+	if (slot < 0 || slot > 1) {
+		return 0;
+	}
+	return tcp_c[slot].seq;
+}
+
+void tcp_seq_set(int slot, unsigned int v)
+{
+	if (slot < 0 || slot > 1) {
+		return;
+	}
+	tcp_c[slot].seq = v;
 }
 
 /* 读：out 作为接收缓冲；收到数据后若 100ms 无新数据即返回 */
 int tcp_read(int slot, unsigned char *out, int max, int ms, int *got)
 {
-	int t0, last, lastt;
+	int t0, last, lastt, n, i;
+	long spins;
 
 	*got = 0;
 	if (slot < 0 || slot > 1) {
@@ -1186,13 +1294,37 @@ int tcp_read(int slot, unsigned char *out, int max, int ms, int *got)
 	if (tc->state != 2) {
 		return 0;
 	}
-	tc->buf = out;
-	tc->len = 0;
-	tc->max = max;
+	if (tc->buf == 0) {						/* 兜底：没走 tcp_connect 的路径 */
+		tc->buf = tcp_rb[slot];
+		tc->max = TCP_RB_SIZE;
+	}
+	if (tc->len > 0) {						/* 缓冲里已有整帧，直接交出去 */
+		n = tc->len;
+		if (n > max) {
+			n = max;
+		}
+		for (i = 0; i < n; i++) {
+			out[i] = tcp_buf[i];
+		}
+		tcp_consume(slot, n);
+		*got = n;
+		return 1;
+	}
 	t0 = tick10_get();
 	lastt = t0;
 	last = 0;
+	/* tick10_g 只在主循环里累加：主循环被占住时会停走，光靠它计时会死等。
+	 * 这里再挂一个自旋上限兜底，保证无论 tick 是否推进都能退出。 */
+	spins = 0;
 	while (tick10_get() - t0 < ms) {
+		spins++;
+		/* 4M≈150ms、60M≈2.2s（实测 26M 次/秒）；正常响应 ~170ms，留足余量 */
+		if (spins > 60000000) {
+			char s[80];
+			sprintf(s, "tcp_read spin out rx=%d tx=%d len=%d\n", net_rx_pk, net_tx_pk, tc->len);
+			ndbg(s);
+			break;
+		}
 		net_service();
 		if (tc->len != last) {
 			last = tc->len;
@@ -1208,7 +1340,15 @@ int tcp_read(int slot, unsigned char *out, int max, int ms, int *got)
 			break;
 		}
 	}
-	*got = tc->len;
+	n = tc->len;
+	if (n > max) {
+		n = max;
+	}
+	for (i = 0; i < n; i++) {
+		out[i] = tcp_buf[i];
+	}
+	tcp_consume(slot, n);
+	*got = n;
 	return 1;
 }
 
@@ -1293,7 +1433,16 @@ int net_init(struct MEMMAN *memman)
 	net_dhcp_ok = 0;
 	net_tx_pk = net_rx_pk = net_tx_by = net_rx_by = 0;
 	arp_ok = 0;
-	ser_init();
+	serial_init();
+
+	{
+		int cr = crypt_selftest();
+		int nr = ntlm_selftest();
+		char cs[48];
+		sprintf(cs, "crypt: md5=%d md4=%d hmac=%d  ntlm: ntlm=%d ntv2=%d\n",
+			cr & 1, (cr >> 1) & 1, (cr >> 2) & 1, nr & 1, (nr >> 1) & 1);
+		ndbg(cs);
+	}
 
 	rxbuf = (unsigned char *) memman_alloc_4k(memman, NET_RSIZE + 2048);
 	txbuf = (unsigned char *) memman_alloc_4k(memman, 8192);
@@ -1345,6 +1494,7 @@ int net_init(struct MEMMAN *memman)
 	io_out16(nio + 0x3c, 0x0000);					/* 关闭中断，轮询 */
 	io_out32(nio + 0x44, 0x0000000f);				/* RCR: AB|AM|APM|AR, 8K+16，不 WRAP */
 	io_out16(nio + 0x3e, 0xffff);					/* 清 ISR */
+	io_out32(nio + 0x40, 0x00000700);				/* TCR：IFG=3, MXDMA=7（只在初始化写一次） */
 	io_out8(nio + 0x37, 0x0c);						/* CR: RE|TE */
 	net_ip = net_mask = net_gw = net_dns = 0;
 	net_ready = 1;
@@ -1361,9 +1511,17 @@ int net_init(struct MEMMAN *memman)
 /* 网络守护任务：开机后 DHCP，然后持续收包 */
 void net_task(void)
 {
+	static char s_out[512], s_msg[64];
 	ndbg("net: daemon start\n");
 	net_dhcp();
 	ndbg("net: daemon running\n");
+	/* 调试取证：DHCP 完成后后台跑一次 SMB；请求/响应帧经 smb2_send/recv 串口转储
+	 * 注意：与手敲 smb/smbput 共用同一 TCP 槽（slot 0），同时开两个会话会互相踩乱，
+	 * 因此默认关闭，需要取证时把下面的 0 改成 1。 */
+	if (0) {
+		smb2_login("192.168.2.50", "Home", "123456789@q.com-", "music", "artisan",
+			   0, 0, s_out, 511, s_msg, 63);
+	}
 	for (;;) {
 		net_service();
 		io_stihlt();

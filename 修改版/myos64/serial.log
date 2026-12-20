@@ -1,0 +1,20 @@
+=============================================
+   MyOS 64   --   true x86-64 kernel
+   long mode / 64-bit paging / 64-bit IDT
+=============================================
+
+EFER            : 0x500   LMA=1 LME=1 NXE=0
+CS selector     : 0x18
+RFLAGS          : 0x2
+CPU vendor      : AuthenticAMD
+CPUID max leaf  : 0xd
+CPU brand       : QEMU Virtual CPU version 2.5+
+Long mode       : 1   NX bit=1
+FPU / SSE       : initialized (CR0.MP/NE, CR4.OSFXSR)
+IDT             : 256 vectors, 64-bit interrupt gates
+PIC             : remapped to 0x20-0x2F, all IRQs masked
+Kernel base     : 0x20000 (loaded by our own MBR)
+Stack           : 0x200000
+Page tables     : PML4@0x1000 PDPT@0x2000 PD@0x3000, 1GB identity
+
+kernel alive.

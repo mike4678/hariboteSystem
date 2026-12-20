@@ -2,13 +2,15 @@
 
 #include "bootpack.h"
 #include <stdio.h>
+#include <string.h>
 
 #define KEYCMD_LED		0xed
 
 /* ---- 任务栏 ---- */
 #define TASKBAR_H		28
+#define TASKBAR_W		28
 struct TBTN {
-	int x0, x1, id;
+	int x0, x1, y0, y1, id;
 	struct SHEET *sht;
 };
 static struct TBTN tb_btn[32];
@@ -16,25 +18,64 @@ void volbtn_draw(void);
 void vol_panel_draw(void);
 int vol_panel_hit(int mx, int my);
 static int tb_nbtn = 0;
+static int tb_time_slot = -1;
 static char tb_info[64];
 
 static struct SHTCTL *shtctl_g = 0;
-static struct SHEET *sht_back_g = 0;
+struct SHEET *sht_back_g = 0;
 static struct SHEET *key_win_g = 0;
 static struct SHEET *sht_mouse_g = 0;
 static unsigned int memtotal_g = 0;
+int g_tb_pos = 0;			/* 任务栏位置：0=底 1=顶 2=左 3=右（注册表 TBPOS） */
+
+/* 当前鼠标状态（供外部程序经 apilib 读取；坐标为屏幕绝对坐标） */
+int g_mouse_x = 0, g_mouse_y = 0, g_mouse_btn = 0;
+
+/* 任务栏条带几何：返回条带矩形（绝对坐标）。横向=底/顶，纵向=左/右 */
+static void tb_rect(int *rx0, int *ry0, int *rx1, int *ry1)
+{
+	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
+	int w = binfo->scrnx, h = binfo->scrny;
+	switch (g_tb_pos) {
+	case 1:		/* 顶部 */
+		*rx0 = 0; *ry0 = 0; *rx1 = w - 1; *ry1 = TASKBAR_H - 1;
+		break;
+	case 2:		/* 左侧 */
+		*rx0 = 0; *ry0 = 0; *rx1 = TASKBAR_W - 1; *ry1 = h - 1;
+		break;
+	case 3:		/* 右侧 */
+		*rx0 = w - TASKBAR_W; *ry0 = 0; *rx1 = w - 1; *ry1 = h - 1;
+		break;
+	default:	/* 底部 */
+		*rx0 = 0; *ry0 = h - TASKBAR_H; *rx1 = w - 1; *ry1 = h - 1;
+	}
+	return;
+}
+static int tb_is_h(void) { return g_tb_pos == 0 || g_tb_pos == 1; }
+static int tb_hit(int mx, int my)
+{
+	int bx0, by0, bx1, by1;
+	tb_rect(&bx0, &by0, &bx1, &by1);
+	return (mx >= bx0 && mx <= bx1 && my >= by0 && my <= by1);
+}
+
 static int uptime_10 = 0;
 static int tick10_g = 0;
 int mouse_pk_g = 0;		/* 已收到的鼠标数据包数（调试） */
 
 /* 启动模式：0=正常 1=安全模式 2=安全模式+网络 3=仅命令行 */
 int g_boot_mode = 0;
+int g_no_restart = 0;		/* F8：系统启动失败时不重启 */
+int g_boot_log = 0;		/* F8：记录启动过程日志 */
+int g_run_memtest = 0;		/* 启动菜单选择了内存测试 */
+static int hb_1s = 0;
 int g_wall = 0;			/* 壁纸样式 0..3 */
 int g_net_ok = 0;		/* 网络是否已初始化 */
 int g_dbg_focusw = -1;
 int g_dbg_top = -1;
-int g_demo = 1;			/* 1 = UI 演示模式（自动登录 + 轮换窗口，交付前置 0） */
+int g_demo = 0;			/* 0 = 真正登录（Administrator 默认空密码，回车即进） */
 int g_logon_done = 0;		/* 1 = 已有用户登录，演示窗口开始工作 */
+int g_desk_built = 0;		/* 1 = 登录后桌面已创建 */
 
 /* 10ms 节拍累计（双击判定用） */
 int tick10_get(void)
@@ -59,8 +100,9 @@ static void vfill(unsigned char *v, int w, int x0, int y0, int x1, int y1, int c
 {
 	int x, y;
 	for (y = y0; y <= y1; y++) {
+		unsigned int *row = (unsigned int *) v + y * w;
 		for (x = x0; x <= x1; x++) {
-			v[y * w + x] = c;
+			row[x] = (unsigned int) c;
 		}
 	}
 	return;
@@ -79,7 +121,7 @@ static void vtext(unsigned char *v, int w, int x, int y, int col, int scale, cha
 					for (by = 0; by < scale; by++) {
 						for (bx = 0; bx < scale; bx++) {
 							int X = x + px * scale + bx, Y = y + py * scale + by;
-							v[Y * w + X] = col;
+							((unsigned int *) v)[Y * w + X] = (unsigned int) col;
 						}
 					}
 				}
@@ -166,7 +208,7 @@ void splash_anim(void)
 		splash_logo(v, w, lx, ly, ls);
 		splash_sign(v, w, w);
 		if (f < 100) {
-			char *tip = "MyOS 11.0";
+			char *tip = "Alpha 1.25";
 			vtext(v, w, cx - 4 * 8 * 2, cy + 96, COL8_3c3c3c, 2, tip);
 		}
 
@@ -242,163 +284,144 @@ void splash_anim(void)
 	}
 	return;
 }
-/* 启动画面：直接绘到 VRAM（静态进度画面） */
+/* 启动画面：Windows Vista 风格（纯黑底 + 中央极光光晕 + 窗格标志 + 底部滑动进度条） */
 void splash_show(int percent, char *msg)
 {
 	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
 	unsigned char *v = binfo->vram;
 	int w = binfo->scrnx, h = binfo->scrny;
-	int x, y, lx, ly, lw, bx, by, bw;
+	int x, y, cx, cy, dx, dy, d2, r2, c, lx, ly, by, bx, bw, off, i, lw;
+	unsigned int *p;
 
-	/* 背景：上下渐变黑 → 深蓝 */
-	for (y = 0; y < h; y++) {
-		int t = y * 3 / h;
-		int c = RGB6(0, 0, t);
-		for (x = 0; x < w; x++) {
-			v[y * w + x] = c;
+	(void) msg;
+	vfill(v, w, 0, 0, w - 1, h - 1, COL8_000000);
+
+	/* 中央柔光 */
+	cx = w / 2;
+	cy = h / 2 - h / 10;
+	r2 = h / 3;
+	for (y = cy - r2; y <= cy + r2; y++) {
+		if (y < 0 || y >= h) { continue; }
+		p = (unsigned int *) v + y * w;
+		for (x = cx - r2; x <= cx + r2; x++) {
+			if (x < 0 || x >= w) { continue; }
+			dx = x - cx;
+			dy = y - cy;
+			d2 = dx * dx + dy * dy;
+			if (d2 > r2 * r2) { continue; }
+			c = 46 - d2 * 46 / (r2 * r2);
+			if (c <= 0) { continue; }
+			p[x] = 0xFF000000 | ((unsigned int) (c / 2) << 16)
+					| ((unsigned int) (c * 4 / 5) << 8) | (unsigned int) (c * 3 / 2);
 		}
 	}
 
-	/* 正中：四色窗格 */
-	lx = w / 2 - 56;
-	ly = h / 2 - 150;
-	if (ly < 20) {
-		ly = 20;
-	}
-	splash_logo(v, w, lx, ly, 112);
+	/* 窗格标志 */
+	lx = w / 2 - 45;
+	ly = cy - 48;
+	splash_logo(v, w, lx, ly, 90);
 
-	/* 主标题 */
+	/* 标志下方版本字（Vista 这里什么都没有，只留很淡的一行） */
 	{
-		char *tt = "MyOS";
-		bw = 4 * 8 * 5;
-		bx = (w - bw) / 2;
-		by = ly + 132;
-		vtext(v, w, bx, by, COL8_ffffff, 5, tt);
-		vtext(v, w, bx + bw + 24, by + 10, COL8_00ffff, 4, "11.0");
-	}
-
-	/* 副标题 */
-	{
-		char *sub = "MyOS 11.0  /  FAT32 + NTFS + GPT + PE(DLL)  /  32-bit";
+		char *tt = "Alpha 1.25";
 		int len = 0;
-		while (sub[len] != 0) {
-			len++;
-		}
-		vtext(v, w, (w - len * 8) / 2, by + 118, COL8_848484, 1, sub);
+		while (tt[len] != 0) { len++; }
+		vtext(v, w, (w - len * 8 * 2) / 2, ly + 108, 0xFF9A9A9A, 2, tt);
 	}
 
-	/* 右上角 */
-	splash_sign(v, w, w);
-
-	/* 进度条 */
-	bw = w / 2;
-	if (bw > 420) {
-		bw = 420;
-	}
+	/* 底部滑动进度条（Vista 那条） */
+	bw = 300;
+	if (bw > w / 2) { bw = w / 2; }
 	bx = (w - bw) / 2;
-	by = h - h / 5;
-	vfill(v, w, bx - 2, by - 2, bx + bw + 2, by + 16, COL8_3c3c3c);
-	vfill(v, w, bx, by, bx + bw, by + 14, COL8_000000);
-	lw = (bw - 4) * percent / 100;
-	if (lw > 0) {
-		vfill(v, w, bx + 2, by + 2, bx + 2 + lw, by + 12, COL8_00ffff);
+	by = h - h / 6;
+	vfill(v, w, bx, by, bx + bw, by + 3, 0xFF303030);
+	off = (percent * 7) % (bw + 60) - 30;
+	for (i = 0; i < 3; i++) {
+		int sx = bx + off + i * 34;
+		lw = 22;
+		if (sx < bx) { lw -= (bx - sx); sx = bx; }
+		if (sx + lw > bx + bw) { lw = bx + bw - sx; }
+		if (lw <= 0) { continue; }
+		vfill(v, w, sx, by, sx + lw, by + 2, 0xFFF0F0F0);
 	}
 
-	/* 百分比 + 消息 */
-	if (msg != 0) {
-		if (cn_ready() != 0) {
-			putcn8_asc(v, w, bx, by + 26, COL8_c6c6c6, msg);
-		} else {
-			vtext(v, w, bx, by + 26, COL8_c6c6c6, 1, msg);
-		}
-	}
-	{
-		char s[8];
-		int p = percent;
-		s[0] = '0' + (p / 10) % 10;
-		s[1] = '0' + p % 10;
-		s[2] = '%';
-		s[3] = 0;
-		vtext(v, w, bx + bw - 24, by + 26, COL8_ffffff, 1, s);
-	}
+	/* 左下版权、右上品牌 */
+	vtext(v, w, 24, h - 34, 0xFF808080, 1, "(C) Source 2026");
+	splash_sign(v, w, w);
 	return;
 }
-/* ============ 启动选项菜单（图形界面，中文） ============ */
-static void boot_menu_draw(int sel, int left)
+/* ============ 启动选项菜单（黑底白字，boot.ini 风格） ============ */
+static void boot_menu_draw(int sel, int left, int adv)
 {
 	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
 	unsigned char *v = binfo->vram;
 	int w = binfo->scrnx, h = binfo->scrny;
-	int cx = w / 2, cy = h / 2;
-	int x0 = cx - 300, x1 = cx + 300, y0 = cy - 175, y1 = cy + 165;
-	int i, y;
-	char *items[4];
+	int n = adv ? 5 : 2;
+	char *items[5];
 	char s[4];
+	int x0 = w / 2 - 280, y = 130, i;
 
-	items[0] = L_BM_1;
-	items[1] = L_BM_2;
-	items[2] = L_BM_3;
-	items[3] = L_BM_4;
+	if (adv != 0) {
+		items[0] = L_BM_2;
+		items[1] = L_BM_3;
+		items[2] = L_BM_4;
+		items[3] = "\xCA\xA7\xB0\xDC\xCA\xB1\xB2\xBB\xD6\xD8\xC6\xF4";	/* 失败时不重启 */
+		items[4] = "\xBC\xC7\xC2\xBC\xC6\xF4\xB6\xAF\xB9\xFD\xB3\xCC\xC8\xD5\xD6\xBE";	/* 记录启动过程日志 */
+	} else {
+		items[0] = L_BM_TITLE;
+		items[1] = "Memory test";
+	}
 
-	boxfill8(v, w, RGB6(0, 0, 2), 0, 0, w - 1, h - 1);
-	/* 外框 + 面板 */
-	boxfill8(v, w, COL8_000000, x0 - 1, y0 - 1, x1 + 1, y1 + 1);
-	boxfill8(v, w, COL8_c6c6c6, x0, y0, x1, y1);
-	boxfill8(v, w, COL8_ffffff, x0, y0, x1, y0 + 1);
-	/* 标题栏 */
-	boxfill8(v, w, COL8_000084, x0 + 2, y0 + 2, x1 - 2, y0 + 36);
-	boxfill8(v, w, COL8_0080ff, x0 + 12, y0 + 12, x0 + 25, y0 + 25);
-	boxfill8(v, w, COL8_00ffff, x0 + 27, y0 + 12, x0 + 40, y0 + 25);
-	putcn8_asc(v, w, x0 + 52, y0 + 10, COL8_ffffff, L_BM_TITLE);
-	/* 选项列表 */
-	for (i = 0; i < 4; i++) {
-		y = y0 + 56 + i * 48;
+	/* 黑底白字 */
+	boxfill8(v, w, COL8_000000, 0, 0, w - 1, h - 1);
+	putcn8_asc(v, w, x0, 60, COL8_ffffff, "MyOS 2026  Boot Options");
+
+	for (i = 0; i < n; i++) {
+		int y0 = y + i * 34;
 		if (i == sel) {
-			boxfill8(v, w, COL8_000080, x0 + 16, y, x1 - 16, y + 40);
-			boxfill8(v, w, COL8_0080ff, x0 + 16, y, x0 + 19, y + 40);
-			boxfill8(v, w, COL8_0080ff, x1 - 19, y, x1 - 16, y + 40);
-			boxfill8(v, w, COL8_0080ff, x0 + 16, y, x1 - 16, y + 2);
-			boxfill8(v, w, COL8_0080ff, x0 + 16, y + 38, x1 - 16, y + 40);
-			putcn8_asc(v, w, x0 + 36, y + 12, COL8_ffffff, items[i]);
+			boxfill8(v, w, COL8_000080, x0, y0, x0 + 560, y0 + 28);
+			putcn8_asc(v, w, x0 + 16, y0 + 8, COL8_ffffff, items[i]);
 		} else {
-			boxfill8(v, w, COL8_ffffff, x0 + 16, y, x1 - 16, y + 40);
-			boxfill8(v, w, COL8_848484, x0 + 16, y, x0 + 17, y + 40);
-			boxfill8(v, w, COL8_848484, x1 - 17, y, x1 - 16, y + 40);
-			putcn8_asc(v, w, x0 + 36, y + 12, COL8_000000, items[i]);
+			putcn8_asc(v, w, x0 + 16, y0 + 8, COL8_ffffff, items[i]);
 		}
 	}
-	/* 底部提示 + 倒计时 */
-	boxfill8(v, w, COL8_848484, x0 + 16, y1 - 40, x1 - 16, y1 - 39);
-	putcn8_asc(v, w, x0 + 20, y1 - 30, COL8_3c3c3c, L_BM_HINT);
-	{
-		int ax = x1 - 16 - cn_strwidth(L_BM_AUTO);
-		int nx = ax - 14;
-		putcn8_asc(v, w, ax, y1 - 30, COL8_000084, L_BM_AUTO);
-		if (left >= 10) {
-			s[0] = '0' + left / 10;
-			s[1] = '0' + left % 10;
-			s[2] = 0;
-			nx = ax - 22;
-		} else {
-			s[0] = '0' + left;
-			s[1] = 0;
-		}
-		putcn8_asc(v, w, nx, y1 - 30, COL8_000084, s);
+
+	/* 底部提示 + 倒计时（秒数可在「启动和故障恢复」里改） */
+	putcn8_asc(v, w, x0, h - 60, COL8_c6c6c6, "Up/Down select   Enter ok   F8 advanced");
+	if (left >= 10) {
+		s[0] = '0' + left / 10;
+		s[1] = '0' + left % 10;
+		s[2] = 0;
+	} else {
+		s[0] = '0' + left;
+		s[1] = 0;
 	}
+	putcn8_asc(v, w, x0 + 380, h - 60, COL8_ffffff, "auto start in");
+	putcn8_asc(v, w, x0 + 500, h - 60, COL8_ffffff, s);
 	return;
 }
 
-/* 返回 0=正常 1=安全 2=安全+网络 3=仅命令行 */
+/* 返回 g_boot_mode：0=正常 1=安全 2=安全+网络 3=仅命令行；另置 g_no_restart/g_boot_log/g_run_memtest */
 static int boot_menu(void)
 {
 	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
 	struct FIFO32 *fifo = (struct FIFO32 *) *((int *) 0x0fec);
-	int sel = 0, left = 15, idle = 0, i, c, ret = -1;
+	int sel = 0, left, idle = 0, i, c, ret = -1;
+	int adv = 0, n;
 
 	if (binfo->scrnx < 700 || binfo->scrny < 460) {
 		return 0;			/* 分辨率太小：跳过菜单 */
 	}
-	boot_menu_draw(sel, left);
+	/* 停留时间可在「我的电脑-属性-启动和故障恢复」里改 */
+	left = reg_geti("BootTimeout", 15);
+	if (left < 3) {
+		left = 3;
+	}
+	if (left > 60) {
+		left = 60;
+	}
+	n = adv ? 5 : 2;
+	boot_menu_draw(sel, left, adv);
 	for (;;) {
 		if (fifo32_status(fifo) == 0) {
 			io_hlt();		/* 每次唤醒约 10ms（PIT 100Hz） */
@@ -410,31 +433,109 @@ static int boot_menu(void)
 					ret = sel;
 					break;
 				}
-				boot_menu_draw(sel, left);
+				boot_menu_draw(sel, left, adv);
 			}
 			continue;
 		}
 		i = fifo32_get(fifo);
 		if (256 <= i && i < 512) {
 			c = i - 256;
-			if (c >= 0x02 && c <= 0x05) {		/* 数字 1-4 直接选择 */
-				ret = c - 0x02;
-				break;
+			if (c == 0x42) {			/* F8：高级启动选项（五项） */
+				adv = 1 - adv;
+				sel = 0;
+				n = adv ? 5 : 2;
+				boot_menu_draw(sel, left, adv);
+				continue;
+			}
+			if (c >= 0x02 && c <= 0x06) {		/* 数字键直接选择 */
+				if (c - 0x02 < n) {
+					ret = c - 0x02;
+					break;
+				}
 			}
 			if (c == 0x48 && sel > 0) {		/* 上 */
 				sel--;
-				boot_menu_draw(sel, left);
-			} else if (c == 0x50 && sel < 3) {	/* 下 */
+				boot_menu_draw(sel, left, adv);
+			} else if (c == 0x50 && sel < n - 1) {	/* 下 */
 				sel++;
-				boot_menu_draw(sel, left);
+				boot_menu_draw(sel, left, adv);
 			} else if (c == 0x1c) {			/* 回车 */
 				ret = sel;
 				break;
 			}
 		}
 	}
+
+	if (adv != 0) {
+		switch (ret) {
+		case 0: g_boot_mode = 1; break;		/* 安全模式 */
+		case 1: g_boot_mode = 2; break;		/* 带网络的安全模式 */
+		case 2: g_boot_mode = 3; break;		/* 仅命令行窗口 */
+		case 3: g_boot_mode = 0; g_no_restart = 1; break;	/* 失败不重启 */
+		case 4: g_boot_mode = 0; g_boot_log = 1; break;	/* 记录启动日志 */
+		}
+	} else {
+		g_boot_mode = 0;
+		if (ret == 1) {
+			g_run_memtest = 1;			/* 内存测试 */
+		}
+	}
 	splash_show(80, L_SPL8);
-	return ret;
+	return g_boot_mode;
+}
+
+/* 内存测试界面（类似 Windows Memory Diagnostic）：写读低内存并统计错误 */
+static void memtest_diag(void)
+{
+	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
+	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
+	unsigned char *v = binfo->vram;
+	int w = binfo->scrnx, h = binfo->scrny;
+	unsigned int total = memman_total(memman);
+	unsigned int base = 0x100000, end = base + total, addr;
+	int errors = 0, passes = 0;
+	char line[48];
+
+	boxfill8(v, w, COL8_000000, 0, 0, w - 1, h - 1);
+	putfonts8_asc(v, w, 40, 50, COL8_ffffff, "Memory Diagnostics");
+	putfonts8_asc(v, w, 40, 84, COL8_c6c6c6, "Testing memory, please wait ...");
+
+	for (addr = base; addr < end; addr += 4096) {
+		unsigned int *p = (unsigned int *) addr;
+		unsigned int wv = 0x5A5A5A5A ^ addr;
+		*p = wv;
+		if (*p != wv) {
+			errors++;
+		}
+	}
+	passes = 1;
+
+	/* 结果 */
+	{
+		int n = 0;
+		line[n++] = 'P'; line[n++] = 'a'; line[n++] = 's'; line[n++] = 's';
+		line[n++] = 'e'; line[n++] = 's'; line[n++] = ':'; line[n++] = ' ';
+		line[n++] = '0' + passes;
+		line[n] = 0;
+		putfonts8_asc(v, w, 40, 140, COL8_ffffff, line);
+		n = 0;
+		line[n++] = 'E'; line[n++] = 'r'; line[n++] = 'r'; line[n++] = 'o'; line[n++] = 'r';
+		line[n++] = 's'; line[n++] = ':'; line[n++] = ' ';
+		line[n++] = '0' + (errors % 10);
+		line[n] = 0;
+		putfonts8_asc(v, w, 40, 172, errors ? COL8_ff0000 : COL8_ffffff, line);
+	}
+	putfonts8_asc(v, w, 40, 220, COL8_c6c6c6, "Press any key to continue ...");
+	/* 等待任意键 */
+	for (;;) {
+		struct FIFO32 *fifo = (struct FIFO32 *) *((int *) 0x0fec);
+		if (fifo32_status(fifo) != 0) {
+			fifo32_get(fifo);
+			break;
+		}
+		io_hlt();
+	}
+	return;
 }
 
 /* Bochs VBE 设置分辨率 */
@@ -450,12 +551,19 @@ int vbe_setmode(int w, int h)
 	vbe_write(4, 0x00);			/* 先关闭 */
 	vbe_write(1, w);
 	vbe_write(2, h);
-	vbe_write(3, 8);			/* 8bpp 调色板模式（与内核绘制一致） */
+	vbe_write(3, 32);			/* 32bpp 真彩（寄存器 3 = BitsPerPixel = 32） */
 	vbe_write(6, w);			/* 虚拟宽度 = 实际宽度，保证行距正确 */
 	vbe_write(7, h);
 	vbe_write(8, 0);			/* 显示起点 */
 	vbe_write(9, 0);
 	vbe_write(4, 0x41);			/* LFB ?? */
+	/* 清零 CRTC 显示起始地址：防止进入图形模式前文本模式滚屏留下的偏移 */
+	io_out8(0x3d4, 0x0c);
+	io_out8(0x3d5, 0x00);
+	io_out8(0x3d4, 0x0d);
+	io_out8(0x3d5, 0x00);
+	vbe_write(8, 0);
+	vbe_write(9, 0);
 	/* 读回确认 */
 	io_out16(0x01ce, 1);
 	if (io_in16(0x01cf) != w) {
@@ -469,29 +577,39 @@ int vbe_setmode(int w, int h)
 }
 
 /* ---- 桌面图标（Windows 风格，双击打开） ---- */
-#define DI_N	17
+#define DI_N	19		/* 内置图标数 */
+#define DI_MAX	40		/* 图标总数上限（内置 + 桌面目录外部程序） */
 struct DICON {
-	int x, y, id;
+	int x, y, id;		/* id：内置动作编号；外部图标 id=0 */
+	int kind;		/* 0=内置动作，1=外部程序 */
+	char name[13];		/* 外部程序文件名（8.3） */
 };
-static struct DICON dicon[DI_N] = {
-	{ 40, 16, 1 },		/* 我的电脑 */
-	{ 40, 104, 2 },		/* 磁盘管理 */
-	{ 40, 192, 3 },		/* 控制面板 */
-	{ 40, 280, 4 },		/* 设备管理器 */
-	{ 40, 368, 9 },		/* 画图 */
-	{ 128, 16, 5 },		/* 日期时间 */
-	{ 128, 104, 6 },	/* 任务管理器 */
-	{ 128, 192, 7 },	/* 命令行 */
-	{ 128, 280, 8 },	/* net */
-	{ 128, 368, 10 },	/* registry */
-	{ 216, 16, 11 },	/* web browser */
-	{ 216, 104, 12 },	/* ftp */
-	{ 216, 192, 13 },	/* ssh / telnet */
-	{ 216, 280, 14 },	/* 服务 */
-	{ 216, 368, 15 },	/* 组策略 */
-	{ 304, 16, 16 },	/* 计划任务 */
-	{ 304, 104, 17 }	/* 用户账户 */};
+static struct DICON dicon[DI_MAX] = {
+	{ 40, 16, 1, 0, "" },		/* 我的电脑 */
+	{ 40, 104, 2, 0, "" },		/* 磁盘管理 */
+	{ 40, 192, 3, 0, "" },		/* 控制面板 */
+	{ 40, 280, 4, 0, "" },		/* 设备管理器 */
+	{ 40, 368, 9, 0, "" },		/* 画图 */
+	{ 128, 16, 5, 0, "" },		/* 日期时间 */
+	{ 128, 104, 6, 0, "" },		/* 任务管理器 */
+	{ 128, 192, 7, 0, "" },		/* 命令行 */
+	{ 128, 280, 8, 0, "" },		/* net */
+	{ 128, 368, 10, 0, "" },		/* registry */
+	{ 216, 16, 11, 0, "" },		/* web browser */
+	{ 216, 104, 12, 0, "" },		/* ftp */
+	{ 216, 192, 13, 0, "" },		/* ssh / telnet */
+	{ 216, 280, 14, 0, "" },		/* 服务 */
+	{ 216, 368, 15, 0, "" },		/* 组策略 */
+	{ 304, 16, 16, 0, "" },		/* 计划任务 */
+	{ 304, 104, 17, 0, "" },		/* 用户账户 */
+	{ 304, 192, 18, 0, "" },		/* 回收站 */
+	{ 304, 280, 19, 0, "" }		/* 文件搜索 */
+};
+static int dicon_n = DI_N;
 static int dicon_sel = -1;
+/* 桌面图标拖动状态 */
+static int dicon_drag = -1;
+static int dicon_drag_dx = 0, dicon_drag_dy = 0, dicon_drag_moved = 0;
 
 static char *dicon_text(int id)
 {
@@ -511,12 +629,72 @@ static char *dicon_text(int id)
 	if (id == 15) return L_MENU_GP;
 	if (id == 16) return L_MENU_SCH;
 	if (id == 17) return L_MENU_USERS;
+	if (id == 18) return L_DI_BIN;
+	if (id == 19) return L_DI_SEARCH;
 	return L_DI_CONS;
+}
+
+/* 外部程序可执行后缀判定（8.3 大写名） */
+static int dicon_is_exe(char *name)
+{
+	char *dot = 0;
+	int i;
+	for (i = 0; name[i] != 0; i++) {
+		if (name[i] == '.') dot = name + i;
+	}
+	if (dot == 0) {
+		return 0;
+	}
+	return strcmp(dot, ".EXE") == 0 ||
+		strcmp(dot, ".SYS") == 0 || strcmp(dot, ".COM") == 0;
+}
+
+/* #40 扫描桌面目录 USERFOLDER\ADMIN\DESKTOP，把可执行程序追加为桌面图标 */
+static void dicon_load_desktop(void)
+{
+	struct FAT32ENT list[128];
+	unsigned int cl;
+	int n, i, idx;
+
+	if (f32_ready() == 0) {
+		return;
+	}
+	cl = f32_resolve("USERFOLDER\\ADMIN\\DESKTOP", 0);
+	if (cl < 2) {
+		return;
+	}
+	n = f32_list_at(cl, list, 128);
+	for (i = 0; i < n; i++) {
+		if ((list[i].attr & 0x10) != 0) {
+			continue;		/* 跳过子目录 */
+		}
+		if (!dicon_is_exe(list[i].name)) {
+			continue;
+		}
+		if (dicon_n >= DI_MAX) {
+			break;
+		}
+		idx = dicon_n;
+		dicon[dicon_n].kind = 1;
+		dicon[dicon_n].id = 0;
+		strncpy(dicon[dicon_n].name, list[i].name, 12);
+		dicon[dicon_n].name[12] = 0;
+		dicon[dicon_n].x = 40 + (idx % 4) * 88;
+		dicon[dicon_n].y = 16 + (idx / 4) * 88;
+		dicon_n++;
+	}
+	return;
 }
 
 static void dicon_icon(unsigned char *buf, int w, int id, int x, int y)
 {
-	if (id == 1) {			/* 我的电脑：显示器 */
+	if (id == 0) {			/* 外部程序：可执行文件 */
+		boxfill8(buf, w, COL8_000000, x, y + 3, x + 31, y + 28);
+		boxfill8(buf, w, COL8_ffffff, x + 1, y + 4, x + 30, y + 27);
+		boxfill8(buf, w, COL8_0080ff, x + 4, y + 7, x + 27, y + 24);
+		boxfill8(buf, w, COL8_ffffff, x + 8, y + 11, x + 23, y + 13);
+		boxfill8(buf, w, COL8_ffffff, x + 8, y + 16, x + 18, y + 18);
+	} else if (id == 1) {			/* 我的电脑：显示器 */
 		boxfill8(buf, w, COL8_000000, x, y, x + 31, y + 25);
 		boxfill8(buf, w, COL8_c6c6c6, x + 1, y + 1, x + 30, y + 24);
 		boxfill8(buf, w, COL8_000000, x + 3, y + 4, x + 28, y + 18);
@@ -658,6 +836,36 @@ static void dicon_icon(unsigned char *buf, int w, int id, int x, int y)
 		boxfill8(buf, w, COL8_000000, x + 17, y + 5, x + 27, y + 15);
 		boxfill8(buf, w, COL8_ffff00, x + 18, y + 6, x + 26, y + 14);
 		boxfill8(buf, w, COL8_0080ff, x + 15, y + 17, x + 29, y + 28);
+	} else if (id == 18) {		/* 回收站：垃圾桶 */
+		boxfill8(buf, w, COL8_000000, x + 6, y + 4, x + 25, y + 7);
+		boxfill8(buf, w, COL8_c6c6c6, x + 7, y + 5, x + 24, y + 6);
+		boxfill8(buf, w, COL8_000000, x + 12, y + 1, x + 19, y + 3);
+		boxfill8(buf, w, COL8_c6c6c6, x + 13, y + 2, x + 18, y + 2);
+		boxfill8(buf, w, COL8_000000, x + 5, y + 8, x + 26, y + 9);
+		boxfill8(buf, w, COL8_848484, x + 7, y + 10, x + 24, y + 29);
+		boxfill8(buf, w, COL8_c6c6c6, x + 8, y + 11, x + 23, y + 28);
+		boxfill8(buf, w, COL8_848484, x + 11, y + 13, x + 11, y + 25);
+		boxfill8(buf, w, COL8_848484, x + 15, y + 13, x + 15, y + 25);
+		boxfill8(buf, w, COL8_848484, x + 19, y + 13, x + 19, y + 25);
+	} else if (id == 19) {		/* 文件搜索：放大镜 */
+		int r, cx = x + 12, cy = y + 12, dx, dy;
+		boxfill8(buf, w, COL8_ffffff, x + 2, y + 2, x + 23, y + 23);
+		boxfill8(buf, w, COL8_000000, x + 3, y + 3, x + 22, y + 22);
+		for (r = 0; r < 9; r++) {
+			for (dx = -r; dx <= r; dx++) {
+				dy = 9 - r;
+				if (dy >= 0) {
+					boxfill8(buf, w, COL8_0080ff, cx + dx, cy - dy, cx + dx, cy - dy);
+					boxfill8(buf, w, COL8_0080ff, cx + dx, cy + dy, cx + dx, cy + dy);
+				}
+			}
+			boxfill8(buf, w, COL8_0080ff, cx - r, cy - (9 - r), cx - r, cy + (9 - r));
+			boxfill8(buf, w, COL8_0080ff, cx + r, cy - (9 - r), cx + r, cy + (9 - r));
+		}
+		boxfill8(buf, w, COL8_ffffff, cx - 5, cy - 5, cx + 5, cy + 5);
+		boxfill8(buf, w, COL8_000000, x + 20, y + 20, x + 30, y + 30);
+		boxfill8(buf, w, COL8_c6c6c6, x + 21, y + 21, x + 29, y + 29);
+		boxfill8(buf, w, COL8_000000, x + 22, y + 22, x + 28, y + 28);
 	} else {			/* 命令行：黑窗口 */
 		boxfill8(buf, w, COL8_000000, x, y + 2, x + 31, y + 28);
 		boxfill8(buf, w, COL8_c6c6c6, x, y + 2, x + 31, y + 6);
@@ -673,13 +881,20 @@ static void dicon_draw(void)
 	unsigned char *buf = sht_back_g->buf;
 	int w = binfo->scrnx, i, tw;
 
-	for (i = 0; i < DI_N; i++) {
+	for (i = 0; i < dicon_n; i++) {
+		char *label;
 		if (i == dicon_sel) {
 			boxfill8(buf, w, COL8_c6c6c6, dicon[i].x - 4, dicon[i].y - 2, dicon[i].x + 35, dicon[i].y + 51);
 		}
-		dicon_icon(buf, w, dicon[i].id, dicon[i].x, dicon[i].y);
-		tw = cn_strwidth(dicon_text(dicon[i].id));
-		putcn8_asc(buf, w, dicon[i].x + 16 - tw / 2, dicon[i].y + 34, COL8_ffffff, dicon_text(dicon[i].id));
+		if (dicon[i].kind == 1) {
+			dicon_icon(buf, w, 0, dicon[i].x, dicon[i].y);
+			label = dicon[i].name;
+		} else {
+			dicon_icon(buf, w, dicon[i].id, dicon[i].x, dicon[i].y);
+			label = dicon_text(dicon[i].id);
+		}
+		tw = cn_strwidth(label);
+		putcn8_asc(buf, w, dicon[i].x + 16 - tw / 2, dicon[i].y + 34, COL8_ffffff, label);
 	}
 	return;
 }
@@ -687,6 +902,7 @@ static void dicon_draw(void)
 /* 桌面壁纸（渐变 + 水印），任务栏由 taskbar_draw 负责 */
 void desktop_draw(void)
 {
+	dbg_str("DD:+\r\n");
 	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
 	unsigned char *buf = sht_back_g->buf;
 	int w = binfo->scrnx, h = binfo->scrny;
@@ -698,6 +914,11 @@ void desktop_draw(void)
 	if (g_boot_mode == 1 || g_boot_mode == 2) {
 		/* 安全模式：纯深色底，不画渐变 */
 		boxfill8(buf, w, RGB6(0, 0, 1), 0, 0, w - 1, h - 1);
+	} else if (g_wall == 4) {
+		/* 4：自定义图片壁纸（已在 wall_apply 里加载进后台图层，这里不覆盖） */
+		if (wall_load_bmp("WALL.BMP") != 0) {
+			boxfill8(buf, w, RGB6(0, 0, 3), 0, 0, w - 1, h - 1);
+		}
 	} else if (g_wall == 0) {
 		/* 0：经典蓝色渐变（Bayer 抖动） */
 		for (y = 0; y < h; y++) {
@@ -711,7 +932,7 @@ void desktop_draw(void)
 				}
 				g = (lv >= 3) ? 1 : 0;
 				c = RGB6(0, g, 5 - lv);
-				buf[y * w + x] = c;
+				((unsigned int *) buf)[y * w + x] = (unsigned int) c;
 			}
 		}
 	} else if (g_wall == 1) {
@@ -728,7 +949,7 @@ void desktop_draw(void)
 				if (bayer[((y & 3) << 2) + (x & 3)] < frac && lv < 4) {
 					lv++;
 				}
-				buf[y * w + x] = RGB6(0, lv + 1, 5 - lv);
+				((unsigned int *) buf)[y * w + x] = RGB6(0, lv + 1, 5 - lv);
 			}
 		}
 	} else {
@@ -739,18 +960,19 @@ void desktop_draw(void)
 			for (x = 2; x < w - 2; x += 3) {
 				n = (n * 1103515245 + 12345) & 0x7fffffff;
 				if ((n & 1023) < 3) {
-					buf[y * w + x] = COL8_ffffff;
+					((unsigned int *) buf)[y * w + x] = COL8_ffffff;
 				} else if ((n & 1023) < 8) {
-					buf[y * w + x] = COL8_848484;
+					((unsigned int *) buf)[y * w + x] = COL8_848484;
 				}
 			}
 		}
 	}
-	putfonts8_asc(buf, w, w - 20 - cn_strwidth("MyOS 11.0"),
-		h - TASKBAR_H - 24, RGB6(0, 2, 4), "MyOS 11.0");
+	putfonts8_asc(buf, w, w - 20 - cn_strwidth("Alpha 1.25"),
+		h - TASKBAR_H - 24, RGB6(0, 2, 4), "Alpha 1.25");
 	if (g_boot_mode != 3) {
 		dicon_draw();
 	}
+	dbg_str("DD:-\r\n");
 	return;
 }
 
@@ -758,7 +980,7 @@ void desktop_draw(void)
 #define SM_W	200
 #define SM_HEAD	30
 #define SM_IH	26
-#define SM_N	19
+#define SM_N	21
 #define SM_H	(SM_HEAD + SM_N * SM_IH + 20)
 
 static struct SHEET *sm_sht = 0;
@@ -785,6 +1007,8 @@ static char *sm_label(int i)
 	case 17: return L_USR_LOGOFF;
 	case 18: return L_SM_ABOUT;
 	case 19: return L_SM_SHUT;
+	case 20: return L_WIN_RUN;
+	case 21: return "\xCE\xD2\xB5\xC4\xCE\xC4\xB5\xB5";	/* 我的文档 */
 	}
 	return L_DI_PAINT;
 }
@@ -794,22 +1018,22 @@ static void sm_draw(void)
 	unsigned char *buf = sm_sht->buf;
 	int i, y;
 
-	boxfill8(buf, SM_W, COL8_ffffff, 0, 0, SM_W - 1, SM_H - 1);
+	boxfill8(buf, SM_W, 0xFFF8F8F8, 0, 0, SM_W - 1, SM_H - 1);
 	boxfill8(buf, SM_W, COL8_000080, 0, 0, SM_W - 1, SM_HEAD - 1);
 	boxfill8(buf, SM_W, COL8_0080ff, 8, 8, 15, 15);
 	boxfill8(buf, SM_W, COL8_00ffff, 17, 8, 24, 15);
 	boxfill8(buf, SM_W, COL8_00ff00, 8, 17, 15, 24);
 	boxfill8(buf, SM_W, COL8_ffff00, 17, 17, 24, 24);
-	putcn8_asc(buf, SM_W, 32, 7, COL8_ffffff, L_SM_VER);
+	putcn8_asc(buf, SM_W, 32, 7, 0xFFF8F8F8, L_SM_VER);
 
 	for (i = 1; i <= SM_N; i++) {
 		y = SM_HEAD + (i - 1) * SM_IH;
 		if (i == SM_N) {
 			boxfill8(buf, SM_W, COL8_848484, 8, y + 1, SM_W - 9, y + 1);
-			boxfill8(buf, SM_W, COL8_ffffff, 8, y + 2, SM_W - 9, y + 2);
+			boxfill8(buf, SM_W, 0xFFF8F8F8, 8, y + 2, SM_W - 9, y + 2);
 		}
-		boxfill8(buf, SM_W, COL8_c6c6c6, 8, y + 5, 23, y + 20);
-		boxfill8(buf, SM_W, COL8_ffffff, 9, y + 6, 22, y + 19);
+		boxfill8(buf, SM_W, 0xFFE0E4E8, 8, y + 5, 23, y + 20);
+		boxfill8(buf, SM_W, 0xFFF8F8F8, 9, y + 6, 22, y + 19);
 		if (i == SM_N) {
 			boxfill8(buf, SM_W, COL8_ff0000, 11, y + 8, 20, y + 17);
 			putcn8_asc(buf, SM_W, 32, y + 5, COL8_ff0000, sm_label(i));
@@ -822,6 +1046,7 @@ static void sm_draw(void)
 	boxfill8(buf, SM_W, COL8_848484, 0, 0, 0, SM_H - 1);
 	boxfill8(buf, SM_W, COL8_000000, SM_W - 2, 2, SM_W - 1, SM_H - 1);
 	boxfill8(buf, SM_W, COL8_000000, 2, SM_H - 2, SM_W - 1, SM_H - 1);
+	sheet_refresh(sm_sht, 0, 0, SM_W, SM_H);
 	return;
 }
 
@@ -833,7 +1058,7 @@ static void sm_open(void)
 
 	if (sm_sht == 0) {
 		sm_sht = sheet_alloc(shtctl_g);
-		buf = (unsigned char *) memman_alloc_4k(memman, SM_W * SM_H);
+		buf = (unsigned char *) memman_alloc_4k(memman, SM_W * SM_H * 4);
 		sheet_setbuf(sm_sht, buf, SM_W, SM_H, -1);
 	}
 	sm_draw();
@@ -902,14 +1127,7 @@ static void sm_action(int i)
 		lang_apply(1 - lang_get());
 	} else if (i == 9) {
 		if (memtotal_g > 0) {
-			struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
-			if (binfo->scrnx <= 800) {
-				kernel_set_mode(1024, 768);
-			} else if (binfo->scrnx <= 1024) {
-				kernel_set_mode(1280, 1024);
-			} else {
-				kernel_set_mode(800, 600);
-			}
+			kernel_cycle_mode();
 		}
 	} else if (i == 10) {
 		ui_open_net();
@@ -931,6 +1149,10 @@ static void sm_action(int i)
 		ui_open_about();
 	} else if (i == 19) {
 		kernel_shutdown();
+	} else if (i == 20) {
+		ui_open_run();
+	} else if (i == 21) {
+		ui_open_mydocs();
 	}
 	return;
 }
@@ -991,7 +1213,51 @@ static void desktop_action(int id)
 		ui_open_sched();
 	} else if (id == 17) {
 		ui_open_users();
+	} else if (id == 18) {
+		ui_open_recycle();
+	} else if (id == 19) {
+		ui_open_search();
 	}
+	return;
+}
+
+/* ---- 登录成功后创建桌面：控制台窗口 + 任务栏 + 网络自检 ---- */
+static void desk_after_login(struct SHEET **pkey, struct SHEET **plast)
+{
+	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
+	struct SHEET *w;
+	int autocon;
+
+	log_put("==== MyOS 2026 session start ====");
+	log_put("boot: graphical mode entered, desktop built");
+	disp_boot_apply();
+	/* 任务栏位置：0=底部 1=顶部 2=左侧 3=右侧（注册表 TBPOS，缺省底部） */
+	g_tb_pos = reg_geti("TBPOS", 0);
+	if (g_tb_pos < 0 || g_tb_pos > 3) {
+		g_tb_pos = 0;
+	}
+	/* 注册表 AutoConsole=1 时登录后自动开控制台；缺省 0：登录后只进桌面，不弹控制台 */
+	autocon = reg_geti("AutoConsole", 0);
+	w = 0;
+	if (autocon != 0) {
+		w = open_console(shtctl_g, memtotal_g);
+		if (w == 0) {
+			goto tb_done;
+		}
+		*pkey = w;
+		setname(w->task->name, "console");
+		sheet_slide(w, (binfo->scrnx > 560) ? (binfo->scrnx - 512) : 32, 4);
+		sheet_updown(w, 1);
+		if (sht_mouse_g != 0) {
+			sheet_updown(sht_mouse_g, shtctl_g->top);
+		}
+		keywin_on(w);
+		*plast = w;
+	}
+tb_done:
+	/* #40 扫描桌面目录，把可执行程序追加为桌面图标 */
+	dicon_load_desktop();
+	taskbar_draw();
 	return;
 }
 
@@ -1017,11 +1283,19 @@ static void gui_toggle_max(struct SHEET *sht)
 		sht->norm_h = sht->bysize;
 		sht->norm_x = sht->vx0;
 		sht->norm_y = sht->vy0;
-		nw = binfo->scrnx;
-		nh = binfo->scrny - TASKBAR_H;
+		if (g_tb_pos == 1) {
+			nw = binfo->scrnx;
+			nh = binfo->scrny - TASKBAR_H;
+		} else if (g_tb_pos == 2 || g_tb_pos == 3) {
+			nw = binfo->scrnx - TASKBAR_W;
+			nh = binfo->scrny;
+		} else {
+			nw = binfo->scrnx;
+			nh = binfo->scrny - TASKBAR_H;
+		}
 	}
-	nb = (unsigned char *) memman_alloc_4k(memman, nw * nh);
-	memman_free_4k(memman, (int) sht->buf, sht->bxsize * sht->bysize);
+	nb = (unsigned char *) memman_alloc_4k(memman, nw * nh * 4);
+	memman_free_4k(memman, (int) sht->buf, sht->bxsize * sht->bysize * 4);
 	boxfill8(nb, nw, COL8_c6c6c6, 0, 0, nw - 1, nh - 1);
 	sht->buf = nb;
 	sheet_updown(sht, -1);		/* hide before resizing */
@@ -1031,7 +1305,13 @@ static void gui_toggle_max(struct SHEET *sht)
 		sheet_slide(sht, sht->norm_x, sht->norm_y);
 	} else {
 		sht->maxed = 1;
-		sheet_slide(sht, 0, 0);
+		if (g_tb_pos == 1) {
+			sheet_slide(sht, 0, TASKBAR_H);
+		} else if (g_tb_pos == 2) {
+			sheet_slide(sht, TASKBAR_W, 0);
+		} else {
+			sheet_slide(sht, 0, 0);
+		}
 	}
 	make_window8(sht->buf, sht->bxsize, sht->bysize, sht->title, 1);
 	sheet_updown(sht, shtctl_g->top);
@@ -1041,7 +1321,9 @@ static void gui_toggle_max(struct SHEET *sht)
 	if (sht->task != 0) {
 		sht->task->win_w = sht->bxsize;
 		sht->task->win_h = sht->bysize;
+		io_cli();
 		fifo32_put(&sht->task->fifo, 0x2003);
+		io_sti();
 	}
 	sheet_refresh(sht, 0, 0, sht->bxsize, sht->bysize);
 	return;
@@ -1068,7 +1350,7 @@ static void gui_resize(struct SHEET *sht, int nw, int nh)
 	if (nw == ow && nh == oh) {
 		return;
 	}
-	nb = (unsigned char *) memman_alloc_4k(memman, nw * nh);
+	nb = (unsigned char *) memman_alloc_4k(memman, nw * nh * 4);
 	if (nb == 0) {
 		return;
 	}
@@ -1095,7 +1377,9 @@ static void gui_resize(struct SHEET *sht, int nw, int nh)
 	if (sht->task != 0) {
 		sht->task->win_w = nw;
 		sht->task->win_h = nh;
+		io_cli();
 		fifo32_put(&sht->task->fifo, 0x2003);
+		io_sti();
 	}
 	sheet_refresh(sht, 0, 0, nw, nh);
 	return;
@@ -1113,6 +1397,7 @@ static void desktop_menu(int mx, int my)
 	items[n] = L_TB_CONS;		ids[n] = 3; n++;
 	items[n] = L_MN_PAINT;		ids[n] = 4; n++;
 	items[n] = L_MN_TASKS;		ids[n] = 5; n++;
+	items[n] = "��ʾ����";		ids[n] = 10; n++;
 	items[n] = L_MN_DISPLAY;	ids[n] = 6; n++;
 	items[n] = L_MN_WALL;		ids[n] = 9; n++;
 	items[n] = L_MN_ABOUT;		ids[n] = 7; n++;
@@ -1153,6 +1438,8 @@ void desktop_menu_action(int id)
 		desktop_draw();
 		sheet_refresh(sht_back_g, 0, 0, binfo->scrnx, binfo->scrny);
 		taskbar_draw();
+	} else if (id == 10) {
+		ui_open_disp();
 	}
 	return;
 }
@@ -1168,7 +1455,7 @@ void kernel_shutdown(void)
 	putcn8_asc(binfo->vram, w, w / 2 - 80, h / 2 - 16, COL8_ffffff, L_SHUT_MSG);
 	putcn8_asc(binfo->vram, w, w / 2 - 60, h / 2 + 12, COL8_c6c6c6, L_SHUT_BYE);
 	t0 = tick10_g;
-	while (tick10_g - t0 < 120) {
+	while (tick10_g - t0 < 15) {
 		io_sti();
 		io_hlt();
 	}
@@ -1212,6 +1499,52 @@ void kernel_reboot(void)
 	return;
 }
 
+/* ---- 蓝屏停机：OOM / 致命错误。REG.DAT 的 DUMPEN=1 时写小内存转储 CRASH.DMP ---- */
+void kernel_panic(char *stop, char *msg)
+{
+	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
+	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
+	unsigned char *v = binfo->vram;
+	int w = binfo->scrnx, h = binfo->scrny;
+	int x, y, i, n;
+	unsigned int t;
+	char line[48];
+
+	io_cli();
+	for (y = 0; y < h; y++) {
+		unsigned int *row = (unsigned int *) v + y * w;
+		for (x = 0; x < w; x++) {
+			row[x] = 0xFF0000AA;	/* Windows 蓝屏底色 */
+		}
+	}
+	putfonts8_asc(v, w, 40, 40, COL8_ffffff, "MyOS 2026  STOP:");
+	putfonts8_asc(v, w, 150, 40, COL8_ffffff, stop);
+	if (msg != 0) {
+		putfonts8_asc(v, w, 40, 76, COL8_ffffff, msg);
+	}
+	n = 0;
+	line[n++] = 'T'; line[n++] = 'o'; line[n++] = 't'; line[n++] = 'a'; line[n++] = 'l';
+	line[n++] = ' '; line[n++] = 'R'; line[n++] = 'A'; line[n++] = 'M'; line[n++] = ':';
+	line[n++] = ' '; line[n++] = '0'; line[n++] = 'x';
+	t = memman_total(memman);
+	for (i = 7; i >= 0; i--) {
+		int d = (t >> (i * 4)) & 0xF;
+		line[n++] = d < 10 ? '0' + d : 'A' + (d - 10);
+	}
+	line[n] = 0;
+	putfonts8_asc(v, w, 40, 112, COL8_c6c6c6, line);
+
+	if (reg_geti("DUMPEN", 0) != 0) {
+		log_dump(256);
+		putfonts8_asc(v, w, 40, 150, COL8_ffffff, "Minidump written to CRASH.DMP");
+	}
+	putfonts8_asc(v, w, 40, 200, COL8_c6c6c6, "System halted. Press Ctrl+Alt+Del to restart.");
+	for (;;) {
+		io_sti();
+		io_hlt();
+	}
+}
+
 static void title_set(struct SHEET *sht, char *t)
 {
 	int i;
@@ -1225,88 +1558,158 @@ static void title_set(struct SHEET *sht, char *t)
 void taskbar_draw(void)
 {
 	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
-	unsigned char *buf = sht_back_g->buf;
-	int w = binfo->scrnx, h = binfo->scrny;
-	int y0 = h - TASKBAR_H;
+	unsigned char *buf;
+	int w, h, y0, rx0, ry0, rx1, ry1;
 	int i, x, len, bx1;
 	char *t;
 
-	vfill(buf, w, 0, y0, w - 1, h - 1, COL8_3c3c3c);
-	vfill(buf, w, 0, y0, w - 1, y0 + 1, COL8_848484);
-	vfill(buf, w, 0, h - 1, w - 1, h - 1, COL8_000000);
+	if (g_desk_built == 0) {
+		return;			/* 登录前不画任务栏 */
+	}
+	dbg_str("TB:go\r\n");
+	tb_rect(&rx0, &ry0, &rx1, &ry1);
+	buf = sht_back_g->buf;
+	w = binfo->scrnx;
+	h = binfo->scrny;
+	y0 = ry0;
 
-	tb_nbtn = 0;
-	/* start button */
-	tb_btn[0].x0 = 4;
-	tb_btn[0].x1 = 72;
-	tb_btn[0].id = 10;
-	tb_btn[0].sht = 0;
-	boxfill8(buf, w, RGB6(0, 4, 1), 4, y0 + 3, 72, h - 4);
-	boxfill8(buf, w, RGB6(0, 5, 2), 5, y0 + 4, 71, y0 + 4);
-	boxfill8(buf, w, RGB6(0, 2, 0), 5, h - 5, 71, h - 5);
-	boxfill8(buf, w, COL8_0080ff, 10, y0 + 8, 15, y0 + 13);
-	boxfill8(buf, w, COL8_00ffff, 17, y0 + 8, 22, y0 + 13);
-	boxfill8(buf, w, COL8_ffff00, 10, y0 + 15, 15, y0 + 20);
-	boxfill8(buf, w, COL8_00ff00, 17, y0 + 15, 22, y0 + 20);
-	putcn8_asc(buf, w, 28, y0 + 6, COL8_ffffff, L_TB_START);
-	tb_nbtn = 1;
-
-	/* one button per open window */
-	x = 80;
-	if (shtctl_g != 0) {
-		for (i = 0; i < MAX_SHEETS && tb_nbtn < 30; i++) {
-			struct SHEET *s = &shtctl_g->sheets0[i];
-			if (s == 0) {
-				continue;
-			}
-			if ((s->flags & 0x60) == 0) {
-				continue;		/* GUI window or console gets a taskbar button */
-			}
-			t = s->title;
-			if (t[0] == 0) {
-				t = ((s->flags & 0x20) != 0) ? L_WIN_CONS : L_TB_FILES;
-			}
-			len = cn_strwidth(t) + 20;
-			if (len > 150) {
-				len = 150;
-			}
-			if (x + len > w - 124) {
-				break;
-			}
-			bx1 = x + len;
-			boxfill8(buf, w, COL8_6c6c6c, x, y0 + 3, bx1, h - 4);
-			boxfill8(buf, w, COL8_a0a0a0, x, y0 + 3, bx1, y0 + 4);
-			if (s->height < 0) {
-				putcn8_asc(buf, w, x + 9, y0 + 6, COL8_848484, t);
-			} else if (s == key_win_g) {
-				boxfill8(buf, w, COL8_000080, x, y0 + 3, x + 2, h - 4);
-				putcn8_asc(buf, w, x + 9, y0 + 6, COL8_ffffff, t);
-			} else {
-				putcn8_asc(buf, w, x + 9, y0 + 6, COL8_c6c6c6, t);
-			}
-			tb_btn[tb_nbtn].x0 = x;
-			tb_btn[tb_nbtn].x1 = bx1;
-			tb_btn[tb_nbtn].id = 100 + (int) (s - shtctl_g->sheets0);
-			tb_btn[tb_nbtn].sht = s;
-			tb_nbtn++;
-			x = bx1 + 4;
-		}
+	vfill(buf, w, rx0, ry0, rx1, ry1, COL8_3c3c3c);
+	if (tb_is_h()) {
+		vfill(buf, w, rx0, ry0, rx1, ry0 + 1, COL8_848484);
+		vfill(buf, w, rx0, ry1, rx1, ry1, COL8_000000);
+	} else {
+		vfill(buf, w, rx0, ry0, rx0 + 1, ry1, COL8_848484);
+		vfill(buf, w, rx1, ry0, rx1, ry1, COL8_000000);
 	}
 
-	/* 安全模式标记 */
-	if (g_boot_mode != 0) {
-		char *tag = (g_boot_mode == 2) ? L_BM_SAFENET : L_BM_SAFE;
-		x = w - 130 - cn_strwidth(tag);
-		if (x > 80) {
-			boxfill8(buf, w, RGB6(5, 0, 0), x, y0 + 5, x + cn_strwidth(tag) + 7, h - 6);
-			putcn8_asc(buf, w, x + 4, y0 + 6, COL8_ffffff, tag);
+	tb_nbtn = 0;
+	tb_time_slot = -1;
+
+	if (tb_is_h()) {
+		/* 横向（底/顶）：开始按钮在左，任务按钮横向排列，时钟/音量在右 */
+		tb_btn[0].x0 = 4;
+		tb_btn[0].x1 = 72;
+		tb_btn[0].y0 = ry0 + 3;
+		tb_btn[0].y1 = ry1 - 4;
+		tb_btn[0].id = 10;
+		tb_btn[0].sht = 0;
+		boxfill8(buf, w, RGB6(0, 4, 1), 4, y0 + 3, 72, ry1 - 4);
+		boxfill8(buf, w, RGB6(0, 5, 2), 5, y0 + 4, 71, y0 + 4);
+		boxfill8(buf, w, RGB6(0, 2, 0), 5, ry1 - 5, 71, ry1 - 5);
+		boxfill8(buf, w, COL8_0080ff, 10, y0 + 8, 15, y0 + 13);
+		boxfill8(buf, w, COL8_00ffff, 17, y0 + 8, 22, y0 + 13);
+		boxfill8(buf, w, COL8_ffff00, 10, y0 + 15, 15, y0 + 20);
+		boxfill8(buf, w, COL8_00ff00, 17, y0 + 15, 22, y0 + 20);
+		putcn8_asc(buf, w, 28, y0 + 6, COL8_ffffff, L_TB_START);
+		tb_nbtn = 1;
+
+		x = 80;
+		if (shtctl_g != 0) {
+			for (i = 0; i < MAX_SHEETS && tb_nbtn < 30; i++) {
+				struct SHEET *s = &shtctl_g->sheets0[i];
+				if (s == 0) {
+					continue;
+				}
+				if ((s->flags & 0x60) == 0) {
+					continue;
+				}
+				t = s->title;
+				if (t[0] == 0) {
+					t = ((s->flags & 0x20) != 0) ? L_WIN_CONS : L_TB_FILES;
+				}
+				len = cn_strwidth(t) + 20;
+				if (len > 150) {
+					len = 150;
+				}
+				if (x + len > w - 124) {
+					break;
+				}
+				bx1 = x + len;
+				boxfill8(buf, w, COL8_6c6c6c, x, ry0 + 3, bx1, ry1 - 4);
+				boxfill8(buf, w, COL8_a0a0a0, x, ry0 + 3, bx1, ry0 + 4);
+				if (s->height < 0) {
+					putcn8_asc(buf, w, x + 9, ry0 + 6, COL8_848484, t);
+				} else if (s == key_win_g) {
+					boxfill8(buf, w, COL8_000080, x, ry0 + 3, x + 2, ry1 - 4);
+					putcn8_asc(buf, w, x + 9, ry0 + 6, COL8_ffffff, t);
+				} else {
+					putcn8_asc(buf, w, x + 9, ry0 + 6, COL8_c6c6c6, t);
+				}
+				tb_btn[tb_nbtn].x0 = x;
+				tb_btn[tb_nbtn].x1 = bx1;
+				tb_btn[tb_nbtn].y0 = ry0 + 3;
+				tb_btn[tb_nbtn].y1 = ry1 - 4;
+				tb_btn[tb_nbtn].id = 100 + (int) (s - shtctl_g->sheets0);
+				tb_btn[tb_nbtn].sht = s;
+				tb_nbtn++;
+				x = bx1 + 4;
+			}
+		}
+
+		if (g_boot_mode != 0) {
+			char *tag = (g_boot_mode == 2) ? L_BM_SAFENET : L_BM_SAFE;
+			x = w - 130 - cn_strwidth(tag);
+			if (x > 80) {
+				boxfill8(buf, w, RGB6(5, 0, 0), x, ry0 + 5, x + cn_strwidth(tag) + 7, ry1 - 6);
+				putcn8_asc(buf, w, x + 4, ry0 + 6, COL8_ffffff, tag);
+			}
+		}
+	} else {
+		/* 纵向（左/右）：开始按钮在顶，任务按钮纵向堆叠，时钟/音量在底 */
+		int sy = ry0 + 4;
+		tb_btn[0].x0 = rx0 + 3;
+		tb_btn[0].x1 = rx1 - 3;
+		tb_btn[0].y0 = sy;
+		tb_btn[0].y1 = sy + 20;
+		tb_btn[0].id = 10;
+		tb_btn[0].sht = 0;
+		boxfill8(buf, w, RGB6(0, 4, 1), rx0 + 3, sy, rx1 - 3, sy + 20);
+		boxfill8(buf, w, RGB6(0, 5, 2), rx0 + 4, sy + 1, rx1 - 4, sy + 1);
+		boxfill8(buf, w, COL8_0080ff, rx0 + 6, sy + 4, rx0 + 11, sy + 9);
+		boxfill8(buf, w, COL8_00ffff, rx0 + 12, sy + 4, rx0 + 17, sy + 9);
+		boxfill8(buf, w, COL8_ffff00, rx0 + 6, sy + 11, rx0 + 11, sy + 16);
+		boxfill8(buf, w, COL8_00ff00, rx0 + 12, sy + 11, rx0 + 17, sy + 16);
+		sy += 26;
+		tb_nbtn = 1;
+
+		if (shtctl_g != 0) {
+			for (i = 0; i < MAX_SHEETS && tb_nbtn < 30; i++) {
+				struct SHEET *s = &shtctl_g->sheets0[i];
+				if (s == 0) {
+					continue;
+				}
+				if ((s->flags & 0x60) == 0) {
+					continue;
+				}
+				if (sy + 18 > ry1 - 34) {
+					break;
+				}
+				boxfill8(buf, w, COL8_6c6c6c, rx0 + 3, sy, rx1 - 3, sy + 18);
+				boxfill8(buf, w, COL8_a0a0a0, rx0 + 3, sy, rx1 - 3, sy + 1);
+				if (s->height < 0) {
+					boxfill8(buf, w, COL8_848484, rx0 + 6, sy + 5, rx0 + 13, sy + 12);
+				} else if (s == key_win_g) {
+					boxfill8(buf, w, COL8_000080, rx0 + 3, sy, rx0 + 5, sy + 18);
+					boxfill8(buf, w, COL8_ffffff, rx0 + 7, sy + 5, rx0 + 13, sy + 12);
+				} else {
+					boxfill8(buf, w, COL8_c6c6c6, rx0 + 6, sy + 5, rx0 + 13, sy + 12);
+				}
+				tb_btn[tb_nbtn].x0 = rx0 + 3;
+				tb_btn[tb_nbtn].x1 = rx1 - 3;
+				tb_btn[tb_nbtn].y0 = sy;
+				tb_btn[tb_nbtn].y1 = sy + 18;
+				tb_btn[tb_nbtn].id = 100 + (int) (s - shtctl_g->sheets0);
+				tb_btn[tb_nbtn].sht = s;
+				tb_nbtn++;
+				sy += 22;
+			}
 		}
 	}
 
 	/* volume + clock at right */
 	volbtn_draw();
 	timebar_draw();
-	sheet_refresh(sht_back_g, 0, y0, w, h);
+	sheet_refresh(sht_back_g, rx0, ry0, rx1 + 1, ry1 + 1);
 	return;
 }
 
@@ -1398,24 +1801,40 @@ void volbtn_draw(void)
 {
 	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
 	unsigned char *buf = sht_back_g->buf;
-	int w = binfo->scrnx, y0 = binfo->scrny - TASKBAR_H;
-	int x1 = w - 122, x0 = x1 - 24;
+	int w = binfo->scrnx, rx0, ry0, rx1, ry1;
+	int x0, x1, y0, y1, cx;
+	tb_rect(&rx0, &ry0, &rx1, &ry1);
 
-	boxfill8(buf, w, COL8_6c6c6c, x0, y0 + 3, x1, binfo->scrny - 4);
-	boxfill8(buf, w, COL8_a0a0a0, x0, y0 + 3, x1, y0 + 4);
-	boxfill8(buf, w, COL8_ffffff, x0 + 5, y0 + 11, x0 + 8, y0 + 16);
-	boxfill8(buf, w, COL8_ffffff, x0 + 9, y0 + 9, x0 + 10, y0 + 18);
-	boxfill8(buf, w, COL8_ffffff, x0 + 11, y0 + 7, x0 + 12, y0 + 20);
-	if (sound_get_mute() != 0) {
-		boxfill8(buf, w, COL8_FF0000, x0 + 15, y0 + 12, x0 + 19, y0 + 15);
-	} else if (sound_ready() != 0) {
-		boxfill8(buf, w, COL8_00ff00, x0 + 15, y0 + 12, x0 + 16, y0 + 15);
-		boxfill8(buf, w, COL8_00ff00, x0 + 17, y0 + 10, x0 + 18, y0 + 17);
+	if (tb_is_h()) {
+		x1 = w - 122;
+		x0 = x1 - 24;
+		y0 = ry0 + 3;
+		y1 = ry1 - 4;
 	} else {
-		boxfill8(buf, w, COL8_848484, x0 + 15, y0 + 13, x0 + 19, y0 + 14);
+		x0 = rx0 + 3;
+		x1 = rx1 - 3;
+		y0 = ry1 - 24;
+		y1 = ry1 - 5;
+	}
+	cx = (x0 + x1) / 2;
+
+	boxfill8(buf, w, COL8_6c6c6c, x0, y0, x1, y1);
+	boxfill8(buf, w, COL8_a0a0a0, x0, y0, x1, y0 + 1);
+	boxfill8(buf, w, COL8_ffffff, cx - 7, y0 + 7, cx - 4, y0 + 12);
+	boxfill8(buf, w, COL8_ffffff, cx - 3, y0 + 5, cx - 2, y0 + 14);
+	boxfill8(buf, w, COL8_ffffff, cx - 1, y0 + 3, cx, y0 + 16);
+	if (sound_get_mute() != 0) {
+		boxfill8(buf, w, COL8_FF0000, cx + 3, y0 + 8, cx + 7, y0 + 11);
+	} else if (sound_ready() != 0) {
+		boxfill8(buf, w, COL8_00ff00, cx + 3, y0 + 8, cx + 4, y0 + 11);
+		boxfill8(buf, w, COL8_00ff00, cx + 5, y0 + 6, cx + 6, y0 + 13);
+	} else {
+		boxfill8(buf, w, COL8_848484, cx + 3, y0 + 9, cx + 7, y0 + 10);
 	}
 	tb_btn[tb_nbtn].x0 = x0;
 	tb_btn[tb_nbtn].x1 = x1;
+	tb_btn[tb_nbtn].y0 = y0;
+	tb_btn[tb_nbtn].y1 = y1;
 	tb_btn[tb_nbtn].id = 21;
 	tb_btn[tb_nbtn].sht = 0;
 	tb_nbtn++;
@@ -1427,7 +1846,7 @@ void timebar_draw(void)
 	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
 	unsigned char *buf;
 	struct DATETIME dt;
-	int w, h, y0, bw = 112, x0;
+	int w, h, y0, bw = 112, x0, rx0, ry0, rx1, ry1;
 	char s[24];
 
 	if (sht_back_g == 0) {
@@ -1436,32 +1855,57 @@ void timebar_draw(void)
 	buf = sht_back_g->buf;
 	w = binfo->scrnx;
 	h = binfo->scrny;
-	y0 = h - TASKBAR_H;
-	x0 = w - bw - 4;
+	tb_rect(&rx0, &ry0, &rx1, &ry1);
+	y0 = ry0;
 	time_now(&dt);
 
-	boxfill8(buf, w, COL8_6c6c6c, x0, y0 + 3, x0 + bw - 1, h - 4);
-	boxfill8(buf, w, COL8_a0a0a0, x0, y0 + 3, x0 + bw - 1, y0 + 4);
+	if (tb_is_h()) {
+		x0 = w - bw - 4;
+		boxfill8(buf, w, COL8_6c6c6c, x0, ry0 + 3, x0 + bw - 1, ry1 - 4);
+		boxfill8(buf, w, COL8_a0a0a0, x0, ry0 + 3, x0 + bw - 1, ry0 + 4);
+		s[0] = '0' + dt.mo / 10;
+		s[1] = '0' + dt.mo % 10;
+		s[2] = '-';
+		s[3] = '0' + dt.d / 10;
+		s[4] = '0' + dt.d % 10;
+		s[5] = ' ';
+		s[6] = '0' + dt.h / 10;
+		s[7] = '0' + dt.h % 10;
+		s[8] = ':';
+		s[9] = '0' + dt.mi / 10;
+		s[10] = '0' + dt.mi % 10;
+		s[11] = 0;
+		putfonts8_asc(buf, w, x0 + 8, y0 + 6, COL8_ffffff, s);
+	} else {
+		x0 = rx0 + 3;
+		bw = rx1 - rx0 - 6;
+		y0 = ry1 - 18;
+		boxfill8(buf, w, COL8_6c6c6c, x0, y0, rx1 - 3, ry1 - 4);
+		boxfill8(buf, w, COL8_a0a0a0, x0, y0, rx1 - 3, y0 + 1);
+		s[0] = '0' + dt.h / 10;
+		s[1] = '0' + dt.h % 10;
+		s[2] = ':';
+		s[3] = '0' + dt.mi / 10;
+		s[4] = '0' + dt.mi % 10;
+		s[5] = 0;
+		putfonts8_asc(buf, w, x0 + 3, y0 + 5, COL8_ffffff, s);
+	}
 
-	s[0] = '0' + dt.mo / 10;
-	s[1] = '0' + dt.mo % 10;
-	s[2] = '-';
-	s[3] = '0' + dt.d / 10;
-	s[4] = '0' + dt.d % 10;
-	s[5] = ' ';
-	s[6] = '0' + dt.h / 10;
-	s[7] = '0' + dt.h % 10;
-	s[8] = ':';
-	s[9] = '0' + dt.mi / 10;
-	s[10] = '0' + dt.mi % 10;
-	s[11] = 0;
-	putfonts8_asc(buf, w, x0 + 8, y0 + 6, COL8_ffffff, s);
-
-	tb_btn[tb_nbtn].x0 = x0;
-	tb_btn[tb_nbtn].x1 = x0 + bw - 1;
-	tb_btn[tb_nbtn].id = 20;
-	tb_nbtn++;
-	sheet_refresh(sht_back_g, x0, y0, x0 + bw, h);
+	if (tb_time_slot < 0) {
+		if (tb_nbtn < 32) {
+			tb_time_slot = tb_nbtn;
+			tb_nbtn++;
+		}
+	}
+	if (tb_time_slot >= 0) {
+		tb_btn[tb_time_slot].x0 = x0;
+		tb_btn[tb_time_slot].x1 = rx1 - 3;
+		tb_btn[tb_time_slot].y0 = y0;
+		tb_btn[tb_time_slot].y1 = ry1 - 4;
+		tb_btn[tb_time_slot].id = 20;
+		tb_btn[tb_time_slot].sht = 0;
+	}
+	sheet_refresh(sht_back_g, x0, ry0, rx1 + 1, ry1 + 1);
 	return;
 }
 
@@ -1508,10 +1952,12 @@ void lang_apply(int l)
 void close_guiwin(struct SHEET *sht)
 {
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
+	dbg_str("CG+:\r\n");
 	struct TASK *task = sht->task;
-	int size = sht->bxsize * sht->bysize;
+	int size = sht->bxsize * sht->bysize * 4;
 	memman_free_4k(memman, (int) sht->buf, size);
 	sheet_free(sht);
+	dbg_str("CGs\r\n");
 	if (task != 0) {
 		timer_cancelall(&task->fifo);	/* 关键：撤掉该窗口任务的所有定时器，避免唤醒已退出的任务 */
 		task_sleep(task);
@@ -1531,7 +1977,38 @@ void close_guiwin(struct SHEET *sht)
 		}
 		task->flags = 0;
 	}
+	dbg_str("CG-\r\n");
+	taskbar_draw();		/* 重建任务栏按钮表，避免残留已关闭窗口的按钮 */
 	return;
+}
+
+/* 分辨率循环切换：800x600 → 1024x768 → 1280x1024 → 1600x1200 →
+   1920x1080(2K 档) → 2560x1440 → 3840x2160(4K 档)，哪个切不动就跳过 */
+static const struct { short w, h; } mode_tab[] = {
+	{ 800, 600 }, { 1024, 768 }, { 1280, 1024 }, { 1600, 1200 },
+	{ 1920, 1080 }, { 2560, 1440 }, { 3840, 2160 }, { 0, 0 }
+};
+
+int kernel_cycle_mode(void)
+{
+	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
+	int i, n = 0, cur = 0, tries;
+
+	while (mode_tab[n].w != 0) {
+		n++;
+	}
+	for (i = 0; i < n; i++) {
+		if (mode_tab[i].w == binfo->scrnx && mode_tab[i].h == binfo->scrny) {
+			cur = i;
+		}
+	}
+	for (tries = 1; tries <= n; tries++) {
+		i = (cur + tries) % n;
+		if (kernel_set_mode(mode_tab[i].w, mode_tab[i].h) == 0) {
+			return 0;
+		}
+	}
+	return -1;
 }
 
 /* 切换分辨率：重排桌面与窗口 */
@@ -1550,12 +2027,20 @@ int kernel_set_mode(int w, int h)
 		return -1;
 	}
 	/* 释放旧的桌面缓冲 */
-	memman_free_4k(memman, (int) sht_back_g->buf, oldw * oldh);
+	memman_free_4k(memman, (int) sht_back_g->buf, oldw * oldh * 4);
+	/* 图层 ID 映射表是按旧分辨率分配的，必须跟着放大，否则越界写坏堆 */
+	if (shtctl_g->map != 0) {
+		memman_free_4k(memman, (int) shtctl_g->map, oldw * oldh);
+	}
+	shtctl_g->map = (unsigned char *) memman_alloc_4k(memman, w * h);
+	if (shtctl_g->map == 0) {
+		return -1;
+	}
 	binfo->scrnx = w;
 	binfo->scrny = h;
 	sht_back_g->bxsize = w;
 	sht_back_g->bysize = h;
-	sht_back_g->buf = (unsigned char *) memman_alloc_4k(memman, w * h);
+	sht_back_g->buf = (unsigned char *) memman_alloc_4k(memman, w * h * 4);
 	sheet_setbuf(sht_back_g, sht_back_g->buf, w, h, -1);
 	shtctl_g->xsize = w;
 	shtctl_g->ysize = h;
@@ -1588,15 +2073,19 @@ int kernel_set_mode(int w, int h)
 /* 任务栏点击 */
 static void taskbar_click(int mx, int my)
 {
-	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
 	struct SHEET *s;
 	int i;
 
-	if (my < binfo->scrny - TASKBAR_H) {
-		return;
+	{
+		int bx0, by0, bx1, by1;
+		tb_rect(&bx0, &by0, &bx1, &by1);
+		if (mx < bx0 || mx > bx1 || my < by0 || my > by1) {
+			return;
+		}
 	}
 	for (i = 0; i < tb_nbtn; i++) {
-		if (tb_btn[i].x0 <= mx && mx <= tb_btn[i].x1) {
+		if (tb_btn[i].x0 <= mx && mx <= tb_btn[i].x1 &&
+		    tb_btn[i].y0 <= my && my <= tb_btn[i].y1) {
 			if (tb_btn[i].id == 10) {
 				if (sm_vis != 0) {
 					sm_close();
@@ -1654,14 +2143,14 @@ void HariMain(void)
 	unsigned int memtotal;
 	struct MOUSE_DEC mdec;
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
-	unsigned char *buf_back, buf_mouse[256];
+	unsigned char *buf_back, buf_mouse[256 * 4];
 	struct SHEET *sht_back, *sht_mouse;
 	struct TASK *task_a, *task;
 	struct TIMER *tb_timer, *tk_timer;
 	static char keytable0[0x80] = {
-		0,   0,   '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '^', 0x08, 0,
-		'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '@', '[', 0x0a, 0, 'A', 'S',
-		'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', ':', 0,   0,   ']', 'Z', 'X', 'C', 'V',
+		0,   0,   '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', 0x08, 0,
+		'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', 0x0a, 0, 'A', 'S',
+		'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', 0x27, '`', 0,   '\\', 'Z', 'X', 'C', 'V',
 		'B', 'N', 'M', ',', '.', '/', 0,   '*', 0,   ' ', 0,   0,   0,   0,   0,   0,
 		0,   0,   0,   0,   0,   0,   0,   '7', '8', '9', '-', '4', '5', '6', '+', '1',
 		'2', '3', '0', '.', 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
@@ -1669,16 +2158,16 @@ void HariMain(void)
 		0,   0,   0,   0x5c, 0,  0,   0,   0,   0,   0,   0,   0,   0,   0x5c, 0,  0
 	};
 	static char keytable1[0x80] = {
-		0,   0,   '!', 0x22, '#', '$', '%', '&', 0x27, '(', ')', '~', '=', '~', 0x08, 0,
-		'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '`', '{', 0x0a, 0, 'A', 'S',
-		'D', 'F', 'G', 'H', 'J', 'K', 'L', '+', '*', 0,   0,   '}', 'Z', 'X', 'C', 'V',
+		0,   0,   '!', 0x22, '#', '$', '%', '&', 0x27, '(', ')', '~', '_', '+', 0x08, 0,
+		'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '{', '}', 0x0a, 0, 'A', 'S',
+		'D', 'F', 'G', 'H', 'J', 'K', 'L', ':', 0x22, '~', 0,   '|', 'Z', 'X', 'C', 'V',
 		'B', 'N', 'M', '<', '>', '?', 0,   '*', 0,   ' ', 0,   0,   0,   0,   0,   0,
 		0,   0,   0,   0,   0,   0,   0,   '7', '8', '9', '-', '4', '5', '6', '+', '1',
 		'2', '3', '0', '.', 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
 		0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
 		0,   0,   0,   '_', 0,   0,   0,   0,   0,   0,   0,   0,   0,   '|', 0,   0
 	};
-	int key_shift = 0, key_leds = (binfo->leds >> 4) & 7, keycmd_wait = -1, key_e0 = 0;
+	int key_alt = 0, key_shift = 0, key_leds = (binfo->leds >> 4) & 7, keycmd_wait = -1, key_e0 = 0, key_ctrl = 0;
 	int j, x, y, mmx = -1, mmy = -1, mmx2 = 0, btn_down = 0, rbtn_down = 0;
 	struct SHEET *drag_sht = 0;		/* 正在被拖拽绘制的 GUI 窗口 */
 	struct SHEET *rz_sht = 0;		/* 正在被拉伸的窗口 */
@@ -1690,6 +2179,7 @@ void HariMain(void)
 	init_gdtidt();
 	init_pic();
 	io_sti();
+	serial_init();				/* 串口提前初始化，保证启动早期诊断（VIDEO 后端探测）能落盘 */
 	g_boot_mode = *((unsigned char *) 0x0ff3);
 	if (g_boot_mode > 3) {
 		g_boot_mode = 0;
@@ -1704,8 +2194,10 @@ void HariMain(void)
 	fifo32_init(&keycmd, 32, keycmd_buf, 0);
 
 	/* ============ 启动画面 ============ */
+	vbe_setmode(binfo->scrnx, binfo->scrny);	/* Bochs VBE 端口切 32bpp（QEMU/Bochs 生效） */
+	video_init();				/* 探测显示后端并上报（VBE 兜底 / Bochs / VMware / QXL / virtio / Native） */
 	init_palette();
-	splash_anim();				/* 开场动画：圆点升起 → 汇成球 → 转圈 */
+	/* 不再播放底部圆球升起的开场动画；自检后直接进入加载/启动菜单 */
 	splash_show(10, "Initializing devices ...");
 	splash_wait(40);
 
@@ -1732,19 +2224,41 @@ void HariMain(void)
 	f32_mount(binfo->disk_lba);
 	splash_show(75, "Mounting FAT32 file system ...");
 	splash_wait(35);
+	if (f32_ready() == 1) {
+		log_put("==== MyOS 2026 boot ====");
+		log_put("kernel: FAT32 mounted, GUI starting");
+	}
 	cn_init();
 	reg_init();
+	/* ---- v18：USB 主机控制器（UHCI）探测 ---- */
+	usb_init();
 	/* ---- v11：用户 / 服务 / 策略 / 计划任务 ---- */
 	user_init();
+	/* #40 目录骨架：系统文件 / 用户根目录 / 当前用户桌面（路径集中在此，便于调整到其他盘或目录） */
+	if (f32_ready() != 0) {
+		f32_mkdir_path("SYSTEM");
+		f32_mkdir_path("USERFOLDER");
+		f32_mkdir_path("USERFOLDER\\ADMIN\\DESKTOP");
+	}
 	svc_init();
 	gp_init();
 	sched_init();
 	splash_show(80, L_SPL8);
 	splash_wait(30);
 	g_boot_mode = boot_menu();
+	/* F8：记录启动过程日志（#21 第五项） */
+	if (g_boot_log) {
+		char lb[48];
+		sprintf(lb, "boot mode=%d no_restart=%d memtest=%d",
+			g_boot_mode, g_no_restart, g_run_memtest);
+		log_put(lb);
+	}
 	/* 菜单期间丢弃过 PS/2 数据：退出后清空残留事件 */
 	while (fifo32_status(&fifo) > 0) {
 		fifo32_get(&fifo);
+	}
+	if (g_run_memtest) {
+		memtest_diag();
 	}
 	if (g_boot_mode == 1 || g_boot_mode == 3) {
 		/* 安全模式 / 仅命令行：不加载网卡驱动与协议栈 */
@@ -1760,37 +2274,27 @@ void HariMain(void)
 
 	/* sht_back */
 	sht_back  = sheet_alloc(shtctl);
-	buf_back  = (unsigned char *) memman_alloc_4k(memman, binfo->scrnx * binfo->scrny);
+	buf_back  = (unsigned char *) memman_alloc_4k(memman, binfo->scrnx * binfo->scrny * 4);
 	sheet_setbuf(sht_back, buf_back, binfo->scrnx, binfo->scrny, -1);
 	sht_back_g = sht_back;
 	shtctl_g = shtctl;
 	memtotal_g = memtotal;
 	desktop_draw();
 
-	/* sht_cons */
-	key_win = open_console(shtctl, memtotal);
-	setname(key_win->task->name, "console");
-	/* 开机网络自检（网络模式才跑） */
-	if (g_boot_mode == 0 || g_boot_mode == 2) {
-		netcheck_start(key_win->task);
-	}
+	/* sht_cons 延后到登录成功后创建（见 desk_after_login） */
 
 	/* sht_mouse */
 	sht_mouse = sheet_alloc(shtctl);
-	sheet_setbuf(sht_mouse, buf_mouse, 16, 16, 99);
+	sheet_setbuf(sht_mouse, buf_mouse, 16, 16, -1);
 	sht_mouse_g = sht_mouse;
-	init_mouse_cursor8(buf_mouse, 99);
+	init_mouse_cursor8(buf_mouse, -1);
 	mx = (binfo->scrnx - 16) / 2;
 	my = (binfo->scrny - 28 - 16) / 2;
 
 	sheet_slide(sht_back,  0,  0);
-	sheet_slide(key_win,   (binfo->scrnx > 560) ? (binfo->scrnx - 512) : 32, 4);
 	sheet_slide(sht_mouse, mx, my);
 	sheet_updown(sht_back,  0);
-	sheet_updown(key_win,   1);
-	sheet_updown(sht_mouse, 2);
-	keywin_on(key_win);
-	taskbar_draw();
+	sheet_updown(sht_mouse, 1);
 
 	/* 让键盘状态和 LED 保持一致 */
 	fifo32_put(&keycmd, KEYCMD_LED);
@@ -1842,7 +2346,22 @@ void HariMain(void)
 
 	for (;;) {
 		g_loop_cnt++;
+		if ((g_loop_cnt & 0xfffff) == 0) {
+			dbg_str("HB ");
+			dbg_dec(g_loop_cnt >> 20);
+			dbg_str("\r\n");
+		}
+		/* 登录完成 → 此时才创建桌面（控制台/任务栏/图标可用） */
+		if (g_logon_done != 0 && g_desk_built == 0) {
+			g_desk_built = 1;
+			dbg_str("DB:BEGIN\r\n");
+			desk_after_login(&key_win, &last_active);
+			dbg_str("DB:END\r\n");
+		}
+		if ((g_loop_cnt & 0x3f) == 0) { dbg_str("."); }
+		dbg_str("S+");
 		sched_poll();
+		dbg_str("S-");
 		/* PS/2 轮询兜底：某些虚拟机/主板不会替 aux 数据触发 IRQ12，
 		   这里直接查 8042 状态口，有 aux 数据就自己读出来送进 FIFO。 */
 		if ((io_in8(0x64) & 0x21) == 0x21) {
@@ -1914,6 +2433,15 @@ void HariMain(void)
 				}
 				if (key_e0 != 0) {
 					key_e0 = 0;
+						if (i == 256 + 0x53 && key_ctrl != 0 && key_alt != 0) { ui_open_tasks2(); continue; }
+					if (i == 256 + 0x5b || i == 256 + 0x5c) {	/* Win 键：开/关开始菜单 */
+						if (sm_vis != 0) { sm_close(); } else { sm_open(); }
+						continue;
+					}
+					if (i == 256 + 0x5d) {				/* Menu 键：窗口右键 */
+						desktop_menu(binfo->scrnx / 2, binfo->scrny / 2);
+						continue;
+					}
 					if (i == 256 + 0x1c) {	/* 小键盘回车 → 当回车处理 */
 						if (key_win != 0 && key_win->task != 0) {
 							fifo32_put(&key_win->task->fifo, 256 + 13);
@@ -1929,6 +2457,38 @@ void HariMain(void)
 					continue;
 				}
 			if (256 <= i && i <= 511) { /* 键盘数据 */
+				if (i == 256 + 0x3b) {	/* F1：打开文件搜索 */
+					ui_open_search();
+					continue;
+				}
+				if (i == 256 + 0x1d) {	/* 左 Ctrl */
+					key_ctrl = 1;
+				}
+				if (i == 256 + 0x9d) {
+					key_ctrl = 0;
+				}
+				if (key_ctrl != 0 && i == 256 + 0x39) {	/* Ctrl+Space：输入法开关 */
+					key_ctrl = 0;
+					if (key_win != 0 && key_win->task != 0) {
+						fifo32_put(&key_win->task->fifo, MSG_IME);
+					}
+					continue;
+					if (key_ctrl != 0 && i == 256 + 0x14) {	/* Ctrl+T：新开控制台 */
+						struct SHEET *nc = open_console(shtctl, memtotal);
+						if (nc != 0) {
+							sheet_slide(nc, 120, 90);
+							sheet_updown(nc, shtctl->top - 1);
+							keywin_on(nc);
+						}
+						continue;
+					}
+				}
+				if (i == 256 + 0x38) { key_alt = 1; }
+				if (i == 256 + 0xb8) { key_alt = 0; }
+				if (i == 256 + 0x53 && key_ctrl != 0 && key_alt != 0) {
+					ui_open_tasks2();
+					continue;
+				}
 				if (i < 0x80 + 256) {
 					if (key_shift == 0) {
 						s[0] = keytable0[i - 256];
@@ -1944,8 +2504,25 @@ void HariMain(void)
 						s[0] += 0x20;
 					}
 				}
-				if (s[0] != 0 && key_win != 0) {
-					fifo32_put(&key_win->task->fifo, s[0] + 256);
+				if (key_shift != 0) {
+
+					static char *shsym = "!@#$%^&*()";
+
+					if (s[0] == '0') { s[0] = shsym[9]; }
+
+					else if ('1' <= s[0] && s[0] <= '9') { s[0] = shsym[s[0] - '1']; }
+
+				}
+
+				if (s[0] != 0) {
+					dbg_str("K:");
+					dbg_dec(i - 256);
+					dbg_str(" kw=");
+					dbg_dec((int) key_win);
+					dbg_str("\r\n");
+					if (key_win != 0) {
+						fifo32_put(&key_win->task->fifo, s[0] + 256);
+					}
 				}
 				/* GUI 窗口：把方向键也送进去 */
 				if (key_win != 0 && (key_win->flags & 0x40) != 0 && key_win->task != 0) {
@@ -1970,6 +2547,9 @@ void HariMain(void)
 						keywin_on(key_win);
 					}
 				}
+				if (i == 256 + 0x38) { key_alt = 1; }
+				if (i == 256 + 0xb8) { key_alt = 0; }
+				if (i == 256 + 0x53 && key_ctrl != 0 && key_alt != 0) { ui_open_tasks2(); continue; }
 				if (i == 256 + 0x2a) {
 					key_shift |= 1;
 				}
@@ -2022,13 +2602,7 @@ void HariMain(void)
 					sheet_updown(shtctl->sheets[1], shtctl->top);
 				}
 				if (i == 256 + 0x58) {	/* F12 : 分辨率切换 */
-					if (binfo->scrnx <= 800) {
-						kernel_set_mode(1024, 768);
-					} else if (binfo->scrnx <= 1024) {
-						kernel_set_mode(1280, 1024);
-					} else {
-						kernel_set_mode(800, 600);
-					}
+					kernel_cycle_mode();
 				}
 				if (i == 256 + 0xfa) {
 					keycmd_wait = -1;
@@ -2054,6 +2628,9 @@ void HariMain(void)
 					if (my > binfo->scrny - 1) {
 						my = binfo->scrny - 1;
 					}
+					g_mouse_x = mx;
+					g_mouse_y = my;
+					g_mouse_btn = mdec.btn;
 					new_mx = mx;
 					new_my = my;
 					if ((mdec.btn & 0x06) != 0) {
@@ -2064,7 +2641,7 @@ void HariMain(void)
 								menu_pick(mx, my);
 							} else if (sm_vis != 0) {
 								sm_close();
-							} else if (my < binfo->scrny - TASKBAR_H) {
+							} else if (!tb_hit(mx, my)) {
 								for (j = shtctl->top; j > 0; j--) {
 									sht = shtctl->sheets[j];
 									if (sht == sht_mouse) {
@@ -2145,32 +2722,33 @@ void HariMain(void)
 												new_wy = sht->vy0;
 											}
 											if (5 <= y && y < 19 && sht->bxsize - 51 <= x && x < sht->bxsize - 5) {
-												if (x >= sht->bxsize - 36) {
+												if (x >= sht->bxsize - 21) {
+													/* close: rightmost button */
+													if ((sht->flags & 0x10) != 0) {
+														task = sht->task;
+														cons_putstr0(task->cons, "\nBreak(mouse) :\n");
+														io_cli();
+														task->tss.eax = (int) &(task->tss.esp0);
+														task->tss.eip = (int) asm_end_app;
+														io_sti();
+														task_run(task, -1, 0);
+													} else {
+														task = sht->task;
+														sheet_updown(sht, -1);
+														if (key_win != 0) {
+															keywin_off(key_win);
+														}
+														key_win = shtctl->sheets[shtctl->top - 1];
+														if (key_win != 0) {
+															keywin_on(key_win);
+														}
+														io_cli();
+														fifo32_put((struct FIFO32 *) *((int *) 0x0fec), 3000 + (int) (sht - shtctl->sheets0));
+														io_sti();
+													}
+												} else if (x >= sht->bxsize - 36) {
 													/* maximize / restore */
 													gui_toggle_max(sht);
-												} else if (x >= sht->bxsize - 21) {
-												if ((sht->flags & 0x10) != 0) {
-													task = sht->task;
-													cons_putstr0(task->cons, "\nBreak(mouse) :\n");
-													io_cli();
-													task->tss.eax = (int) &(task->tss.esp0);
-													task->tss.eip = (int) asm_end_app;
-													io_sti();
-													task_run(task, -1, 0);
-												} else {
-													task = sht->task;
-													sheet_updown(sht, -1);
-													if (key_win != 0) {
-														keywin_off(key_win);
-													}
-													key_win = shtctl->sheets[shtctl->top - 1];
-													if (key_win != 0) {
-														keywin_on(key_win);
-													}
-													io_cli();
-													fifo32_put((struct FIFO32 *) *((int *) 0x0fec), 3000 + (int) (sht - shtctl->sheets0));
-													io_sti();
-												}
 												} else {
 													/* minimize */
 													sheet_updown(sht, -1);
@@ -2196,11 +2774,11 @@ void HariMain(void)
 								if (hit == 0) {
 									if (vol_open != 0 && vol_panel_hit(mx, my) != 0) {
 										/* volume panel handled */
-									} else if (my >= binfo->scrny - TASKBAR_H) {
+									} else if (tb_hit(mx, my)) {
 										taskbar_click(mx, my);
 									} else {
 										/* 桌面图标：双击打开 */
-										for (j = 0; j < DI_N; j++) {
+										for (j = 0; j < dicon_n; j++) {
 											if (dicon[j].x - 4 <= mx && mx < dicon[j].x + 36 &&
 													dicon[j].y - 2 <= my && my < dicon[j].y + 54) {
 												if (dicon_sel != j) {
@@ -2208,8 +2786,18 @@ void HariMain(void)
 													desktop_draw();
 													sheet_refresh(sht_back, 0, 0, binfo->scrnx, binfo->scrny);
 												}
-												if (is_dblclick(dicon[j].id, tick10_get()) != 0) {
-													desktop_action(dicon[j].id);
+												/* 准备拖动：记录按下点与图标左上角的偏移 */
+												dicon_drag = j;
+												dicon_drag_dx = mx - dicon[j].x;
+												dicon_drag_dy = my - dicon[j].y;
+												dicon_drag_moved = 0;
+												if (is_dblclick(j, tick10_get()) != 0) {
+													dicon_drag = -1;	/* 双击打开窗口，不进入拖动 */
+													if (dicon[j].kind == 1) {
+														open_console_exec(dicon[j].name);
+													} else {
+														desktop_action(dicon[j].id);
+													}
 												}
 												break;
 											}
@@ -2218,7 +2806,23 @@ void HariMain(void)
 								}
 							}
 						}
-						if (mmx >= 0) {
+						if (dicon_drag >= 0) {
+							/* 把图标拖到鼠标位置（夹在桌面可视区内） */
+							int nx = mx - dicon_drag_dx;
+							int ny = my - dicon_drag_dy;
+							if (nx < 0) nx = 0;
+							if (ny < 0) ny = 0;
+							if (nx > binfo->scrnx - 40) nx = binfo->scrnx - 40;
+							if (ny > binfo->scrny - TASKBAR_H - 54) ny = binfo->scrny - TASKBAR_H - 54;
+							if (nx != dicon[dicon_drag].x || ny != dicon[dicon_drag].y) {
+								dicon[dicon_drag].x = nx;
+								dicon[dicon_drag].y = ny;
+								dicon_drag_moved = 1;
+								dc_id = 0;		/* 拖过就不算双击的第一下 */
+								desktop_draw();
+								sheet_refresh(sht_back, 0, 0, binfo->scrnx, binfo->scrny);
+							}
+						} else if (mmx >= 0) {
 							x = mx - mmx;
 							y = my - mmy;
 							new_wx = (mmx2 + x + 2) & ~3;
@@ -2250,6 +2854,13 @@ void HariMain(void)
 						btn_down = 0;
 						mmx = -1;
 						rz_sht = 0;
+						if (dicon_drag >= 0) {
+							/* 松手：图标留在新位置 */
+							dicon_sel = dicon_drag;
+							dicon_drag = -1;
+							desktop_draw();
+							sheet_refresh(sht_back, 0, 0, binfo->scrnx, binfo->scrny);
+						}
 						if (drag_sht != 0 && drag_sht->task != 0) {
 							io_cli();
 							fifo32_put(&drag_sht->task->fifo, 0x2002);
@@ -2267,6 +2878,12 @@ void HariMain(void)
 				timer_settime(tk_timer, 10);
 			} else if (i == 4000) {			/* 任务栏时钟 */
 				uptime_10++;
+				hb_1s++;
+				if (hb_1s >= 10) {
+					hb_1s = 0;
+					dbg_str("T\r\n");
+					usb_poll();			/* 每 1 秒轮询一次 USB 端口（热插拔） */
+				}
 				timebar_draw();
 				timer_settime(tb_timer, 100);
 				demo_poll();
@@ -2276,7 +2893,7 @@ void HariMain(void)
 				close_constask(taskctl->tasks0 + (i - 1024));
 			} else if (2024 <= i && i <= 2279) {	/* 控制台窗口关闭 */
 				sht2 = shtctl->sheets0 + (i - 2024);
-				memman_free_4k(memman, (int) sht2->buf, sht2->bxsize * sht2->bysize);
+				memman_free_4k(memman, (int) sht2->buf, sht2->bxsize * sht2->bysize * 4);
 				sheet_free(sht2);
 			} else if (5000 <= i && i <= 5255) {	/* 请求键盘焦点 */
 				sht2 = shtctl->sheets0 + (i - 5000);
@@ -2291,6 +2908,7 @@ void HariMain(void)
 					keywin_on(key_win);
 				}
 			} else if (3000 <= i && i <= 3255) {	/* GUI 窗口关闭 */
+				dbg_num("CLM", i - 3000);
 				close_guiwin(shtctl->sheets0 + (i - 3000));
 			}
 		}
@@ -2378,9 +2996,12 @@ struct SHEET *open_console_exec(char *cmd)
 {
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
 	struct SHEET *sht = sheet_alloc(shtctl_g);
-	unsigned char *buf = (unsigned char *) memman_alloc_4k(memman, 480 * 240);
+	unsigned char *buf = (unsigned char *) memman_alloc_4k(memman, 480 * 240 * 4);
 	char *c = (char *) memman_alloc_4k(memman, 64);
 	int i;
+	if (sht == 0 || buf == 0 || c == 0) {
+		kernel_panic("0x0000001A", "MEMORY MANAGEMENT");
+	}
 
 	for (i = 0; i < 60 && cmd[i] != 0; i++) {
 		c[i] = cmd[i];
@@ -2402,7 +3023,10 @@ struct SHEET *open_console(struct SHTCTL *shtctl, unsigned int memtotal)
 {
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
 	struct SHEET *sht = sheet_alloc(shtctl);
-	unsigned char *buf = (unsigned char *) memman_alloc_4k(memman, 480 * 240);
+	unsigned char *buf = (unsigned char *) memman_alloc_4k(memman, 480 * 240 * 4);
+	if (sht == 0 || buf == 0) {
+		kernel_panic("0x0000001A", "MEMORY MANAGEMENT");
+	}
 	sheet_setbuf(sht, buf, 480, 240, -1);
 	make_window8(buf, 480, 240, L_WIN_CONS, 0);
 	make_textbox8(sht, 8, 28, 464, 192, COL8_000000);
@@ -2426,7 +3050,7 @@ void close_console(struct SHEET *sht)
 {
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
 	struct TASK *task = sht->task;
-	memman_free_4k(memman, (int) sht->buf, sht->bxsize * sht->bysize);
+	memman_free_4k(memman, (int) sht->buf, sht->bxsize * sht->bysize * 4);
 	sheet_free(sht);
 	close_constask(task);
 	return;
@@ -2479,10 +3103,14 @@ void desk_next_wall(void)
 
 void desktop_refresh_all(void)
 {
+	dbg_str("RA:+\r\n");
 	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
 	desktop_draw();
+	dbg_str("RA:draw\r\n");
 	sheet_refresh(sht_back_g, 0, 0, binfo->scrnx, binfo->scrny);
+	dbg_str("RA:refresh\r\n");
 	taskbar_draw();
+	dbg_str("RA:-\r\n");
 	return;
 }
 

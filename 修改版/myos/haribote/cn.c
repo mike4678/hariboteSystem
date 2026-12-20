@@ -101,13 +101,13 @@ int putcn8_asc(unsigned char *buf, int xsize, int x, int y, int col, char *s)
 					bits = g[j * 2];
 					for (k = 0; k < 8; k++) {
 						if ((bits & (0x80 >> k)) != 0) {
-							buf[o + j * xsize + k] = col;
+							((unsigned int *) buf)[o + j * xsize + k] = (unsigned int) col;
 						}
 					}
 					bits = g[j * 2 + 1];
 					for (k = 0; k < 8; k++) {
 						if ((bits & (0x80 >> k)) != 0) {
-							buf[o + j * xsize + 8 + k] = col;
+							((unsigned int *) buf)[o + j * xsize + 8 + k] = (unsigned int) col;
 						}
 					}
 				}

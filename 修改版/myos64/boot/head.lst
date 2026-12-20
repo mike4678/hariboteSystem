@@ -1,0 +1,143 @@
+     1                                  ; ============================================================
+     2                                  ;  MyOS 64 -- payload head
+     3                                  ;  real mode -> protected mode (32-bit) -> long mode (64-bit)
+     4                                  ;  Loaded at 0x10000. Padded to 32 KB so kernel starts at 0x18000.
+     5                                  ; ============================================================
+     6                                  [bits 16]
+     7                                  [org 0x10000]
+     8                                  
+     9                                  %ifndef KERNEL_ENTRY
+    10                                  %define KERNEL_ENTRY 0x20000
+    11                                  %endif
+    12                                  
+    13                                  start_payload:
+    14 00000000 FA                          cli
+    15                                  
+    16                                      ; CS already = 0x1000 (MBR did jmp 0x1000:0).  Point DS/ES there too so
+    17                                      ; that 16-bit memory operands resolve to the real load address 0x10000.
+    18 00000001 B80010                      mov     ax, 0x1000
+    19 00000004 8ED8                        mov     ds, ax
+    20 00000006 8EC0                        mov     es, ax
+    21 00000008 31C0                        xor     ax, ax
+    22 0000000A 8ED0                        mov     ss, ax
+    23 0000000C BC007C                      mov     sp, 0x7c00
+    24                                  
+    25 0000000F 8816[2E01]                  mov     [boot_drive], dl
+    26                                  
+    27                                      ; ---- A20 (gate bit only, never touch bit0 = fast reset) ----
+    28 00000013 E492                        in      al, 0x92
+    29 00000015 0C02                        or      al, 0x02
+    30 00000017 E692                        out     0x92, al
+    31                                  
+    32                                      ; ---- load GDT ----
+    33 00000019 0F0116[2801]                lgdt    [gdt_desc]
+    34                                  
+    35                                      ; ---- enter protected mode ----
+    36 0000001E 0F20C0                      mov     eax, cr0
+    37 00000021 6683C801                    or      eax, 0x01
+    38 00000025 0F22C0                      mov     cr0, eax
+    39                                  
+    40                                      ; far jump with a real 32-bit offset (nasm would emit a truncated 16-bit
+    41                                      ; offset here because we are still in [bits 16])
+    42 00000028 66EA                        db      0x66, 0xEA
+    43 0000002A [30000000]                  dd      pm_entry
+    44 0000002E 0800                        dw      0x08
+    45                                  
+    46                                  ; ------------------------------------------------------------
+    47                                  [bits 32]
+    48                                  pm_entry:
+    49 00000030 66B81000                    mov     ax, 0x10
+    50 00000034 8ED8                        mov     ds, ax
+    51 00000036 8EC0                        mov     es, ax
+    52 00000038 8EE0                        mov     fs, ax
+    53 0000003A 8EE8                        mov     gs, ax
+    54 0000003C 8ED0                        mov     ss, ax
+    55 0000003E BC007C0000                  mov     esp, 0x7c00
+    56                                  
+    57                                      ; ---- build page tables: identity map 0..1 GB with 2 MB pages ----
+    58                                      ; PML4 @ 0x1000, PDPT @ 0x2000, PD @ 0x3000
+    59 00000043 C70500100000032000-         mov     dword [0x1000], 0x2003        ; PML4[0] -> PDPT  (P|W)
+    59 0000004C 00                 
+    60 0000004D C70504100000000000-         mov     dword [0x1004], 0
+    60 00000056 00                 
+    61 00000057 C70500200000033000-         mov     dword [0x2000], 0x3003        ; PDPT[0] -> PD    (P|W)
+    61 00000060 00                 
+    62 00000061 C70504200000000000-         mov     dword [0x2004], 0
+    62 0000006A 00                 
+    63 0000006B B900000000                  mov     ecx, 0
+    64 00000070 BF00300000                  mov     edi, 0x3000
+    65                                  .pd_loop:
+    66 00000075 89C8                        mov     eax, ecx
+    67 00000077 C1E015                      shl     eax, 21
+    68 0000007A 0D83000000                  or      eax, 0x83                     ; PS|P|W  (2 MB page)
+    69 0000007F 8907                        mov     [edi], eax
+    70 00000081 C7470400000000              mov     dword [edi+4], 0
+    71 00000088 83C708                      add     edi, 8
+    72 0000008B 41                          inc     ecx
+    73 0000008C 81F900020000                cmp     ecx, 512
+    74 00000092 72E1                        jb      .pd_loop
+    75                                  
+    76                                      ; ---- enable PAE ----
+    77 00000094 B800100000                  mov     eax, 0x1000
+    78 00000099 0F22D8                      mov     cr3, eax
+    79 0000009C 0F20E0                      mov     eax, cr4
+    80 0000009F 83C820                      or      eax, 0x20
+    81 000000A2 0F22E0                      mov     cr4, eax
+    82                                  
+    83                                      ; ---- enable LME ----
+    84 000000A5 B9800000C0                  mov     ecx, 0xC0000080
+    85 000000AA 0F32                        rdmsr
+    86 000000AC 0D00010000                  or      eax, 0x100
+    87 000000B1 0F30                        wrmsr
+    88                                  
+    89                                      ; ---- enable paging -> long mode active ----
+    90 000000B3 0F20C0                      mov     eax, cr0
+    91 000000B6 0D00000080                  or      eax, 0x80000000
+    92 000000BB 0F22C0                      mov     cr0, eax
+    93                                  
+    94 000000BE EA[C5000000]1800            jmp     0x18:long_entry
+    95                                  
+    96                                  ; ------------------------------------------------------------
+    97                                  [bits 64]
+    98                                  long_entry:
+    99 000000C5 66B82000                    mov     ax, 0x20
+   100 000000C9 8ED8                        mov     ds, ax
+   101 000000CB 8EC0                        mov     es, ax
+   102 000000CD 8EE0                        mov     fs, ax
+   103 000000CF 8EE8                        mov     gs, ax
+   104 000000D1 8ED0                        mov     ss, ax
+   105 000000D3 BC00002000                  mov     rsp, 0x200000                 ; 2 MB stack top
+   106 000000D8 4831ED                      xor     rbp, rbp
+   107                                  
+   108                                      ; enable SSE before any C code (MSVC emits movups for struct copies)
+   109 000000DB 0F20C0                      mov     rax, cr0
+   110 000000DE 4883E0FB                    and     rax, 0xFFFFFFFFFFFFFFFB       ; clear EM
+   111 000000E2 4883C822                    or      rax, 0x22                     ; MP | NE
+   112 000000E6 0F22C0                      mov     cr0, rax
+   113 000000E9 0F20E0                      mov     rax, cr4
+   114 000000EC 480D00060000                or      rax, 0x600                    ; OSFXSR | OSXMMEXCPT
+   115 000000F2 0F22E0                      mov     cr4, rax
+   116 000000F5 DBE3                        fninit
+   117                                  
+   118 000000F7 B8E0200200                  mov     rax, KERNEL_ENTRY
+   119 000000FC FFE0                        jmp     rax
+   120                                  
+   121                                  ; ------------------------------------------------------------
+   122                                  [bits 16]
+   123 000000FE 90<rep 2h>              align 8
+   124                                  gdt:
+   125 00000100 0000000000000000            dq 0
+   126 00000108 FFFF0000009ACF00            dq 0x00CF9A000000FFFF                 ; 08 : 32-bit code
+   127 00000110 FFFF00000092CF00            dq 0x00CF92000000FFFF                 ; 10 : data
+   128 00000118 FFFF0000009AAF00            dq 0x00AF9A000000FFFF                 ; 18 : 64-bit code
+   129 00000120 FFFF00000092AF00            dq 0x00AF92000000FFFF                 ; 20 : 64-bit data
+   130                                  gdt_end:
+   131                                  
+   132                                  gdt_desc:
+   133 00000128 2700                        dw gdt_end - gdt - 1
+   134 0000012A [00010000]                  dd gdt
+   135                                  
+   136 0000012E 00                      boot_drive: db 0
+   137                                  
+   138                                  ; pad to 64 KB so kernel lands exactly at 0x20000
+   139 0000012F 00<rep FED1h>           times 0x10000-($-$$) db 0

@@ -1,7 +1,7 @@
-OBJS_BOOTPACK = bootpack.obj naskfunc.obj hankaku.obj graphic.obj dsctbl.obj \
+OBJS_BOOTPACK = bootpack.obj naskfunc.obj alloca.obj hankaku.obj graphic.obj dsctbl.obj \
 		int.obj fifo.obj keyboard.obj mouse.obj memory.obj sheet.obj timer.obj \
 		mtask.obj window.obj console.obj file.obj ata.obj tek.obj ui.obj pe.obj ntfs.obj cn.obj \
-		sys.obj part.obj ui2.obj lang.obj net.obj gdi.obj menu.obj reg.obj sound.obj installer.obj netapp.obj netcheck.obj cnfont.obj font.obj user.obj svc.obj sched.obj gp.obj tm2.obj
+		sys.obj part.obj ui2.obj lang.obj net.obj gdi.obj menu.obj reg.obj sound.obj installer.obj netapp.obj netcheck.obj cnfont.obj font.obj user.obj svc.obj sched.obj gp.obj tm2.obj recycle.obj wallpaper.obj search.obj log.obj jpeg.obj viewer.obj dbg.obj ntp.obj assoc.obj pkg.obj pnp.obj usb.obj ime.obj ime_tab.obj dispset.obj drv.obj pci.obj drvreg.obj video.obj about.obj crypt.obj ntlm.obj smb2.obj
 
 TOOLPATH = ../../z_tools/
 INCPATH  = ../../z_tools/haribote/
@@ -26,7 +26,7 @@ DEL      = del
 default :
 	$(MAKE) mbr.bin
 	$(MAKE) ipl32.bin
-	$(MAKE) haribote.sys
+	$(MAKE) SystemKernel.exe
 
 # ?t?@?C???????K??
 
@@ -53,8 +53,8 @@ bootpack.bim : $(OBJS_BOOTPACK) Makefile
 bootpack.hrb : bootpack.bim Makefile
 	$(BIM2HRB) bootpack.bim bootpack.hrb 0
 
-haribote.sys : asmhead.bin bootpack.hrb Makefile
-	copy /B asmhead.bin+bootpack.hrb haribote.sys
+SystemKernel.exe : asmhead.bin bootpack.hrb Makefile
+	copy /B asmhead.bin+bootpack.hrb SystemKernel.exe
 
 # ???K??
 
@@ -82,5 +82,5 @@ src_only :
 	$(MAKE) clean
 	-$(DEL) mbr.bin
 	-$(DEL) ipl32.bin
-	-$(DEL) haribote.sys
+	-$(DEL) SystemKernel.exe
 

@@ -451,7 +451,7 @@ static void logon_draw(struct LOGON *d)
 		gdi_pen(&dc, d->field != 0 ? gdi_rgb(74,154,224) : gdi_rgb(136,136,136));
 		gdi_roundrect(&dc, bx0, by0, bx1, by1, 8);
 		if (d->pwn == 0) {
-			utxt(sht, bx0 + 12, by0 + 6, gdi_rgb(136,136,136), gdi_rgb(255,255,255), L_USR_PASS);
+			utxt(sht, bx0 + 12, by0 + 7, gdi_rgb(110,110,110), gdi_rgb(255,255,255), "\xc3\xdc\xc2\xeb");
 		} else {
 			for (i = 0; i < d->pwn && i < 20; i++) {
 				int px = bx0 + 12 + i * 10;
@@ -467,7 +467,7 @@ static void logon_draw(struct LOGON *d)
 	}
 	gdi_brush(&dc, gdi_rgb(42,106,176));
 	gdi_roundrect(&dc, cx + 100, cy + 92, cx + 140, cy + 124, 6);
-	utxt(sht, cx + 112, cy + 98, gdi_rgb(255,255,255), gdi_rgb(42,106,176), L_USR_LOGIN);
+	utxt(sht, cx + 112, cy + 99, gdi_rgb(255,255,255), gdi_rgb(42,106,176), "\xb5\xc7\xc2\xbc");
 
 	/* 左下角：切换用户提示 */
 	utxt(sht, 24, h - 40, gdi_rgb(154,176,200), gdi_rgb(10,26,58), L_USR_SWITCH);
@@ -627,6 +627,7 @@ void logon_task(struct SHEET *sht, int dummy, char *arg)
 				msg = fifo32_get(&task->fifo);
 				io_sti();
 				g_logon_msg = msg;
+				if (msg < 0x7001) { dbg_str("LM:"); dbg_dec(msg); dbg_str("\r\n"); }
 				if (msg == 0x7001) {	/* 每秒刷新时钟 */
 					timer_settime(tm, 100);
 					logon_clock(&d);
@@ -634,11 +635,13 @@ void logon_task(struct SHEET *sht, int dummy, char *arg)
 						d.msg_tick++;
 						if (d.msg_tick >= 4) {	/* 演示模式：4 秒后自动登录 */
 							i = logon_try(&d);
-							if (i >= 0) {
+							dbg_num("LT", i);
+						if (i >= 0) {
 								g_cur_user = i;
 								timer_cancelall(&task->fifo);
 								user_apply_session();
 								g_logon_done = 1;
+			dbg_str("LGok\r\n");
 								logon_sht = 0;
 								sheet_slide(sht, -2048, -2048);
 								sheet_updown(sht, -1);
@@ -672,19 +675,21 @@ void logon_task(struct SHEET *sht, int dummy, char *arg)
 				}
 				d.msg[0] = 0;
 				logon_draw(&d);
-			} else if (msg == 256 + 13) {
+			} else if (msg == 256 + 13 || msg == 256 + 10 || msg == 256 + 0x1c) {
 				i = logon_try(&d);
+				dbg_num("LT", i);
 				if (i >= 0) {
 					g_cur_user = i;
 					timer_cancelall(&task->fifo);
 					user_apply_session();
 					g_logon_done = 1;
+					dbg_str("LOGON OK\r\n");
 					logon_sht = 0;
 					sheet_slide(sht, -2048, -2048);
 					sheet_updown(sht, -1);
 					desktop_refresh_all();
-					gui_close_self(sht);
-					return;
+										gui_close_self(sht);
+										return;
 				}
 				logon_draw(&d);
 			} else if (256 <= msg && msg <= 511) {
@@ -706,10 +711,10 @@ void ui_open_logon(void)
 {
 	struct TASK *task;
 	struct SHTCTL *shtctl = (struct SHTCTL *) *((int *) 0x0fe4);
-	int w = 1024, h = 744;
+	int w = 1024, h = 768;
 	if (shtctl != 0) {
 		w = shtctl->xsize;
-		h = shtctl->ysize - 24;
+		h = shtctl->ysize;			/* 全屏覆盖：连任务栏区域一起盖住 */
 	}
 	logon_sht = gui_open((int) &logon_task, L_USR_WELCOME, w, h, 0, 0, &task);
 	if (logon_sht != 0) {
@@ -717,6 +722,7 @@ void ui_open_logon(void)
 		if (shtctl != 0) {
 			sheet_updown(logon_sht, shtctl->top);	/* 提到最上层（鼠标层之下） */
 		}
+		keywin_on(logon_sht);		/* 键盘焦点交给登录窗口 */
 	}
 	return;
 }

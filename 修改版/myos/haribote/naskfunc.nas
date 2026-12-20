@@ -148,6 +148,8 @@ _asm_inthandler20:
 		PUSH	ES
 		PUSH	DS
 		PUSHAD
+		MOV		AL,0x60
+		OUT		0x0020,AL		; 提前 EOI：C 侧再发一次也无害，避免 PIC 卡在服务状态
 		MOV		EAX,ESP
 		PUSH	EAX
 		MOV		AX,SS
@@ -164,6 +166,8 @@ _asm_inthandler21:
 		PUSH	ES
 		PUSH	DS
 		PUSHAD
+		MOV		AL,0x61
+		OUT		0x0020,AL		; 提前 EOI（键盘 IRQ1）
 		MOV		EAX,ESP
 		PUSH	EAX
 		MOV		AX,SS

@@ -2,6 +2,7 @@
 
 #include "bootpack.h"
 #include <stdio.h>
+#include "string.h"
 
 #define MSG_CLICK	0x2000
 #define MSG_UP		0x1048
@@ -99,9 +100,12 @@ struct SHEET *gui_open(int eip, char *title, int w, int h, int arg1, char *arg2,
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
 	struct SHTCTL *shtctl = (struct SHTCTL *) *((int *) 0x0fe4);
 	struct SHEET *sht = sheet_alloc(shtctl);
-	unsigned char *buf = (unsigned char *) memman_alloc_4k(memman, w * h);
+	unsigned char *buf = (unsigned char *) memman_alloc_4k(memman, w * h * 4);
 	struct TASK *task = task_alloc();
 	int *gfifo = (int *) memman_alloc_4k(memman, 128 * 4);
+	if (sht == 0 || buf == 0 || task == 0 || gfifo == 0) {
+		kernel_panic("0x0000001A", "MEMORY MANAGEMENT");
+	}
 
 	sheet_setbuf(sht, buf, w, h, -1);
 	make_window8(buf, w, h, title, 0);
@@ -148,7 +152,11 @@ void gui_close_self(struct SHEET *sht)
 	struct SHTCTL *shtctl = (struct SHTCTL *) *((int *) 0x0fe4);
 	struct FIFO32 *sysfifo = (struct FIFO32 *) *((int *) 0x0fec);
 	fifo32_put(sysfifo, 3000 + (int) (sht - shtctl->sheets0));
-	return;
+	/* 任务不能 return：asm_end_app 会恢复到已失效的栈并跑飞。
+	   这里原地挂起，由主循环 close_guiwin() 回收（task_sleep + 释放资源）。 */
+	for (;;) {
+		io_hlt();
+	}
 }
 
 /* ================= 文件管理器（资源管理器风格） ================= */
@@ -174,6 +182,13 @@ void gui_close_self(struct SHEET *sht)
 #define MI_REFRESH	6
 #define MI_UP		7
 #define MI_ABOUT	8
+#define MI_COPY		9
+#define MI_PASTE	10
+
+/* 文件复制剪贴板：源目录簇 + 8.3 文件名 */
+static unsigned int clip_cl = 0;
+static char clip_name[13] = "";
+static int clip_valid = 0;
 
 struct FMPATH {
 	char name[13];
@@ -214,8 +229,8 @@ static void fm_icon(unsigned char *buf, int xs, int x, int y, int attr, char *na
 	if ((attr & 0x10) != 0) {		/* 文件夹 */
 		boxfill8(buf, xs, COL8_ffff00, x, y + 3, x + 15, y + 14);
 		boxfill8(buf, xs, COL8_ffff00, x + 1, y + 1, x + 7, y + 3);
-		boxfill8(buf, xs, COL8_808080, x, y + 14, x + 15, y + 14);
-		boxfill8(buf, xs, COL8_808080, x + 15, y + 3, x + 15, y + 14);
+		boxfill8(buf, xs, COL8_848484, x, y + 14, x + 15, y + 14);
+		boxfill8(buf, xs, COL8_848484, x + 15, y + 3, x + 15, y + 14);
 		boxfill8(buf, xs, COL8_ffffff, x + 2, y + 5, x + 13, y + 5);
 		return;
 	}
@@ -226,7 +241,7 @@ static void fm_icon(unsigned char *buf, int xs, int x, int y, int attr, char *na
 		boxfill8(buf, xs, COL8_000000, x + 1, y + 7, x + 14, y + 7);
 		return;
 	}
-	if (uiext(name, ".hrb") != 0) {		/* 应用：绿色程序窗 */
+	if (uiext(name, ".exe") != 0) {		/* 应用：绿色程序窗 */
 		boxfill8(buf, xs, COL8_000000, x, y + 1, x + 15, y + 15);
 		boxfill8(buf, xs, COL8_00ff00, x + 1, y + 2, x + 14, y + 14);
 		boxfill8(buf, xs, COL8_ffffff, x + 1, y + 2, x + 14, y + 5);
@@ -234,13 +249,36 @@ static void fm_icon(unsigned char *buf, int xs, int x, int y, int attr, char *na
 		return;
 	}
 	if (uiext(name, ".sys") != 0) {		/* 系统文件：方块 */
-		boxfill8(buf, xs, COL8_808080, x + 1, y + 1, x + 14, y + 14);
+		boxfill8(buf, xs, COL8_848484, x + 1, y + 1, x + 14, y + 14);
 		boxfill8(buf, xs, COL8_c6c6c6, x + 3, y + 3, x + 12, y + 12);
 		boxfill8(buf, xs, COL8_000000, x + 6, y + 6, x + 9, y + 9);
 		return;
 	}
+	if (uiext(name, ".dll") != 0) {		/* 动态链接库：青色方块 */
+		boxfill8(buf, xs, COL8_000000, x, y + 1, x + 15, y + 15);
+		boxfill8(buf, xs, COL8_008484, x + 1, y + 2, x + 14, y + 14);
+		boxfill8(buf, xs, COL8_ffffff, x + 3, y + 4, x + 12, y + 7);
+		boxfill8(buf, xs, COL8_ffffff, x + 3, y + 9, x + 12, y + 12);
+		return;
+	}
+	if (uiext(name, ".jpg") != 0 || uiext(name, ".png") != 0 ||
+			uiext(name, ".bmp") != 0) {	/* 图像：拼贴色块 */
+		boxfill8(buf, xs, COL8_848484, x + 1, y + 1, x + 14, y + 14);
+		boxfill8(buf, xs, COL8_ffff00, x + 2, y + 2, x + 7, y + 7);
+		boxfill8(buf, xs, COL8_0080ff, x + 8, y + 2, x + 13, y + 7);
+		boxfill8(buf, xs, COL8_ff0000, x + 2, y + 8, x + 7, y + 13);
+		boxfill8(buf, xs, COL8_00ff00, x + 8, y + 8, x + 13, y + 13);
+		return;
+	}
+	if (uiext(name, ".wav") != 0) {		/* 音频：音符方块 */
+		boxfill8(buf, xs, COL8_848484, x + 1, y + 1, x + 14, y + 14);
+		boxfill8(buf, xs, COL8_c6c6c6, x + 3, y + 3, x + 12, y + 12);
+		boxfill8(buf, xs, COL8_000000, x + 6, y + 4, x + 7, y + 11);
+		boxfill8(buf, xs, COL8_000000, x + 8, y + 5, x + 11, y + 6);
+		return;
+	}
 	/* 文本文档：白纸折角 */
-	boxfill8(buf, xs, COL8_808080, x, y + 1, x + 12, y + 15);
+	boxfill8(buf, xs, COL8_848484, x, y + 1, x + 12, y + 15);
 	boxfill8(buf, xs, COL8_ffffff, x + 1, y + 2, x + 11, y + 14);
 	boxfill8(buf, xs, COL8_ffffff, x + 12, y + 1, x + 14, y + 3);
 	boxfill8(buf, xs, COL8_000000, x + 3, y + 5, x + 10, y + 5);
@@ -268,11 +306,18 @@ static char *fm_typename(struct FAT32ENT *e)
 	if (uiext(e->name, ".exe") != 0) {
 		return L_FM_T_EXE;
 	}
-	if (uiext(e->name, ".hrb") != 0) {
-		return L_FM_T_APP;
-	}
 	if (uiext(e->name, ".sys") != 0) {
 		return L_FM_T_SYS;
+	}
+	if (uiext(e->name, ".dll") != 0) {
+		return L_FM_T_DLL;
+	}
+	if (uiext(e->name, ".jpg") != 0 || uiext(e->name, ".png") != 0 ||
+			uiext(e->name, ".bmp") != 0) {
+		return L_FM_T_IMG;
+	}
+	if (uiext(e->name, ".wav") != 0) {
+		return L_FM_T_WAV;
 	}
 	return L_FM_T_TXT;
 }
@@ -387,13 +432,47 @@ static void fm_editbar(struct FMDATA *d)
 	return;
 }
 
+/* #47 通用垂直滚动条：内容超出可视高度时，右侧轨道 + 滑块；
+ * 轨道上半点击向上翻页，下半点击向下翻页；方向键已滚动列表。
+ * 拖拽滑块依赖鼠标移动事件通道，当前未投递（见清单 #36/#47 限制）。 */
+static void fm_scrollbar(struct FMDATA *d)
+{
+	struct SHEET *sht = d->sht;
+	int W = sht->bxsize, H = sht->bysize;
+	int st_y = H - FM_ST_H;
+	int top = FM_TOP - 2, bot = st_y - 4;
+	int total = fm_total(d);
+	int bar_x = W - 9;
+	int range, th, ty;
+
+	if (total <= d->rows) {
+		return;
+	}
+	boxfill8(sht->buf, W, COL8_c6c6c6, bar_x, top, W - 1, bot);
+	boxfill8(sht->buf, W, COL8_848484, bar_x, top, bar_x, bot);
+	range = bot - top;
+	th = (range * d->rows) / total;
+	if (th < 16) {
+		th = 16;
+	}
+	if (th > range) {
+		th = range;
+	}
+	ty = top + (range - th) * d->top / (total - d->rows);
+	boxfill8(sht->buf, W, COL8_848484, bar_x, ty, W - 1, ty + th - 1);
+	boxfill8(sht->buf, W, COL8_ffffff, bar_x, ty, W - 1, ty);
+	boxfill8(sht->buf, W, COL8_ffffff, bar_x, ty, bar_x, ty + th - 1);
+	boxfill8(sht->buf, W, COL8_000000, bar_x, ty + th - 1, W - 1, ty + th - 1);
+	boxfill8(sht->buf, W, COL8_000000, W - 1, ty, W - 1, ty + th - 1);
+}
+
 static void fm_draw(struct FMDATA *d)
 {
 	struct SHEET *sht = d->sht;
 	char nm[16], sz[16], path[64];
 	struct FAT32ENT e;
 	int i, row, y, fg, bg, W, H, st_y;
-	int mx, x1, x2, x3, x4, x5, xsz, xtp;
+	int mx, x1, x2, x3, x4, x5, xsz, xtp, LX;
 
 	W = sht->bxsize;
 	H = sht->bysize;
@@ -405,6 +484,7 @@ static void fm_draw(struct FMDATA *d)
 	if (d->rows > 40) {
 		d->rows = 40;
 	}
+	LX = 112;
 	xsz = W - 176;
 	xtp = W - 96;
 
@@ -444,16 +524,15 @@ static void fm_draw(struct FMDATA *d)
 		fm_text(sht, 50, FM_AD_Y + 4, COL8_000000, COL8_ffffff, path);
 	}
 
-	/* 列头 */
-	boxfill8(sht->buf, W, COL8_c6c6c6, 8, FM_HD_Y, W - 9, FM_HD_Y + 17);
-	boxfill8(sht->buf, W, COL8_ffffff, 8, FM_HD_Y, W - 9, FM_HD_Y);
-	boxfill8(sht->buf, W, COL8_848484, 8, FM_HD_Y + 17, W - 9, FM_HD_Y + 17);
-	fm_text(sht, 36, FM_HD_Y + 1, COL8_000000, COL8_c6c6c6, L_FM_NAME);
+	boxfill8(sht->buf, W, COL8_c6c6c6, LX, FM_HD_Y, W - 9, FM_HD_Y + 17);
+	boxfill8(sht->buf, W, COL8_ffffff, LX, FM_HD_Y, W - 9, FM_HD_Y);
+	boxfill8(sht->buf, W, COL8_848484, LX, FM_HD_Y + 17, W - 9, FM_HD_Y + 17);
+	fm_text(sht, LX + 28, FM_HD_Y + 1, COL8_000000, COL8_c6c6c6, L_FM_NAME);
 	fm_text(sht, xsz, FM_HD_Y + 1, COL8_000000, COL8_c6c6c6, L_FM_SIZE);
 	fm_text(sht, xtp, FM_HD_Y + 1, COL8_000000, COL8_c6c6c6, L_FM_TYPE);
 
 	/* 列表区 */
-	boxfill8(sht->buf, W, COL8_ffffff, 8, FM_TOP - 2, W - 9, st_y - 4);
+	boxfill8(sht->buf, W, COL8_ffffff, LX, FM_TOP - 2, W - 9, st_y - 4);
 	for (i = 0; i < d->rows; i++) {
 		row = d->top + i;
 		if (row >= fm_total(d)) {
@@ -465,10 +544,10 @@ static void fm_draw(struct FMDATA *d)
 		y = FM_TOP + i * 16;
 		bg = (row == d->sel) ? COL8_000080 : COL8_ffffff;
 		fg = (row == d->sel) ? COL8_ffffff : COL8_000000;
-		boxfill8(sht->buf, W, bg, 8, y, W - 9, y + 15);
-		fm_icon(sht->buf, W, 14, y, e.attr, e.name);
+		boxfill8(sht->buf, W, bg, LX, y, W - 9, y + 15);
+		fm_icon(sht->buf, W, LX + 6, y, e.attr, e.name);
 		uipad(nm, e.name, 12);
-		putfonts8_asc(sht->buf, W, 36, y, fg, nm);
+		putfonts8_asc(sht->buf, W, LX + 28, y, fg, nm);
 		if ((e.attr & 0x10) != 0) {
 			putfonts8_asc(sht->buf, W, xsz, y, fg, "<DIR>");
 		} else if (e.name[0] == '.' && e.name[1] == '.') {
@@ -479,6 +558,49 @@ static void fm_draw(struct FMDATA *d)
 		}
 		fm_text(sht, xtp, y, fg, bg, fm_typename(&e));
 	}
+	fm_scrollbar(d);
+	/* left drive pane */
+	{
+		int dy0, di, dn, dw, ry;
+		char dl[4], dt[40];
+
+		dy0 = FM_TOP - 2;
+		boxfill8(sht->buf, W, COL8_ffffff, 8, dy0, LX - 6, st_y - 4);
+		boxfill8(sht->buf, W, COL8_848484, LX - 7, dy0, LX - 6, st_y - 4);
+		boxfill8(sht->buf, W, COL8_848484, 8, dy0, LX - 6, dy0 + 16);
+		fm_text(sht, 14, dy0 + 1, COL8_000000, COL8_848484, "DRIVES");
+		if (part_count() == 0) { part_scan(); }
+		dn = part_count();
+		if (dn > 4) { dn = 4; }
+		for (di = 0; di < 8; di++) {
+			ry = dy0 + 22 + di * 18;
+			if (part_get(di) == 0) { continue; }
+			if (ry + 16 > st_y - 6) {
+				break;
+			}
+			if (ry < dy0) { break; }
+			drv_letter(di, dl);
+			boxfill8(sht->buf, W, COL8_ffffff, 12, ry, LX - 10, ry + 15);
+			boxfill8(sht->buf, W, COL8_848484, 12, ry + 15, LX - 10, ry + 15);
+			fm_icon(sht->buf, W, 14, ry, 0x10, "DRV");
+			dt[0] = dl[0];
+			dt[1] = ':';
+			dt[2] = ' ';
+			dt[3] = 0;
+			dw = 0;
+			{
+				char *tn = part_typename(part_get(di)->type);
+				while (tn[dw] != 0 && dw < 12) {
+					dt[3 + dw] = tn[dw];
+					dw++;
+				}
+			}
+			dt[3 + dw] = 0;
+			putfonts8_asc(sht->buf, W, 34, ry, COL8_000000, dt);
+		}
+	}
+
+	/* 列头 */
 	sheet_refresh(sht, 3, 22, W - 3, H - 3);
 	fm_status(d, (d->msg[0] != 0) ? d->msg : 0);
 	return;
@@ -589,7 +711,7 @@ static void fm_open_sel(struct FMDATA *d)
 		fm_enter(d, &e);
 		return;
 	}
-	if (uiext(e.name, ".exe") != 0 || uiext(e.name, ".hrb") != 0) {
+	if (uiext(e.name, ".exe") != 0) {
 		if (d->depth != 0) {
 			uipad(d->msg, (char *) L_FM_EXE_ROOT, 47);
 			fm_draw(d);
@@ -694,9 +816,11 @@ static void fm_delete_sel(struct FMDATA *d)
 	if (e.name[0] == '.' && e.name[1] == '.') {
 		return;
 	}
-	rc = f32_delete_at(fm_cwd(d), e.name);
-	if (rc == -4) {
+	rc = recycle_put(fm_cwd(d), e.name);
+	if (rc == -2) {
 		uipad(d->msg, (char *) L_FM_DELDIR, 47);
+	} else if (rc == -3) {
+		fm_msgset(d, (char *) L_FM_DELETED, e.name, 0);
 	} else {
 		fm_msgset(d, (char *) L_FM_DELETED, e.name, rc);
 	}
@@ -704,12 +828,57 @@ static void fm_delete_sel(struct FMDATA *d)
 	return;
 }
 
+/* 复制选定文件到剪贴板（目录暂不复制，最小闭环） */
+static void fm_copy_sel(struct FMDATA *d)
+{
+	struct FAT32ENT e;
+	if (fm_rowent(d, d->sel, &e) == 0) {
+		return;
+	}
+	if ((e.attr & 0x10) != 0) {
+		return;
+	}
+	clip_cl = fm_cwd(d);
+	strncpy(clip_name, e.name, 12);
+	clip_name[12] = 0;
+	clip_valid = 1;
+	fm_msgset(d, (char *) L_MN_COPY, e.name, 0);
+	return;
+}
+
+/* 把剪贴板文件粘贴到当前目录（同名不覆盖） */
+static void fm_paste_sel(struct FMDATA *d)
+{
+	struct FAT32ENT e;
+	int size, rc;
+	unsigned char *data;
+
+	if (clip_valid == 0) {
+		return;
+	}
+	if (f32_find_at(fm_cwd(d), clip_name, &e) != 0) {
+		uipad(d->msg, (char *) L_FM_ERR, 47);	/* 同名冲突 */
+		return;
+	}
+	data = f32_read_at(clip_cl, clip_name, &size);
+	if (data == 0) {
+		return;
+	}
+	rc = f32_create_at(fm_cwd(d), clip_name, (char *) data, size);
+	if (rc != 0) {
+		uipad(d->msg, (char *) L_FM_ERR, 47);
+	} else {
+		fm_refresh(d);
+	}
+	return;
+}
+
 /* 右键菜单 */
 static void fm_menu(struct FMDATA *d, int mx, int my)
 {
 	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
-	static char *items[7];
-	static int ids[7];
+	static char *items[10];
+	static int ids[10];
 	struct FAT32ENT e;
 	int n = 0, isdir = 0, x = d->sht->vx0 + mx, y = d->sht->vy0 + my;
 
@@ -722,6 +891,14 @@ static void fm_menu(struct FMDATA *d, int mx, int my)
 	if (isdir == 0) {
 		items[n] = L_MN_VIEW;
 		ids[n] = MI_VIEW;
+		n++;
+		items[n] = L_MN_COPY;
+		ids[n] = MI_COPY;
+		n++;
+	}
+	if (clip_valid != 0) {
+		items[n] = L_MN_PASTE;
+		ids[n] = MI_PASTE;
 		n++;
 	}
 	items[n] = L_FM_NEWF;
@@ -766,6 +943,10 @@ static void fm_menubar(struct FMDATA *d, int x)
 		items[n] = L_FM_UP;			ids[n] = MI_UP;			n++;
 	} else if (x < x3) {			/* 编辑 */
 		items[n] = L_MN_OPEN;		ids[n] = MI_OPEN;		n++;
+		items[n] = L_MN_COPY;		ids[n] = MI_COPY;		n++;
+		if (clip_valid != 0) {
+			items[n] = L_MN_PASTE;	ids[n] = MI_PASTE;		n++;
+		}
 		items[n] = L_MN_DELETE;		ids[n] = MI_DELETE;		n++;
 		items[n] = L_MN_REFRESH;	ids[n] = MI_REFRESH;	n++;
 	} else if (x < x4) {			/* 查看 */
@@ -792,6 +973,10 @@ static void fm_menu_act(struct FMDATA *d, int id)
 		fm_new(d, 2);
 	} else if (id == MI_DELETE) {
 		fm_delete_sel(d);
+	} else if (id == MI_COPY) {
+		fm_copy_sel(d);
+	} else if (id == MI_PASTE) {
+		fm_paste_sel(d);
 	} else if (id == MI_REFRESH) {
 		fm_refresh(d);
 	} else if (id == MI_ABOUT) {
@@ -811,7 +996,7 @@ void fm_task(struct SHEET *sht, int dummy, char *arg)
 {
 	struct TASK *task = task_now();
 	struct FMDATA d;
-	int i, msg, x, y, t, W;
+	int i, di, msg, x, y, t, W;
 
 	d.sht = sht;
 	d.task = task;
@@ -830,7 +1015,23 @@ void fm_task(struct SHEET *sht, int dummy, char *arg)
 	d.stk[0].cl = f32_root();
 	d.stk[0].name[0] = 0;
 	task->cons = 0;
-	(void) dummy; (void) arg;
+	(void) dummy;
+
+	/* #29/#40 我的文档：优先新骨架 USERFOLDER\ADMIN（用户根目录）；
+	 * 找不到再退回旧 DOCS / MYDOCS / USER；都没有则留在根目录 */
+	if (arg != 0 && strcmp(arg, "docs") == 0) {
+		struct FAT32ENT e;
+		unsigned int ucl = f32_resolve("USERFOLDER\\ADMIN", 0);
+		if (ucl >= 2) {
+			d.stk[0].cl = ucl;
+		} else if (f32_find_at(d.stk[0].cl, "DOCS", &e) != 0 ||
+				f32_find_at(d.stk[0].cl, "MYDOCS", &e) != 0 ||
+				f32_find_at(d.stk[0].cl, "USER", &e) != 0) {
+			if ((e.attr & 0x10) != 0) {
+				d.stk[0].cl = e.cluster;
+			}
+		}
+	}
 
 	d.n = f32_list_at(fm_cwd(&d), d.list, 128);
 	fm_draw(&d);
@@ -880,6 +1081,45 @@ void fm_task(struct SHEET *sht, int dummy, char *arg)
 							d.top = 0;
 							fm_refresh(&d);
 						}
+					}
+					continue;
+				}
+				/* 左侧驱动器栏：点击切换盘符/分区（复用 part_mount 重新挂载） */
+				if (x < 106 && y >= FM_TOP - 2) {
+					di = (y - (FM_TOP - 2) - 22) / 18;
+					if (di >= 0 && di < part_count()) {
+						if (part_mount(di) == 0) {
+							d.depth = 0;
+							d.sel = 0;
+							d.top = 0;
+							d.stk[0].cl = f32_root();
+							d.msg[0] = 0;
+						}
+						fm_refresh(&d);
+					}
+					continue;
+				}
+				/* #47 右侧滚动条：轨道上半向上翻页、下半向下翻页 */
+				if (x >= W - 9) {
+					int total = fm_total(&d);
+					if (total > d.rows) {
+						int Hh = sht->bysize;
+						int st_y = Hh - FM_ST_H;
+						int top = FM_TOP - 2, bot = st_y - 4, range = bot - top;
+						int th = (range * d.rows) / total;
+						if (th < 16) { th = 16; }
+						if (th > range) { th = range; }
+						int ty = top + (range - th) * d.top / (total - d.rows);
+						if (y < ty) {
+							d.top -= d.rows;
+							if (d.top < 0) { d.top = 0; }
+						} else if (y > ty + th - 1) {
+							d.top += d.rows;
+							if (d.top > total - d.rows) { d.top = total - d.rows; }
+						}
+						if (d.sel < d.top) { d.sel = d.top; }
+						if (d.sel > d.top + d.rows - 1) { d.sel = d.top + d.rows - 1; }
+						fm_draw(&d);
 					}
 					continue;
 				}
@@ -960,7 +1200,20 @@ void fm_task(struct SHEET *sht, int dummy, char *arg)
 			} else if (msg == 0x2003) {		/* 窗口尺寸变了（最大化/还原） */
 				fm_draw(&d);
 			} else if (msg == MSG_LANG) {
-				window_set_title(sht, L_WIN_FM);
+				{
+		char tl[48], dl[4];
+		char *src = L_WIN_FM;
+		int k = 0;
+		drv_letter(0, dl);
+		while (src[k] != 0 && k < 28) { tl[k] = src[k]; k++; }
+		tl[k++] = ' ';
+		tl[k++] = '-';
+		tl[k++] = ' ';
+		tl[k++] = dl[0];
+		tl[k++] = dl[1];
+		tl[k] = 0;
+		window_set_title(sht, tl);
+	}
 				fm_draw(&d);
 			} else if (msg == MSG_CLOSE) {
 				gui_close_self(sht);
@@ -1278,6 +1531,163 @@ void view_task(struct SHEET *sht, int dummy, char *name)
 void ui_open_view(char *name)
 {
 	ui_open_view_ex(name, 0);
+	return;
+}
+
+/* ================= 运行对话框（#28 / #43） ================= */
+#define RUN_W	372
+#define RUN_H	152
+
+static char run_cmd[48];
+static int run_len = 0;
+
+static void run_draw(struct SHEET *sht)
+{
+	int W = sht->bxsize, x;
+
+	boxfill8(sht->buf, W, COL8_c6c6c6, 0, 0, W - 1, sht->bysize - 1);
+	boxfill8(sht->buf, W, COL8_ffffff, 3, 24, W - 4, 116);
+
+	/* 提示：输入要运行的程序名称 */
+	putcn8_asc_sht(sht, 12, 34, COL8_000000, COL8_ffffff,
+		"\xCA\xE4\xC8\xEB\xD2\xAA\xD4\xCB\xD0\xD0\xB5\xC4\xB3\xCC\xD0\xF2\xC3\xFB\xB3\xC6", -1);
+
+	/* 输入框 */
+	boxfill8(sht->buf, W, COL8_ffffff, 12, 58, W - 13, 84);
+	boxfill8(sht->buf, W, COL8_848484, 12, 58, W - 13, 58);
+	boxfill8(sht->buf, W, COL8_848484, 12, 84, W - 13, 84);
+	boxfill8(sht->buf, W, COL8_848484, 12, 58, 12, 84);
+	boxfill8(sht->buf, W, COL8_848484, W - 13, 58, W - 13, 84);
+	for (x = 0; x < run_len; x++) {
+		putcn8_asc_sht(sht, 18 + x * 9, 64, COL8_000000, COL8_ffffff,
+				&run_cmd[x], 1);
+	}
+
+	/* 按钮：确定 / 取消 */
+	boxfill8(sht->buf, W, COL8_c6c6c6, W - 180, 96, W - 102, 120);
+	boxfill8(sht->buf, W, COL8_ffffff, W - 180, 96, W - 102, 96);
+	boxfill8(sht->buf, W, COL8_848484, W - 180, 120, W - 102, 120);
+	putcn8_asc_sht(sht, W - 180 + 24, 100, COL8_000000, COL8_c6c6c6,
+		"\xC8\xB7\xB6\xA8", -1);			/* 确定 */
+	boxfill8(sht->buf, W, COL8_c6c6c6, W - 92, 96, W - 14, 120);
+	boxfill8(sht->buf, W, COL8_ffffff, W - 92, 96, W - 14, 96);
+	boxfill8(sht->buf, W, COL8_848484, W - 92, 120, W - 14, 120);
+	putcn8_asc_sht(sht, W - 92 + 24, 100, COL8_000000, COL8_c6c6c6,
+		"\xC8\xA1\xCF\xFB", -1);			/* 取消 */
+	sheet_refresh(sht, 3, 24, W - 3, RUN_H - 3);
+	return;
+}
+
+static void run_launch(void)
+{
+	struct SHTCTL *shtctl = (struct SHTCTL *) *((int *) 0x0fe4);
+	struct SHEET *c;
+
+	if (run_len == 0) {
+		return;
+	}
+	if (strcmp(run_cmd, "systemver") == 0 || strcmp(run_cmd, "about") == 0) {
+		/* #46 入口：运行 systemver 打开关于页 */
+		ui_open_about();
+		return;
+	}
+	if (strcmp(run_cmd, "calc") == 0) {
+		/* #28：计算器（现有 calc.exe，在控制台中运行表达式） */
+		c = open_console_exec("calc");
+		if (c != 0) {
+			sheet_updown(c, shtctl->top + 1);
+		}
+		return;
+	}
+	if (strcmp(run_cmd, "cmd") == 0 || strcmp(run_cmd, "console") == 0) {
+		c = open_console(shtctl, memtotal_get());
+		if (c != 0) {
+			sheet_slide(c, 160, 80);
+			sheet_updown(c, shtctl->top + 1);
+		}
+	} else {
+		/* 其它程序 / .exe / smb 命令透传到新控制台执行（#43） */
+		c = open_console_exec(run_cmd);
+		if (c != 0) {
+			sheet_updown(c, shtctl->top + 1);
+		}
+	}
+	return;
+}
+
+void run_task(struct SHEET *sht, int dummy, char *arg)
+{
+	struct TASK *task = task_now();
+	int msg, x, y;
+	(void) dummy;
+	(void) arg;
+	task->cons = 0;
+
+	run_len = 0;
+	run_cmd[0] = 0;
+	run_draw(sht);
+
+	for (;;) {
+		io_cli();
+		if (fifo32_status(&task->fifo) == 0) {
+			task_sleep(task);
+			io_sti();
+		} else {
+			msg = fifo32_get(&task->fifo);
+			io_sti();
+			if (msg == MSG_CLICK) {
+				io_cli();
+				x = fifo32_get(&task->fifo);
+				y = fifo32_get(&task->fifo);
+				io_sti();
+				if (sht->bxsize - 180 <= x && x <= sht->bxsize - 102 &&
+						96 <= y && y <= 120) {
+					run_launch();
+					gui_close_self(sht);
+				} else if (sht->bxsize - 92 <= x && y >= 96) {
+					gui_close_self(sht);
+				}
+			} else if (msg == MSG_LANG) {
+				window_set_title(sht, L_WIN_RUN);
+				run_draw(sht);
+			} else if (msg == 0x2003) {
+				run_draw(sht);
+			} else if (256 <= msg && msg <= 511) {
+				int c = msg - 256;
+				if (c == 0x0e) {				/* Backspace */
+					if (run_len > 0) {
+						run_len--;
+						run_cmd[run_len] = 0;
+						run_draw(sht);
+					}
+				} else if (c == 0x1c) {			/* 回车 */
+					run_launch();
+					gui_close_self(sht);
+				} else if (0x20 <= c && c <= 0x7e && run_len < 46) {
+					run_cmd[run_len++] = (char) c;
+					run_cmd[run_len] = 0;
+					run_draw(sht);
+				}
+			} else if (msg == MSG_CLOSE) {
+				gui_close_self(sht);
+			}
+		}
+	}
+	return;
+}
+
+void ui_open_run(void)
+{
+	struct TASK *task;
+	gui_open((int) &run_task, L_WIN_RUN, RUN_W, RUN_H, 0, 0, &task);
+	return;
+}
+
+/* 我的文档（#29）：打开文件管理器，定位用户文档目录；目录规整见 #40 */
+void ui_open_mydocs(void)
+{
+	struct TASK *task;
+	gui_open((int) &fm_task, L_WIN_FM, FM_W, FM_H, 0, "docs", &task);
 	return;
 }
 

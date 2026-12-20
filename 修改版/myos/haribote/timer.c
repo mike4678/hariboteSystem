@@ -89,6 +89,7 @@ void timer_settime(struct TIMER *timer, unsigned int timeout)
 
 void inthandler20(int *esp)
 {
+	if ((timerctl.count & 0x3f) == 0) { dbg_str("t"); }
 	struct TIMER *timer;
 	char ts = 0;
 	io_out8(PIC0_OCW2, 0x60);	/* IRQ-00受付完了をPICに通知 */
@@ -130,7 +131,11 @@ int timer_cancel(struct TIMER *timer)
 			/* 先頭だった場合の取り消し処理 */
 			t = timer->next;
 			timerctl.t0 = t;
-			timerctl.next = t->timeout;
+   if (t != 0) {
+   	timerctl.next = t->timeout;
+   } else {
+   	timerctl.next = 0x7fffffff;
+   }
 		} else {
 			/* 先頭以外の場合の取り消し処理 */
 			/* timerの一つ前を探す */
@@ -141,7 +146,9 @@ int timer_cancel(struct TIMER *timer)
 				}
 				t = t->next;
 			}
-			t->next = timer->next; /* 「timerの直前」の次が、「timerの次」を指すようにする */
+   if (t != 0) {
+   	t->next = timer->next;
+   }
 		}
 		timer->flags = TIMER_FLAGS_ALLOC;
 		io_store_eflags(e);
