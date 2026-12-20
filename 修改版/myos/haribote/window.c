@@ -129,6 +129,12 @@ static void wbtn_draw(unsigned char *buf, int xsize, int x0, int y0, char pat[14
 void make_wtitle8(unsigned char *buf, int xsize, char *title, char act)
 {
 	int tc, tbc;
+
+	/* DWM 模式：标题栏由 dwm.exe 统一绘制，这里只下发标题文本与激活状态 */
+	if (dwm_sid_of(buf) >= 0) {
+		dwm_set_title(buf, title, act);
+		return;
+	}
 	if (act != 0) {
 		tc = COL8_FFFFFF;
 		tbc = COL8_000084;
@@ -197,6 +203,10 @@ void change_wtitle8(struct SHEET *sht, char act)
 	int x, y, xsize = sht->bxsize;
 	int c, tc_new, tbc_new, tc_old, tbc_old;
 	char *buf = sht->buf;
+	if (dwm_sid_of(buf) >= 0) {
+		dwm_set_title(buf, sht->title, act);
+		return;
+	}
 	if (act != 0) {
 		tc_new  = COL8_FFFFFF;
 		tbc_new = COL8_000084;

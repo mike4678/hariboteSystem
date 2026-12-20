@@ -57,7 +57,7 @@ void menu_pop(int x, int y, char **items, int *ids, int n, struct SHEET *owner)
 		if (mn_sht == 0) {
 			return;
 		}
-		mn_buf = (unsigned char *) memman_alloc_4k(memman, MN_WMAX * MN_HMAX * 4);
+		mn_buf = dwm_buf_alloc(MN_WMAX, MN_HMAX, -1);
 		if (mn_buf == 0) {
 			return;
 		}

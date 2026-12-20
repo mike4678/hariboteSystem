@@ -1,6 +1,7 @@
 /* cn.c : 中文字库（HZK16 点阵）加载与中英混排绘制 */
 #include "bootpack.h"
 #include "cnfont.h"
+#include "dwm_proto.h"
 
 #define CN_FONT_SIZE	261696		/* 87 * 94 * 32 */
 
@@ -89,7 +90,57 @@ int putcn8_asc(unsigned char *buf, int xsize, int x, int y, int col, char *s)
 	unsigned char *p;
 	unsigned char *g;
 	char t[2];
-	int w, j, k, bits, o;
+	int w, j, k, bits, o, sid, n;
+	struct DWMCMD *cmd;
+
+	/* DWM 模式：整串（GBK 混排）交给 dwm.exe 用自己的字库绘制 */
+	sid = dwm_sid_of(buf);
+	if (sid >= 0) {
+		p = (unsigned char *) s;
+		w = 0;
+		while (*p != 0) {
+			cmd = dwm_newcmd(DWMC_TEXT, sid);
+			if (cmd == 0) {
+				break;
+			}
+			n = 0;
+			while (p[n] != 0 && n < DWM_TEXTMAX - 2) {
+				if (cn_is_lead(p[n]) && p[n + 1] != 0) {
+					if (n + 2 > DWM_TEXTMAX - 1) {
+						break;
+					}
+					cmd->text[n] = p[n];
+					cmd->text[n + 1] = p[n + 1];
+					n += 2;
+				} else {
+					cmd->text[n] = p[n];
+					n++;
+				}
+			}
+			cmd->text[n] = 0;
+			cmd->n = n;
+			cmd->x0 = x + w;
+			cmd->y0 = y;
+			cmd->c0 = col;
+			cmd->c1 = -1;
+			j = 0;
+			while (j < n) {
+				if (cn_is_lead(p[j]) && j + 1 < n) {
+					w += 16;
+					j += 2;
+				} else {
+					w += 8;
+					j++;
+				}
+			}
+			dwm_commit(cmd);
+			p += n;
+			if (n == 0) {
+				break;
+			}
+		}
+		return w;
+	}
 	p = (unsigned char *) s;
 	w = 0;
 	while (*p != 0) {

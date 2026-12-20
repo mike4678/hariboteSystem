@@ -1,18 +1,18 @@
-/* dbg.c : 串口调试输出（COM1 0x3F8，115200 8N1）
- * 用法：QEMU 加 -serial file:COM1.log，内核在这里打点，主机侧看日志定位。
+/* dbg.c : ???????COM1 0x3F8?115200 8N1?
+ * ???QEMU ? -serial file:COM1.log??????????????????
  */
 #include "bootpack.h"
 
 #define COM1 0x3F8
 
-/* 调试开关：0 = 交付版（所有打点静默，零串口开销）；1 = 排查版 */
-int dbg_on = 0;
+/* ?????0 = ??????????????????1 = ??? */
+int dbg_on = 1;
 
 static int dbg_inited = 0;
 
 static void dbg_init(void)
 {
-	io_out8(COM1 + 1, 0x00);	/* 关中断 */
+	io_out8(COM1 + 1, 0x00);	/* ??? */
 	io_out8(COM1 + 3, 0x80);	/* DLAB */
 	io_out8(COM1 + 0, 0x01);	/* 115200 */
 	io_out8(COM1 + 1, 0x00);
@@ -85,7 +85,7 @@ void dbg_dec(int v)
 	return;
 }
 
-/* 一行：标记 + 数值（可空） */
+/* ????? + ?????? */
 void dbg_num(char *tag, int v)
 {
 	dbg_str("[");
@@ -95,3 +95,4 @@ void dbg_num(char *tag, int v)
 	dbg_str("\r\n");
 	return;
 }
+

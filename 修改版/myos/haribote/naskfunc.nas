@@ -7,7 +7,7 @@
 [FILE "naskfunc.nas"]			; �\�[�X�t�@�C�������
 
 		GLOBAL	_io_hlt, _io_cli, _io_sti, _io_stihlt
-		GLOBAL	_cpu_id32
+		GLOBAL	_cpu_id32, _cpu_id32_sub
 		GLOBAL	_io_in8,  _io_in16,  _io_in32
 		GLOBAL	_io_out8, _io_out16, _io_out32
 		GLOBAL	_io_insw, _io_outsw
@@ -333,6 +333,25 @@ _cpu_id32:
 		MOV		EAX,[EBP+8]
 		MOV		EDI,[EBP+12]
 		MOV		ECX,0
+		DB		0x0F,0xA2
+		MOV		[EDI],EAX
+		MOV		[EDI+4],EBX
+		MOV		[EDI+8],ECX
+		MOV		[EDI+12],EDX
+		POP		EDI
+		POP		EBX
+		POP		EBP
+		RET
+
+; cpu_id32_sub : void cpu_id32_sub(unsigned int leaf, unsigned int sub, unsigned int *out)
+_cpu_id32_sub:
+		PUSH	EBP
+		MOV		EBP,ESP
+		PUSH	EBX
+		PUSH	EDI
+		MOV		EAX,[EBP+8]
+		MOV		ECX,[EBP+12]
+		MOV		EDI,[EBP+16]
 		DB		0x0F,0xA2
 		MOV		[EDI],EAX
 		MOV		[EDI+4],EBX

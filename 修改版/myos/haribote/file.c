@@ -315,6 +315,11 @@ int f32_list_at(unsigned int dircl, struct FAT32ENT *list, int max)
 					list[cnt].attr = e[11];
 					list[cnt].cluster = (rd16(e + 20) << 16) | rd16(e + 26);
 					list[cnt].size = rd32(e + 28);
+					list[cnt].ctime = rd16(e + 14);
+					list[cnt].cdate = rd16(e + 16);
+					list[cnt].adate = rd16(e + 18);
+					list[cnt].mtime = rd16(e + 22);
+					list[cnt].mdate = rd16(e + 24);
 				}
 				lfn[0] = 0;
 				cnt++;
@@ -402,6 +407,76 @@ int f32_find_at(unsigned int dircl, char *name, struct FAT32ENT *out)
 						out->attr = e[11];
 						out->cluster = (rd16(e + 20) << 16) | rd16(e + 26);
 						out->size = rd32(e + 28);
+						out->ctime = rd16(e + 14);
+						out->cdate = rd16(e + 16);
+						out->adate = rd16(e + 18);
+						out->mtime = rd16(e + 22);
+						out->mdate = rd16(e + 24);
+					}
+					return 1;
+				}
+			}
+		}
+		cl = f32_fatget(cl);
+	}
+	return 0;
+}
+
+/* 修改目录项属性位：attr_mask 置位的位按 attr_val 覆盖，其余保留。返回 1=成功。 */
+int f32_set_attr_at(unsigned int dircl, char *name, int attr_mask, int attr_val)
+{
+	unsigned int cl = dircl;
+	char lfn[64], dn[64], target83[11];
+	int s, off, i, hit;
+
+	if (fs.ok == 0 || dircl < 2) {
+		return 0;
+	}
+	make83x(target83, name);
+	lfn[0] = 0;
+	while (cl >= 2 && cl < CLUST_END) {
+		for (s = 0; s < fs.spc; s++) {
+			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+				return 0;
+			}
+			for (off = 0; off < 512; off += 32) {
+				unsigned char *e = secbuf + off;
+				if (e[0] == 0x00) {
+					return 0;
+				}
+				if (e[0] == 0xe5) {
+					continue;
+				}
+				if ((e[11] & 0x0f) == 0x0f) {
+					lfn_decode(lfn, 64, e);
+					continue;
+				}
+				if ((e[11] & 0x08) != 0) {
+					continue;
+				}
+				if (lfn[0] != 0) {
+					lfn_rstrip(lfn);
+					strncpy(dn, lfn, 63);
+					dn[63] = 0;
+				} else {
+					name83str(dn, e);
+				}
+				lfn[0] = 0;
+				hit = name_ci_eq(dn, name);
+				if (hit == 0) {
+					hit = 1;
+					for (i = 0; i < 11; i++) {
+						if (upchar(e[i]) != upchar(target83[i])) {
+							hit = 0;
+							break;
+						}
+					}
+				}
+				if (hit != 0) {
+					unsigned char na = (unsigned char)((e[11] & ~attr_mask) | (attr_val & attr_mask));
+					e[11] = na;
+					if (ata_writesect(f32_clba(cl) + s, secbuf) != 0) {
+						return 0;
 					}
 					return 1;
 				}
@@ -628,11 +703,116 @@ struct FAT32ENT *f32_find(char *name)
 					ent.attr = e[11];
 					ent.cluster = (rd16(e + 20) << 16) | rd16(e + 26);
 					ent.size = rd32(e + 28);
+					ent.ctime = rd16(e + 14);
+					ent.cdate = rd16(e + 16);
+					ent.adate = rd16(e + 18);
+					ent.mtime = rd16(e + 22);
+					ent.mdate = rd16(e + 24);
 					return &ent;
 				}
 			}
 		}
 		cl = f32_fatget(cl);
+	}
+	return 0;
+}
+
+/* 去掉 .exe 后缀（不区分大小写），就地写回 dst */
+static void strip_exe(char *dst, char *src, int max)
+{
+	int i = 0, n = 0;
+	while (src[i] != 0 && n < max - 1) {
+		dst[n++] = src[i];
+		i++;
+	}
+	dst[n] = 0;
+	if (n >= 4 && dst[n - 4] == '.' &&
+		upchar(dst[n - 3]) == 'E' && upchar(dst[n - 2]) == 'X' && upchar(dst[n - 1]) == 'E') {
+		dst[n - 4] = 0;
+	}
+}
+
+static int exe_match(char *ent_name, char *base)
+{
+	char a[16], b[16];
+	strip_exe(a, ent_name, 16);
+	strip_exe(b, base, 16);
+	return name_ci_eq(a, b);
+}
+
+static int f32_search_rec(unsigned int cl, char *base, struct FAT32ENT *out, int depth)
+{
+	struct FAT32ENT list[48];
+	int n, i;
+
+	if (depth > 3 || cl < 2 || cl >= CLUST_END) {
+		return 0;
+	}
+	n = f32_list_at(cl, list, 48);
+	for (i = 0; i < n; i++) {
+		if ((list[i].attr & 0x10) != 0) {
+			if (f32_search_rec(list[i].cluster, base, out, depth + 1) != 0) {
+				return 1;
+			}
+		} else if (exe_match(list[i].name, base) != 0) {
+			*out = list[i];
+			return 1;
+		}
+	}
+	return 0;
+}
+
+/* 在全局变量 systempath 指定的目录及其子目录下查找程序（控制台 PATH 搜索）。
+ * systempath 支持分号分隔的多个目录（如 "SYSTEM;UTIL"），逐段搜索。 */
+/* 规整 PATH 单段：去掉首尾分隔符/空白，折叠连续分隔符，丢弃空段/纯点段 */
+static void path_trim(char *dst, char *src, int max)
+{
+	int i = 0, j = 0;
+	if (dst == 0 || max <= 0) { return; }
+	while (src[i] != 0 && (src[i] == '/' || src[i] == '\\' || src[i] == ' ')) { i++; }
+	while (src[i] != 0 && j < max - 1) {
+		if (src[i] == '/' || src[i] == '\\') {
+			if (j > 0 && dst[j - 1] != '/') { dst[j++] = '/'; }
+			i++; continue;
+		}
+		dst[j++] = src[i++];
+	}
+	while (j > 0 && (dst[j - 1] == '/' || dst[j - 1] == '.')) { j--; }
+	dst[j] = 0;
+	return;
+}
+
+struct FAT32ENT *f32_search_path(char *base, struct FAT32ENT *out)
+{
+	char *sp, *seg, save;
+	unsigned int cl;
+
+	if (out == 0) {
+		return 0;
+	}
+	sp = reg_get("systempath");
+	if (sp == 0 || sp[0] == 0) {
+		sp = "SYSTEM";
+	}
+	seg = sp;
+	while (seg != 0 && *seg != 0) {
+		char *semi = seg;
+		while (*semi != 0 && *semi != ';') {
+			semi++;
+		}
+		save = *semi;
+		*semi = 0;
+		char segbuf[64];
+		path_trim(segbuf, seg, sizeof(segbuf));
+		cl = (segbuf[0] != 0) ? f32_resolve(segbuf, 0) : 0;
+		if (cl >= 2) {
+			if (f32_search_rec(cl, base, out, 0) != 0) {
+				*semi = save;
+				return out;
+			}
+		}
+		*semi = save;
+		seg = (save == 0) ? 0 : semi + 1;
 	}
 	return 0;
 }
@@ -1298,6 +1478,249 @@ int f32_delete_at(unsigned int dircl, char *name)
 		cl = f32_fatget(cl);
 	}
 	return -2;
+}
+
+/* 摘除目录项（LFN + 短名标 0xe5），保留数据簇链；0 成功，-2 不存在 */
+static int f32_unlink_at(unsigned int dircl, char *name)
+{
+	unsigned int cl = dircl;
+	static struct SLOT lfn_slots[16];
+	static char lfn[64], dn[64];
+	char target83[11];
+	int s, off, i, hit, lfn_n, k;
+
+	if (fs.ok == 0 || dircl < 2) {
+		return -1;
+	}
+	make83x(target83, name);
+	lfn_n = 0;
+	lfn[0] = 0;
+	while (cl >= 2 && cl < CLUST_END) {
+		for (s = 0; s < fs.spc; s++) {
+			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+				return -1;
+			}
+			for (off = 0; off < 512; off += 32) {
+				unsigned char *p = secbuf + off;
+				if (p[0] == 0x00) {
+					return -2;
+				}
+				if (p[0] == 0xe5) {
+					continue;
+				}
+				if ((p[11] & 0x0f) == 0x0f) {
+					if (lfn_n < 16) {
+						lfn_slots[lfn_n].cl = cl;
+						lfn_slots[lfn_n].sec = s;
+						lfn_slots[lfn_n].off = off;
+						lfn_n++;
+					}
+					lfn_decode(lfn, 64, p);
+					continue;
+				}
+				if ((p[11] & 0x08) != 0) {
+					continue;
+				}
+				if (lfn[0] != 0) {
+					lfn_rstrip(lfn);
+					strncpy(dn, lfn, 63);
+					dn[63] = 0;
+				} else {
+					name83str(dn, p);
+				}
+				lfn[0] = 0;
+				hit = name_ci_eq(dn, name);
+				if (hit == 0) {
+					hit = 1;
+					for (i = 0; i < 11; i++) {
+						if (upchar(p[i]) != upchar(target83[i])) {
+							hit = 0;
+							break;
+						}
+					}
+				}
+				if (hit != 0) {
+					for (k = 0; k < lfn_n; k++) {
+						if (ata_readsect(f32_clba(lfn_slots[k].cl) + lfn_slots[k].sec, secbuf) != 0) {
+							return -1;
+						}
+						secbuf[lfn_slots[k].off] = 0xe5;
+						if (ata_writesect(f32_clba(lfn_slots[k].cl) + lfn_slots[k].sec, secbuf) != 0) {
+							return -1;
+						}
+					}
+					if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+						return -1;
+					}
+					secbuf[off] = 0xe5;
+					ata_writesect(f32_clba(cl) + s, secbuf);
+					return 0;
+				}
+				lfn_n = 0;
+			}
+		}
+		cl = f32_fatget(cl);
+	}
+	return -2;
+}
+
+/* 在 dircl 写入一个目录项，复用已有簇链（rename 用，不分配/搬运数据）。0 成功 */
+static int f32_mkentry(unsigned int dircl, char *name, unsigned int cluster,
+	unsigned int size, unsigned char attr,
+	unsigned int ctime, unsigned int cdate, unsigned int adate,
+	unsigned int mtime, unsigned int mdate)
+{
+	int use_lfn = !name_is_83(name);
+	int nseg = use_lfn ? lfn_count(name) : 0;
+	char nm[11];
+	static struct SLOT slots[16];
+	int i, slot_cl, slot_sec, slot_off;
+
+	if (dircl < 2) {
+		return -1;
+	}
+	if (use_lfn != 0) {
+		unsigned char cksum;
+		make83_unique(dircl, name, nm);
+		if (find_slots_at(dircl, nseg + 1, slots) != 0) {
+			return -1;
+		}
+		cksum = lfn_checksum((unsigned char *) nm);
+		for (i = 0; i < nseg; i++) {
+			slot_cl = slots[i].cl;
+			slot_sec = slots[i].sec;
+			slot_off = slots[i].off;
+			if (ata_readsect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
+				return -1;
+			}
+			lfn_encode(secbuf + slot_off, i + 1, nseg, name, cksum);
+			if (ata_writesect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
+				return -1;
+			}
+		}
+	} else {
+		make83x(nm, name);
+		if (find_slot_at(dircl, &slots[0].cl, &slots[0].sec, &slots[0].off) != 0) {
+			return -1;
+		}
+	}
+	{
+		struct SLOT *s = use_lfn ? &slots[nseg] : &slots[0];
+		unsigned char *e;
+		if (ata_readsect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
+			return -1;
+		}
+		e = secbuf + s->off;
+		for (i = 0; i < 32; i++) {
+			e[i] = 0;
+		}
+		for (i = 0; i < 11; i++) {
+			e[i] = nm[i];
+		}
+		e[11] = attr;
+		e[20] = (cluster >> 16) & 0xff;
+		e[21] = (cluster >> 24) & 0xff;
+		e[26] = cluster & 0xff;
+		e[27] = (cluster >> 8) & 0xff;
+		e[28] = size & 0xff;
+		e[29] = (size >> 8) & 0xff;
+		e[30] = (size >> 16) & 0xff;
+		e[31] = (size >> 24) & 0xff;
+		e[14] = ctime & 0xff;  e[15] = (ctime >> 8) & 0xff;
+		e[16] = cdate & 0xff;  e[17] = (cdate >> 8) & 0xff;
+		e[18] = adate & 0xff;  e[19] = (adate >> 8) & 0xff;
+		e[22] = mtime & 0xff;  e[23] = (mtime >> 8) & 0xff;
+		e[24] = mdate & 0xff;  e[25] = (mdate >> 8) & 0xff;
+		if (ata_writesect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
+			return -1;
+		}
+	}
+	return 0;
+}
+
+/* 重命名 dircl 里的目录项；保留数据簇链与时间/属性。
+ * 0 成功；-1 系统错误；-2 名字非法；-3 旧名不存在；-4 新名重名。 */
+int f32_rename_at(unsigned int dircl, char *oldname, char *newname)
+{
+	struct FAT32ENT ent;
+	int i, rc;
+
+	if (fs.ok == 0 || dircl < 2) {
+		return -1;
+	}
+	if (newname == 0 || newname[0] == 0) {
+		return -2;
+	}
+	for (i = 0; newname[i] != 0; i++) {
+		if (newname[i] == '/' || newname[i] == '\\' || newname[i] == ':') {
+			return -2;
+		}
+	}
+	if (i > 63) {
+		return -2;
+	}
+	if (f32_find_at(dircl, oldname, &ent) == 0) {
+		return -3;
+	}
+	if (f32_find_at(dircl, newname, 0) != 0) {
+		return -4;
+	}
+	if (f32_unlink_at(dircl, oldname) != 0) {
+		return -1;
+	}
+	rc = f32_mkentry(dircl, newname, ent.cluster, ent.size, (unsigned char) ent.attr,
+		ent.ctime, ent.cdate, ent.adate, ent.mtime, ent.mdate);
+	if (rc != 0) {
+		/* 尽力回滚：写回旧名，避免目录项丢失 */
+		f32_mkentry(dircl, oldname, ent.cluster, ent.size, (unsigned char) ent.attr,
+			ent.ctime, ent.cdate, ent.adate, ent.mtime, ent.mdate);
+		return -1;
+	}
+	return 0;
+}
+
+/* 递归复制：把 src_parent 下名为 name 的项复制到 dst_parent。
+ * 目录递归整棵子树；文件按簇链读回复写。0 成功，负为错误码。 */
+int f32_copy_entry(unsigned int src_parent, unsigned int dst_parent, char *name)
+{
+	struct FAT32ENT src, dst, list[128];
+	unsigned int src_cl, dst_cl;
+	int n, i, rc, size, alloc;
+	unsigned char *data;
+
+	if (f32_find_at(src_parent, name, &src) == 0) {
+		return -2;
+	}
+	src_cl = src.cluster;
+	if ((src.attr & 0x10) != 0) {
+		rc = f32_mkdir_at(dst_parent, name);
+		if (rc != 0) {
+			return rc;
+		}
+		if (f32_find_at(dst_parent, name, &dst) == 0) {
+			return -1;
+		}
+		dst_cl = dst.cluster;
+		n = f32_list_at(src_cl, list, 128);
+		for (i = 0; i < n; i++) {
+			rc = f32_copy_entry(src_cl, dst_cl, list[i].name);
+			if (rc != 0) {
+				return rc;
+			}
+		}
+		return 0;
+	}
+	data = f32_read_at(src_parent, name, &size);
+	if (data == 0) {
+		return -1;
+	}
+	rc = f32_create_at(dst_parent, name, (char *) data, size);
+	alloc = (size + 4095) & 0xfffff000;
+	if (alloc == 0) {
+		alloc = 4096;
+	}
+	memman_free_4k((struct MEMMAN *) MEMMAN_ADDR, (int) data, alloc);
+	return rc;
 }
 
 /* 根目录版（旧接口） */

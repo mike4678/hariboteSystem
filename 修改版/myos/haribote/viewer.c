@@ -105,7 +105,7 @@ void img_task(struct SHEET *sht, int dummy, char *arg)
 	(void) arg;
 	task->cons = 0;
 
-	boxfill8(sht->buf, sht->bxsize, COL8_3c3c3c, 0, 0, sht->bxsize - 1, sht->bysize - 1);
+	boxfill8(sht->buf, sht->bxsize, COL8_3c3c3c, 0, 22, sht->bxsize - 1, sht->bysize - 1);
 	boxfill8(sht->buf, sht->bxsize, COL8_000000, 4, 26, sht->bxsize - 5, sht->bysize - 26);
 
 	if (g_view_file != 0 && g_view_file[0] != 0) {

@@ -572,8 +572,14 @@ void ui_open_disks(void)
 struct DTDATA {
 	struct SHEET *sht;
 	int sel;
+	int tab;
 	int ltick;
 	int lrow;
+	char msg[80];
+	char tbuf[16];		/* 手动录入的 HH:MM:SS */
+	int tedit;		/* 1=时间输入框聚焦 */
+	char dbuf[16];		/* 手动录入的 YYYY-MM-DD */
+	int dedit;		/* 1=日期输入框聚焦 */
 };
 
 static void dt_draw(struct DTDATA *d)
@@ -581,52 +587,203 @@ static void dt_draw(struct DTDATA *d)
 	struct SHEET *sht = d->sht;
 	struct DATETIME dt;
 	int i, y, bg, fg;
-	char s[40], t[16];
+	char s[40];
 
 	boxfill8(sht->buf, sht->bxsize, COL8_ffffff, 8, 26, DT_W - 9, DT_H - 26);
-	tx(sht, 12, 28, COL8_3c3c3c, COL8_ffffff, L_DT_NOW);
 
-	time_now(&dt);
-	dt_time_str(&dt, s);
-	bigtx(sht->buf, sht->bxsize, (DT_W - 8 * 3 * 8) / 2, 48, COL8_000080, 3, s);
-	dt_date_str(&dt, s);
-	{
-		int l = 0;
-		while (s[l] != 0) {
-			l++;
-		}
-		s[l++] = ' ';
-		s[l++] = ' ';
+	/* 选项卡标签：0=日期时间  1=互联网时间 */
+	if (d->tab == 0) {
+		boxfill8(sht->buf, sht->bxsize, COL8_000080, 12, 26, 118, 44);
+		tx(sht, 18, 28, COL8_ffffff, COL8_000080, L_CP_DATETIME);
+		boxfill8(sht->buf, sht->bxsize, COL8_c6c6c6, 128, 26, 250, 44);
+		tx(sht, 134, 28, COL8_000000, COL8_c6c6c6, "Internet Time");
+	} else {
+		boxfill8(sht->buf, sht->bxsize, COL8_c6c6c6, 12, 26, 118, 44);
+		tx(sht, 18, 28, COL8_000000, COL8_c6c6c6, L_CP_DATETIME);
+		boxfill8(sht->buf, sht->bxsize, COL8_000080, 128, 26, 250, 44);
+		tx(sht, 134, 28, COL8_ffffff, COL8_000080, "Internet Time");
+	}
+	boxfill8(sht->buf, sht->bxsize, COL8_848484, 12, 50, DT_W - 13, 50);
+
+	if (d->tab == 0) {
+		time_now(&dt);
+		dt_time_str(&dt, s);
+		bigtx(sht->buf, sht->bxsize, (DT_W - 8 * 3 * 8) / 2, 58, COL8_000080, 3, s);
+		dt_date_str(&dt, s);
 		{
-			char *w = weekday_name(dt.wd);
-			int k = 0;
-			while (w[k] != 0) {
-				s[l++] = w[k];
-				k++;
+			int l = 0;
+			while (s[l] != 0) {
+				l++;
+			}
+			s[l++] = ' ';
+			s[l++] = ' ';
+			{
+				char *w = weekday_name(dt.wd);
+				int k = 0;
+				while (w[k] != 0) {
+					s[l++] = w[k];
+					k++;
+				}
+			}
+			s[l] = 0;
+			tx(sht, (DT_W - cn_strwidth(s)) / 2, 116, COL8_000000, COL8_ffffff, s);
+		}
+
+		/* 手动时间录入：时/分/秒输入框 + Apply */
+		tx(sht, 12, 136, COL8_000000, COL8_ffffff, "Time:");
+		{
+			int ibg = d->tedit ? COL8_000080 : COL8_ffffff;
+			boxfill8(sht->buf, sht->bxsize, ibg, 56, 132, 200, 150);
+			boxfill8(sht->buf, sht->bxsize, COL8_848484, 56, 132, 200, 132);
+			boxfill8(sht->buf, sht->bxsize, COL8_848484, 56, 150, 200, 150);
+			boxfill8(sht->buf, sht->bxsize, COL8_848484, 56, 132, 56, 150);
+			boxfill8(sht->buf, sht->bxsize, COL8_848484, 200, 132, 200, 150);
+			tx(sht, 62, 136, d->tedit ? COL8_ffffff : COL8_000000, ibg, d->tbuf);
+		}
+		btn3d(sht, 210, 132, 76, 20, "Apply", 0);
+
+		/* 手动日期录入：年/月/日输入框（右侧） */
+		tx(sht, 290, 136, COL8_000000, COL8_ffffff, "Date:");
+		{
+			int ibg2 = d->dedit ? COL8_000080 : COL8_ffffff;
+			boxfill8(sht->buf, sht->bxsize, ibg2, 330, 132, 420, 150);
+			boxfill8(sht->buf, sht->bxsize, COL8_848484, 330, 132, 420, 132);
+			boxfill8(sht->buf, sht->bxsize, COL8_848484, 330, 150, 420, 150);
+			boxfill8(sht->buf, sht->bxsize, COL8_848484, 330, 132, 330, 150);
+			boxfill8(sht->buf, sht->bxsize, COL8_848484, 420, 132, 420, 150);
+			tx(sht, 336, 136, d->dedit ? COL8_ffffff : COL8_000000, ibg2, d->dbuf);
+		}
+
+		tx(sht, 12, 160, COL8_000000, COL8_ffffff, L_DT_TZ);
+		for (i = 0; i < TZ_N; i++) {
+			y = 178 + i * DT_ROW_H;
+			bg = (i == d->sel) ? COL8_000080 : COL8_ffffff;
+			fg = (i == d->sel) ? COL8_ffffff : COL8_000000;
+			boxfill8(sht->buf, sht->bxsize, bg, 8, y, DT_W - 9, y + DT_ROW_H - 1);
+			tx(sht, 14, y + 1, fg, bg, tz_name(i));
+			if (i == tz_get()) {
+				/* 当前时区：右侧绿色标记 */
+				boxfill8(sht->buf, sht->bxsize, COL8_00ff00,
+					DT_W - 18, y + 5, DT_W - 11, y + DT_ROW_H - 6);
 			}
 		}
-		s[l] = 0;
-		tx(sht, (DT_W - cn_strwidth(s)) / 2, 104, COL8_000000, COL8_ffffff, s);
-	}
-
-	boxfill8(sht->buf, sht->bxsize, COL8_848484, 12, 124, DT_W - 13, 124);
-	tx(sht, 12, DT_LIST_Y - 18, COL8_000000, COL8_ffffff, L_DT_TZ);
-
-	for (i = 0; i < TZ_N; i++) {
-		y = DT_LIST_Y + i * DT_ROW_H;
-		bg = (i == d->sel) ? COL8_000080 : COL8_ffffff;
-		fg = (i == d->sel) ? COL8_ffffff : COL8_000000;
-		boxfill8(sht->buf, sht->bxsize, bg, 8, y, DT_W - 9, y + DT_ROW_H - 1);
-		tx(sht, 14, y + 1, fg, bg, tz_name(i));
-		if (i == tz_get()) {
-			/* 当前时区：右侧绿色标记 */
-			boxfill8(sht->buf, sht->bxsize, COL8_00ff00,
-				DT_W - 18, y + 5, DT_W - 11, y + DT_ROW_H - 6);
+	} else {
+		/* 互联网时间：NTP 同步页 */
+		tx(sht, 12, 68, COL8_000000, COL8_ffffff, "Sync system clock with an NTP server");
+		tx(sht, 12, 98, COL8_3c3c3c, COL8_ffffff, "Server: default gateway (123/UDP)");
+		boxfill8(sht->buf, sht->bxsize, COL8_000080, 12, 140, 132, 164);
+		tx(sht, 24, 145, COL8_ffffff, COL8_000080, "Sync Now");
+		if (d->msg[0] != 0) {
+			tx(sht, 12, 200, COL8_000000, COL8_ffffff, d->msg);
 		}
 	}
-	tx(sht, 12, DT_H - 22, COL8_3c3c3c, COL8_ffffff, L_DT_TIPS);
-	(void) t;
 	sheet_refresh(sht, 3, 24, DT_W - 3, DT_H - 4);
+	return;
+}
+
+/* 互联网时间：向默认网关发起一次 NTP 同步，结果写入 d->msg */
+static void dt_do_sync(struct DTDATA *d)
+{
+	struct DATETIME dt;
+	char s[24], t[12];
+	int rc;
+
+	if (net_ready == 0) {
+		sprintf(d->msg, "Network not ready (run dhcp first)");
+		return;
+	}
+	rc = ntp_sync(net_gw, 0, 4000, &dt);
+	if (rc != 0) {
+		if (rc == -1) {
+			sprintf(d->msg, "Sync failed: NIC not ready");
+		} else if (rc == -2) {
+			sprintf(d->msg, "Sync failed: no ARP reply");
+		} else {
+			sprintf(d->msg, "Sync failed: NTP timeout");
+		}
+		return;
+	}
+	dt_date_str(&dt, s);
+	dt_time_str(&dt, t);
+	sprintf(d->msg, "OK: %s %s (UTC+8)", s, t);
+	timebar_draw();
+	return;
+}
+
+/* 手动录入时间：解析 HH:MM:SS（缺省段补 0），保留当前日期写入 RTC */
+static void dt_apply_time(struct DTDATA *d)
+{
+	struct DATETIME dt;
+	int f = 0, v = 0, hh[3] = {0, 0, 0};
+	int i, ch;
+
+	for (i = 0; d->tbuf[i] != 0 && f < 3; i++) {
+		ch = d->tbuf[i];
+		if (ch == ':') { hh[f++] = v; v = 0; continue; }
+		if (ch >= '0' && ch <= '9') {
+			v = v * 10 + (ch - '0');
+		}
+	}
+	hh[f] = v;
+	if (hh[0] > 23) hh[0] = 23;
+	if (hh[1] > 59) hh[1] = 59;
+	if (hh[2] > 59) hh[2] = 59;
+	time_now(&dt);
+	dt.h = hh[0];
+	dt.mi = hh[1];
+	dt.s = hh[2];
+	rtc_write(&dt);
+	sprintf(d->msg, "Time set: %02d:%02d:%02d", hh[0], hh[1], hh[2]);
+	timebar_draw();
+	return;
+}
+
+/* 年月日 -> 星期（0=周日，与 dt.wd 约定一致；Tomohiko Sakamoto 算法） */
+static int dt_wday(int y, int m, int d)
+{
+	static const int t[12] = { 0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4 };
+	y -= (m < 3);
+	return (y + y / 4 - y / 100 + y / 400 + t[m - 1] + d) % 7;
+}
+
+/* 手动录入日期：解析 YYYY-MM-DD（缺省段补 0，越界钳制），保留当前时间写入 RTC */
+static void dt_apply_date(struct DTDATA *d)
+{
+	struct DATETIME dt;
+	int arr[3] = { 0, 0, 0 }, f = 0, v = 0, i, ch;
+	int y, mo, dy, dim, leap;
+
+	for (i = 0; d->dbuf[i] != 0 && f < 3; i++) {
+		ch = d->dbuf[i];
+		if (ch == '-') { arr[f++] = v; v = 0; continue; }
+		if (ch >= '0' && ch <= '9') {
+			v = v * 10 + (ch - '0');
+		}
+	}
+	arr[f] = v;
+	if (f < 2) {
+		sprintf(d->msg, "Date invalid, use YYYY-MM-DD");
+		return;
+	}
+	y = arr[0]; mo = arr[1]; dy = arr[2];
+	if (y < 1970) { y = 1970; }
+	if (y > 2099) { y = 2099; }
+	if (mo < 1) { mo = 1; }
+	if (mo > 12) { mo = 12; }
+	leap = ((y % 4 == 0) && (y % 100 != 0)) || (y % 400 == 0);
+	dim = (mo == 2) ? (leap ? 29 : 28) :
+		((mo == 4 || mo == 6 || mo == 9 || mo == 11) ? 30 : 31);
+	if (dy < 1) { dy = 1; }
+	if (dy > dim) { dy = dim; }
+
+	time_now(&dt);
+	dt.y = y;
+	dt.mo = mo;
+	dt.d = dy;
+	dt.wd = dt_wday(y, mo, dy);
+	rtc_write(&dt);
+	sprintf(d->msg, "Date set: %04d-%02d-%02d", y, mo, dy);
+	timebar_draw();
 	return;
 }
 
@@ -639,8 +796,18 @@ void dt_task(struct SHEET *sht, int dummy, char *arg)
 
 	d.sht = sht;
 	d.sel = tz_get();
+	d.tab = 0;
 	d.ltick = -1000;
 	d.lrow = -1;
+	d.msg[0] = 0;
+	d.tedit = 0;
+	d.dedit = 0;
+	{
+		struct DATETIME now;
+		time_now(&now);
+		dt_time_str(&now, d.tbuf);
+		sprintf(d.dbuf, "%04d-%02d-%02d", now.y, now.mo, now.d);
+	}
 	task->cons = 0;
 	(void) dummy; (void) arg;
 
@@ -665,14 +832,38 @@ void dt_task(struct SHEET *sht, int dummy, char *arg)
 				x = fifo32_get(&task->fifo);
 				y = fifo32_get(&task->fifo);
 				io_sti();
-				if (DT_LIST_Y <= y && y < DT_LIST_Y + TZ_N * DT_ROW_H) {
-					i = (y - DT_LIST_Y) / DT_ROW_H;
+				if (y >= 26 && y < 46) {
+					/* 选项卡切换 */
+					d.tab = (x < 124) ? 0 : 1;
+					d.msg[0] = 0;
+					d.tedit = 0;
+					d.dedit = 0;
+					dt_draw(&d);
+				} else if (d.tab == 0 && x >= 210 && x < 286 && y >= 132 && y < 152) {
+					/* Apply：提交当前聚焦字段 */
+					if (d.dedit) { dt_apply_date(&d); } else { dt_apply_time(&d); }
+					dt_draw(&d);
+				} else if (d.tab == 0 && x >= 56 && x < 200 && y >= 132 && y < 150) {
+					/* 时间输入框聚焦 */
+					d.tedit = 1;
+					d.dedit = 0;
+					dt_draw(&d);
+				} else if (d.tab == 0 && x >= 330 && x < 420 && y >= 132 && y < 150) {
+					/* 日期输入框聚焦 */
+					d.dedit = 1;
+					d.tedit = 0;
+					dt_draw(&d);
+				} else if (d.tab == 0 && y >= 178 && y < 178 + TZ_N * DT_ROW_H) {
+					i = (y - 178) / DT_ROW_H;
 					if (i >= 0 && i < TZ_N) {
 						d.sel = i;
 						tz_set(i);
 						timebar_draw();
 						dt_draw(&d);
 					}
+				} else if (d.tab == 1 && x >= 12 && x < 132 && y >= 140 && y < 164) {
+					dt_do_sync(&d);
+					dt_draw(&d);
 				}
 			} else if (msg == U2_LANG) {
 				window_set_title(sht, L_WIN_TIME);
@@ -689,7 +880,35 @@ void dt_task(struct SHEET *sht, int dummy, char *arg)
 					d.sel++;
 					dt_draw(&d);
 				}
-			} else if (msg == U2_CLOSE || (256 <= msg && msg <= 511 && msg - 256 == 0x1b)) {
+			} else if (256 <= msg && msg <= 511) {
+				int c = msg - 256;
+				if (d.tedit || d.dedit) {
+					char *buf = d.tedit ? d.tbuf : d.dbuf;
+					int n = 0, allow;
+					while (buf[n] != 0) { n++; }
+					if (c == 0x0e) {
+						if (n > 0) { buf[n - 1] = 0; dt_draw(&d); }
+					} else if (c == 0x1c) {
+						if (d.dedit) { dt_apply_date(&d); } else { dt_apply_time(&d); }
+						dt_draw(&d);
+					} else if (c == 0x1b) {
+						d.tedit = 0;
+						d.dedit = 0;
+						dt_draw(&d);
+					} else {
+						allow = (c >= '0' && c <= '9') || (d.tedit ? c == ':' : c == '-');
+						if (allow && n < 11) {
+							buf[n] = (char) c;
+							buf[n + 1] = 0;
+							dt_draw(&d);
+						}
+					}
+				} else if (c == 0x1b) {
+					timer_cancel(timer);
+					timebar_draw();
+					gui_close_self(sht);
+				}
+			} else if (msg == U2_CLOSE) {
 				timer_cancel(timer);
 				timebar_draw();
 				gui_close_self(sht);
@@ -875,7 +1094,7 @@ static void cp_draw(struct CPDATA *d)
 	/* 底部系统信息 */
 	s[0] = 0;
 	uicat(s, L_SYS_VER);
-	uicat(s, " Alpha 1.25   ");
+	uicat(s, " Alpha 1.34   ");
 	uicat(s, L_SYS_MEM);
 	uicat(s, " ");
 	uinum(t, memtotal_get() / (1024 * 1024));
@@ -922,7 +1141,7 @@ static void cp_act(struct CPDATA *d, int i)
 		ui_open_gpedit();
 	} else {
 		/* 系统信息：写到底部状态栏 */
-		char *m = "Alpha 1.25  i386  32bpp  FAT32 + NTFS(ro)  PE32 + DLL";
+		char *m = "Alpha 1.34  i386  32bpp  FAT32 + NTFS(ro)  PE32 + DLL";
 		int k = 0;
 		while (m[k] != 0 && k < 76) {
 			d->msg[k] = m[k];

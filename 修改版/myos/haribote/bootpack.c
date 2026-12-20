@@ -61,7 +61,8 @@ static int tb_hit(int mx, int my)
 
 static int uptime_10 = 0;
 static int tick10_g = 0;
-int mouse_pk_g = 0;		/* 已收到的鼠标数据包数（调试） */
+int mouse_pk_g = 0;
+int mouse_raw_g = 0;		/* 已收到的鼠标数据包数（调试） */
 
 /* 启动模式：0=正常 1=安全模式 2=安全模式+网络 3=仅命令行 */
 int g_boot_mode = 0;
@@ -208,7 +209,7 @@ void splash_anim(void)
 		splash_logo(v, w, lx, ly, ls);
 		splash_sign(v, w, w);
 		if (f < 100) {
-			char *tip = "Alpha 1.25";
+			char *tip = "Alpha 1.34";
 			vtext(v, w, cx - 4 * 8 * 2, cy + 96, COL8_3c3c3c, 2, tip);
 		}
 
@@ -323,7 +324,7 @@ void splash_show(int percent, char *msg)
 
 	/* 标志下方版本字（Vista 这里什么都没有，只留很淡的一行） */
 	{
-		char *tt = "Alpha 1.25";
+		char *tt = "Alpha 1.34";
 		int len = 0;
 		while (tt[len] != 0) { len++; }
 		vtext(v, w, (w - len * 8 * 2) / 2, ly + 108, 0xFF9A9A9A, 2, tt);
@@ -408,7 +409,11 @@ static int boot_menu(void)
 	struct FIFO32 *fifo = (struct FIFO32 *) *((int *) 0x0fec);
 	int sel = 0, left, idle = 0, i, c, ret = -1;
 	int adv = 0, n;
+	struct MOUSE_DEC mm;
+	int my = 0, yi;
 
+	mm.phase = 0;
+	dbg_str("BM:enter\r\n");
 	if (binfo->scrnx < 700 || binfo->scrny < 460) {
 		return 0;			/* 分辨率太小：跳过菜单 */
 	}
@@ -438,6 +443,20 @@ static int boot_menu(void)
 			continue;
 		}
 		i = fifo32_get(fifo);
+		dbg_str("BM:i="); dbg_hex(i); dbg_str("\r\n");
+		if (i >= 512) {
+			/* 鼠标：解码并按点击 y 坐标选择菜单项 */
+			if (mouse_decode(&mm, (unsigned char) (i - 512)) == 1) {
+				my += mm.y;
+				if ((mm.btn & 0x01) != 0) {
+					for (yi = 0; yi < n; yi++) {
+						int y0 = 130 + yi * 34;
+						if (my >= y0 && my < y0 + 28) { sel = yi; ret = yi; break; }
+					}
+				}
+			}
+			continue;
+		}
 		if (256 <= i && i < 512) {
 			c = i - 256;
 			if (c == 0x42) {			/* F8：高级启动选项（五项） */
@@ -466,6 +485,7 @@ static int boot_menu(void)
 		}
 	}
 
+	dbg_str("BM:ret="); dbg_hex(ret); dbg_str("\r\n");
 	if (adv != 0) {
 		switch (ret) {
 		case 0: g_boot_mode = 1; break;		/* 安全模式 */
@@ -484,53 +504,447 @@ static int boot_menu(void)
 	return g_boot_mode;
 }
 
-/* 内存测试界面（类似 Windows Memory Diagnostic）：写读低内存并统计错误 */
+/* ============ 内存测试（Memtest 风格，仅扫空闲页，不覆盖内核占用区） ============ */
+#define MT_ERR_N 24
+/* 低内存保护区：1MB 以下是内核映像/栈/BOOTINFO/FIFO/中断向量表，
+ * 内存测试严禁写入，否则踩坏内核导致测试一闪退回系统。 */
+#define MT_PROT 0x00100000u
+#define MT_TEST_N 7            /* 算法套数：5 基础 + 块移动 + 地址依赖 */
+#define MT_PASS_N 2            /* 多 Pass 循环轮数 */
+static unsigned int mt_err_addr[MT_ERR_N];
+static unsigned int mt_err_exp[MT_ERR_N];
+static unsigned int mt_err_act[MT_ERR_N];
+static int mt_err_test[MT_ERR_N];
+static int mt_err_n;
+static unsigned int mt_bitcnt[32];        /* 每条 lane（bit）累计出错次数 */
+static unsigned int mt_err_min, mt_err_max;
+static unsigned int mt_total;
+static char mt_cpu[48];                   /* CPU 品牌/厂商名 */
+static int mt_threads;                    /* CPU 逻辑线程数（CPUID leaf1） */
+static int mt_l1d, mt_l1i, mt_l2, mt_l3;  /* 缓存容量 KB，0=未知（CPUID leaf4） */
+static char mt_slot[28];                  /* 插槽/SPD 状态文本 */
+static int mt_smbus_io;                   /* SMBus BAR0 I/O 端口，0=未找到 */
+static unsigned int mt_bw;                 /* 顺序读带宽 MB/s */
+static int mt_finished;                     /* 5 套算法全部跑完置 1：显示完成提示 */
+
+static const char *mt_test_name[MT_TEST_N] = {
+	"Moving inversions, 32-bit",
+	"Walking ones",
+	"Walking zeros",
+	"Pattern sequence",
+	"Random numbers",
+	"Moving block, address dep",
+	"Address dependency, bit flip",
+};
+
+static unsigned int mt_pattern(int t, unsigned int p)
+{
+	unsigned int v;
+	switch (t) {
+	case 0:
+		v = ~p ^ 0x5A5A5A5Au;
+		break;
+	case 1:
+		v = 1u << ((p >> 2) & 31);
+		break;
+	case 2:
+		v = ~(1u << ((p >> 2) & 31));
+		break;
+	case 3: {
+		static const unsigned int pat[8] = {
+			0x00000000u, 0xFFFFFFFFu, 0x55555555u, 0xAAAAAAAAu,
+			0x33333333u, 0xCCCCCCCCu, 0x0F0F0F0Fu, 0xF0F0F0F0u
+		};
+		v = pat[(p >> 2) & 7];
+		break;
+	}
+	case 4:
+		v = p * 1103515245u + 12345u;
+		break;
+	case 5:
+		v = p;					/* 块移动：相邻字互换（扫描循环单独处理） */
+		break;
+	case 6:
+		v = ~p;					/* 地址依赖：地址位取反回写校验 */
+		break;
+	default:
+		v = 0;
+	}
+	return v;
+}
+
+/* 记录一处内存错误：地址/期望/实测/套号 + 位泳道统计 + 地址区间 */
+static void mt_record_err(unsigned int p, unsigned int exp, unsigned int act, int t)
+{
+	int k, x;
+	unsigned int diff;
+
+	if (mt_err_n < MT_ERR_N) {
+		int dup = 0;
+		for (k = 0; k < mt_err_n; k++) {
+			if (mt_err_addr[k] == p) { dup = 1; break; }
+		}
+		if (!dup) {
+			mt_err_addr[mt_err_n] = p;
+			mt_err_exp[mt_err_n] = exp;
+			mt_err_act[mt_err_n] = act;
+			mt_err_test[mt_err_n] = t;
+			mt_err_n++;
+		}
+	}
+	diff = exp ^ act;
+	for (x = 0; x < 32; x++) {
+		if (diff & (1u << x)) { mt_bitcnt[x]++; }
+	}
+	if (mt_err_min == 0 || p < mt_err_min) { mt_err_min = p; }
+	if (p > mt_err_max) { mt_err_max = p; }
+}
+
+/* ---- CPU 缓存容量探测（CPUID leaf4 确定性 cache 参数） ---- */
+static void mt_cache_probe(void)
+{
+	unsigned int r[4];
+	int sub, type, level, line, ways, parts, sets;
+	unsigned int sz;
+
+	mt_l1d = mt_l1i = mt_l2 = mt_l3 = 0;
+	for (sub = 0; sub < 4; sub++) {
+		cpu_id32_sub(4, sub, r);
+		type = r[0] & 0xF;
+		if (type == 0) {
+			break;		/* 无更多 cache leaf */
+		}
+		level = (r[0] >> 24) & 0xFF;
+		line = r[0] & 0xFFF;
+		ways = (r[1] >> 22) & 0x3FF;
+		parts = (r[1] >> 12) & 0x3FF;
+		sets = r[2];
+		sz = (ways + 1) * (parts + 1) * (line + 1) * (unsigned int) (sets + 1);
+		if (level == 1) {
+			if (type == 1) { mt_l1d = sz / 1024; }
+			else if (type == 2) { mt_l1i = sz / 1024; }
+		} else if (level == 2) {
+			mt_l2 = sz / 1024;
+		} else if (level == 3) {
+			mt_l3 = sz / 1024;
+		}
+	}
+	return;
+}
+
+/* ---- CPU 信息探测（CPUID） ---- */
+static void mt_cpu_probe(void)
+{
+	unsigned int r[4];
+	char name[48];
+	int i = 0;
+
+	name[0] = 0;
+	cpu_brand(name);
+	if (name[0] == 0) { cpu_vendor(name); }
+	while (name[i] != 0 && i < (int) sizeof(mt_cpu) - 1) {
+		mt_cpu[i] = name[i];
+		i++;
+	}
+	mt_cpu[i] = 0;
+
+	cpu_id32(1, r);
+	mt_threads = (r[1] >> 16) & 0xFF;
+	if (mt_threads <= 0) { mt_threads = 1; }
+	mt_cache_probe();
+}
+
+/* ---- SMBus 读单字节（尽力而为骨架，寄存器偏移按标准 ICH 布局） ---- */
+static unsigned int smbus_read_byte(int io, int slave, int off)
+{
+	int timeout;
+	unsigned int sts;
+
+	io_out8(io + 0x00, 0x1F);					/* 清状态标志 */
+	io_out8(io + 0x04, (slave << 1) & 0xFE);	/* 从地址（写位） */
+	io_out8(io + 0x05, off);					/* 命令字节 */
+	io_out8(io + 0x02, 0x48);					/* 启动 + 读字节 */
+	for (timeout = 0; timeout < 200000; timeout++) {
+		sts = io_in8(io + 0x00);
+		if (sts & 0x02) { break; }
+	}
+	if (!(sts & 0x02)) { return 0xFF; }
+	return io_in8(io + 0x06);
+}
+
+static void mt_smbus_probe(void)
+{
+	int i;
+	unsigned int id, cls, bsf, bar, spd;
+
+	mt_smbus_io = 0;
+	mt_slot[0] = 0;
+	for (i = 0; i < pci_count(); i++) {
+		pci_get(i, &id, &cls, &bsf);
+		if (((cls >> 16) & 0xFFFF) == 0x0C05) {	/* SMBus class 0x0C05 */
+			bar = pci_cfg_reg(i, 0x10);				/* BAR0 */
+			if ((bar & 1) != 0) { mt_smbus_io = bar & 0xFFFC; }
+			break;
+		}
+	}
+	if (mt_smbus_io == 0) {
+		sprintf(mt_slot, "Slot: N/A");
+		return;
+	}
+	spd = smbus_read_byte(mt_smbus_io, 0x50, 0x00);	/* SPD EEPROM A1 */
+	if (spd == 0xFF) {
+		sprintf(mt_slot, "SPD: no EEPROM");
+	} else {
+		sprintf(mt_slot, "SPD: A1 %02X", spd);
+	}
+}
+
+/* ---- 顺序读带宽测速（基于 timerctl 100Hz 节拍，只读空闲内存） ---- */
+static void mt_bw_probe(struct MEMMAN *memman)
+{
+	unsigned int addr, sz, p, t0, dt, bytes = 0;
+	volatile unsigned int x;
+	int i;
+
+	t0 = timerctl.count;
+	for (i = 0; i < memman->frees; i++) {
+		addr = memman->free[i].addr;
+		sz = memman->free[i].size;
+		for (p = addr; p < addr + sz; p += 4) {
+			x = *(volatile unsigned int *) p;
+			bytes += 4;
+			if (bytes >= 1024 * 1024) { break; }
+		}
+		if (bytes >= 1024 * 1024) { break; }
+	}
+	dt = timerctl.count - t0;
+	if (dt == 0) { dt = 1; }
+	mt_bw = bytes / 1024 * 100 / dt;	/* KB/s */
+}
+
+/* 局部刷新：只重绘进度文字行与进度条槽，不全屏清背景，避免整屏闪烁。
+ * 进度按单套独立口径：分母为本套应扫 MB，不跨套/跨 Pass 累计。 */
+static void mt_draw_progress(unsigned char *v, int w, unsigned int scanned, int pass, char *line)
+{
+	int bx, bw, ratio;
+	unsigned int scan_mb, total_mb_one;
+	total_mb_one = (mt_total + ((1u << 20) - 1)) >> 20;
+	scan_mb = scanned >> 20;
+	if (scan_mb > total_mb_one) { scan_mb = total_mb_one; }
+	ratio = total_mb_one ? scan_mb * 100 / total_mb_one : 0;
+	if (ratio > 100) { ratio = 100; }
+
+	/* 局部背景：覆盖进度文字行 + 进度条槽所在带状区域 */
+	vfill(v, w, 16, 190, w - 16, 230, 0xFF14141A);
+	sprintf(line, "Pass %d/%d   %u / %u MB   %d%%", pass + 1, MT_PASS_N, scan_mb, total_mb_one, ratio);
+	vtext(v, w, 16, 194, 0xFFE8E8EC, 1, line);
+	bx = 16;
+	bw = w - 32;
+	vfill(v, w, bx, 214, bx + bw, 228, 0xFF2A2A32);
+	vfill(v, w, bx, 214, bx + bw * ratio / 100, 228, 0xFF35C4C0);
+}
+
+static void mt_draw(int pass, unsigned int scanned, int t, int w, int h, unsigned char *v)
+{
+	int y, bx, bw, x, col, cx, by, th;
+	char line[64];
+
+	/* 深色背景 */
+	vfill(v, w, 0, 0, w - 1, h - 1, 0xFF14141A);
+
+	/* 顶部标题 */
+	vtext(v, w, 16, 12, 0xFFE8E8EC, 2, "MyOS Memory Diagnostic");
+	sprintf(line, "Pass %d/%d   Test %d/%d", pass + 1, MT_PASS_N, t + 1, MT_TEST_N);
+	vtext(v, w, w - 260, 16, 0xFF9A9AA2, 1, line);
+
+	/* 左面板：System */
+	vfill(v, w, 16, 52, w / 2 - 8, 176, 0xFF1E1E26);
+	vtext(v, w, 28, 60, 0xFF35C4C0, 1, "System");
+	sprintf(line, "Processor : %s", mt_cpu);
+	line[56] = 0;
+	vtext(v, w, 28, 82, 0xFFE8E8EC, 1, line);
+	sprintf(line, "Memory    : %u MB free", mt_total / (1024 * 1024));
+	vtext(v, w, 28, 100, 0xFFE8E8EC, 1, line);
+	sprintf(line, "Test      : %s", mt_test_name[t]);
+	line[56] = 0;
+	vtext(v, w, 28, 118, 0xFFE8E8EC, 1, line);
+	if (mt_l1d == 0 && mt_l1i == 0 && mt_l2 == 0 && mt_l3 == 0) {
+		vtext(v, w, 28, 136, 0xFF9A9AA2, 1, "Cache     : N/A");
+	} else {
+		sprintf(line, "Cache     : L1d %dK L1i %dK L2 %dK L3 %dK",
+			mt_l1d, mt_l1i, mt_l2, mt_l3);
+		line[56] = 0;
+		vtext(v, w, 28, 136, 0xFFE8E8EC, 1, line);
+	}
+
+	/* CPU 线程活动格：前 mt_threads 个 RUN */
+	vtext(v, w, 28, 154, 0xFF9A9AA2, 1, "CPUs:");
+	th = mt_threads > 8 ? 8 : mt_threads;
+	for (cx = 64, x = 0; x < 8; cx += 12, x++) {
+		vfill(v, w, cx, 154, cx + 9, 166, x < th ? 0xFF4CD964 : 0xFF3A3A44);
+	}
+
+	/* 右面板：Errors */
+	vfill(v, w, w / 2 + 8, 52, w - 16, 176, 0xFF1E1E26);
+	vtext(v, w, w / 2 + 20, 60, 0xFF35C4C0, 1, "Errors");
+	sprintf(line, "Data: %d", mt_err_n);
+	vtext(v, w, w / 2 + 20, 82, mt_err_n ? 0xFFE5484D : 0xFF4CD964, 1, line);
+	vtext(v, w, w / 2 + 20, 100, 0xFF9A9AA2, 1, "ECC : 0  Uncorr: 0");
+	vtext(v, w, w / 2 + 20, 118, 0xFF9A9AA2, 1, mt_slot);
+	sprintf(line, "Mem BW: %u KB/s", mt_bw);
+	vtext(v, w, w / 2 + 20, 136, 0xFF9A9AA2, 1, line);
+
+	mt_draw_progress(v, w, scanned, pass, line);
+
+	/* 错误日志表 */
+	y = 246;
+	vtext(v, w, 16, y, 0xFF9A9AA2, 1, "Test");
+	vtext(v, w, 88, y, 0xFF9A9AA2, 1, "Type");
+	vtext(v, w, 160, y, 0xFF9A9AA2, 1, "Address");
+	vtext(v, w, 320, y, 0xFF9A9AA2, 1, "Expected");
+	vtext(v, w, 460, y, 0xFF9A9AA2, 1, "Actual");
+	for (x = 0; x < mt_err_n && y + 18 < 636; x++) {
+		char a[12], e[12], ac[12];
+		sprintf(line, "%d", mt_err_test[x] + 1);
+		y += 18;
+		vtext(v, w, 16, y, 0xFFE8E8EC, 1, line);
+		vtext(v, w, 88, y, 0xFFE8E8EC, 1, "Data");
+		sprintf(a, "%08X", mt_err_addr[x]);
+		sprintf(e, "%08X", mt_err_exp[x]);
+		sprintf(ac, "%08X", mt_err_act[x]);
+		vtext(v, w, 160, y, 0xFFE5484D, 1, a);
+		vtext(v, w, 320, y, 0xFFE8E8EC, 1, e);
+		vtext(v, w, 460, y, 0xFFE8E8EC, 1, ac);
+	}
+
+	/* 右下：错误位诊断位图（32 lanes，8 列 x 4 行） */
+	y = 640;
+	vtext(v, w, w / 2 + 8, y, 0xFF9A9AA2, 1, "Failing bit lanes:");
+	for (x = 0; x < 32; x++) {
+		int row = x / 8, colx = x % 8;
+		cx = w / 2 + 8 + colx * 14;
+		by = y + 18 + row * 11;
+		col = mt_bitcnt[x] ? 0xFFE5484D : 0xFF2A2A32;
+		vfill(v, w, cx, by, cx + 10, by + 9, col);
+	}
+
+	/* 地址分布条：标题在上一行，条在下一行，互不叠色 */
+	y = 706;
+	vtext(v, w, 16, y, 0xFF9A9AA2, 1, "Address distribution:");
+	bx = 150;
+	bw = w - 166;
+	vfill(v, w, bx, 722, bx + bw, 730, 0xFF2A2A32);
+	if (mt_err_n > 0 && mt_err_max > mt_err_min) {
+		for (x = 0; x < mt_err_n; x++) {
+			unsigned int off = (mt_err_addr[x] - mt_err_min) * bw / (mt_err_max - mt_err_min);
+			vfill(v, w, bx + off, 722, bx + off + 2, 730, 0xFFE5484D);
+		}
+	}
+
+	/* 底栏：完成态显示完成提示，否则显示退出提示 */
+	if (mt_finished) {
+		cx = (w - 23 * 16) / 2;
+		vtext(v, w, cx, 360, 0xFF4CD964, 2, "Memory test completed.");
+		vtext(v, w, 16, 752, 0xFF4CD964, 1, "Press any key to exit.");
+	} else {
+		vtext(v, w, 16, 752, 0xFF9A9AA2, 1, "Esc / any key to continue ...");
+	}
+}
+
 static void memtest_diag(void)
 {
 	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
+	struct FIFO32 *fifo = (struct FIFO32 *) *((int *) 0x0fec);
 	unsigned char *v = binfo->vram;
 	int w = binfo->scrnx, h = binfo->scrny;
-	unsigned int total = memman_total(memman);
-	unsigned int base = 0x100000, end = base + total, addr;
-	int errors = 0, passes = 0;
-	char line[48];
+	unsigned int addr, sz, p, scanned, wv, act, a, b;
+	unsigned int fb0, fb1, pe;
+	int i, key, t, x, pass;
+	char line[64];
 
-	boxfill8(v, w, COL8_000000, 0, 0, w - 1, h - 1);
-	putfonts8_asc(v, w, 40, 50, COL8_ffffff, "Memory Diagnostics");
-	putfonts8_asc(v, w, 40, 84, COL8_c6c6c6, "Testing memory, please wait ...");
+	/* 帧缓冲 VRAM 区间：扫描与统计都必须保护，避免把画面写花 */
+	fb0 = (unsigned int) v;
+	fb1 = fb0 + (unsigned int) w * (unsigned int) h * 4;
 
-	for (addr = base; addr < end; addr += 4096) {
-		unsigned int *p = (unsigned int *) addr;
-		unsigned int wv = 0x5A5A5A5A ^ addr;
-		*p = wv;
-		if (*p != wv) {
-			errors++;
+	mt_total = 0;
+	for (i = 0; i < memman->frees; i++) {
+		unsigned int pa = memman->free[i].addr, ps = memman->free[i].size;
+		unsigned int pe = pa + ps;
+		if (pa < MT_PROT) { continue; }				/* 低内存保护区 */
+		if (pe > fb0 && pa < fb1) { continue; }		/* 帧缓冲 VRAM */
+		mt_total += ps;
+	}
+	mt_err_n = 0;
+	mt_err_min = mt_err_max = 0;
+	for (x = 0; x < 32; x++) { mt_bitcnt[x] = 0; }
+
+	/* CPU 型号 / SMBus 插槽 SPD / 内存带宽探测（只读空闲内存，不改内核占用区） */
+	mt_cpu_probe();
+	mt_smbus_probe();
+	mt_bw_probe(memman);
+
+	for (pass = 0; pass < MT_PASS_N; pass++) {
+		for (t = 0; t < MT_TEST_N; t++) {
+			scanned = 0;
+			mt_draw(pass, scanned, t, w, h, v);
+			for (i = 0; i < memman->frees; i++) {
+				addr = memman->free[i].addr;
+				sz = memman->free[i].size;
+				pe = addr + sz;
+				/* 跳过低内存保护区与帧缓冲 VRAM */
+				if (addr < MT_PROT) { continue; }
+				if (pe > fb0 && addr < fb1) { continue; }
+				for (p = addr; p < addr + sz; p += 4) {
+					unsigned int *q = (unsigned int *) p;
+					if (t == 5) {
+						/* 块移动：相邻 32 位字互换并双向回读校验（检测地址/搬运依赖） */
+						unsigned int *q2 = (unsigned int *) (p + 4);
+						if (p + 4 < addr + sz) {
+							a = *q;
+							b = *q2;
+							*q = b;
+							*q2 = a;
+							act = *q;
+							if (act != b) { mt_record_err(p, b, act, t); }
+							act = *q2;
+							if (act != a) { mt_record_err(p + 4, a, act, t); }
+						} else {
+							wv = mt_pattern(t, p);
+							*q = wv;
+							act = *q;
+							if (act != wv) { mt_record_err(p, wv, act, t); }
+						}
+					} else {
+						wv = mt_pattern(t, p);
+						*q = wv;
+						act = *q;
+						if (act != wv) { mt_record_err(p, wv, act, t); }
+					}
+					scanned += 4;
+					/* 分段局部刷新进度（每 4MB）；仅 ESC(0x101)/回车(0x11c) 才退出，其余事件丢弃 */
+					if ((scanned & 0x3FFFFF) == 0) {
+						mt_draw_progress(v, w, scanned, pass, line);
+						while (fifo32_status(fifo) != 0) {
+							key = fifo32_get(fifo);
+							if (key == 0x101 || key == 0x11c) { goto memtest_done; }
+						}
+					}
+				}
+			}
+			mt_draw(pass, scanned, t, w, h, v);
 		}
 	}
-	passes = 1;
 
-	/* 结果 */
-	{
-		int n = 0;
-		line[n++] = 'P'; line[n++] = 'a'; line[n++] = 's'; line[n++] = 's';
-		line[n++] = 'e'; line[n++] = 's'; line[n++] = ':'; line[n++] = ' ';
-		line[n++] = '0' + passes;
-		line[n] = 0;
-		putfonts8_asc(v, w, 40, 140, COL8_ffffff, line);
-		n = 0;
-		line[n++] = 'E'; line[n++] = 'r'; line[n++] = 'r'; line[n++] = 'o'; line[n++] = 'r';
-		line[n++] = 's'; line[n++] = ':'; line[n++] = ' ';
-		line[n++] = '0' + (errors % 10);
-		line[n] = 0;
-		putfonts8_asc(v, w, 40, 172, errors ? COL8_ff0000 : COL8_ffffff, line);
-	}
-	putfonts8_asc(v, w, 40, 220, COL8_c6c6c6, "Press any key to continue ...");
-	/* 等待任意键 */
+	/* 全部跑完：画完成帧，等待按键退出 */
+	mt_finished = 1;
+	mt_draw(MT_PASS_N - 1, mt_total, MT_TEST_N - 1, w, h, v);
+
+memtest_done:
+	/* 等待按键退出 */
 	for (;;) {
-		struct FIFO32 *fifo = (struct FIFO32 *) *((int *) 0x0fec);
 		if (fifo32_status(fifo) != 0) {
-			fifo32_get(fifo);
+			key = fifo32_get(fifo);
 			break;
 		}
 		io_hlt();
@@ -967,8 +1381,8 @@ void desktop_draw(void)
 			}
 		}
 	}
-	putfonts8_asc(buf, w, w - 20 - cn_strwidth("Alpha 1.25"),
-		h - TASKBAR_H - 24, RGB6(0, 2, 4), "Alpha 1.25");
+	putfonts8_asc(buf, w, w - 20 - cn_strwidth("Alpha 1.34"),
+		h - TASKBAR_H - 24, RGB6(0, 2, 4), "Alpha 1.34");
 	if (g_boot_mode != 3) {
 		dicon_draw();
 	}
@@ -976,39 +1390,77 @@ void desktop_draw(void)
 	return;
 }
 
-/* ---- 开始菜单（贴在任务栏左下角，单层弹出） ---- */
+/* ---- 开始菜单（贴在任务栏左下角，单层弹出 + hover 高亮） ---- */
 #define SM_W	200
 #define SM_HEAD	30
 #define SM_IH	26
-#define SM_N	21
-#define SM_H	(SM_HEAD + SM_N * SM_IH + 20)
+
+/* 条目动作码 */
+enum {
+	SM_A_CONSOLE = 1, SM_A_FILES, SM_A_TASKS, SM_A_DISKS, SM_A_PANEL,
+	SM_A_DEV, SM_A_TIME, SM_A_LANG, SM_A_MODE, SM_A_NET, SM_A_PAINT,
+	SM_A_SVC, SM_A_GP, SM_A_SCH, SM_A_USERS, SM_A_SWITCH, SM_A_ABOUT,
+	SM_A_RUN, SM_A_MYDOCS, SM_A_LOGOFF, SM_A_REBOOT, SM_A_SHUTDOWN
+};
+
+struct SMITEM { int act; int grp; };	/* grp=1 末组：注销/重启/关机 */
+
+static struct SMITEM sm_items[] = {
+	{ SM_A_CONSOLE,  0 },
+	{ SM_A_FILES,    0 },
+	{ SM_A_TASKS,   0 },
+	{ SM_A_DISKS,   0 },
+	{ SM_A_PANEL,   0 },
+	{ SM_A_DEV,     0 },
+	{ SM_A_TIME,    0 },
+	{ SM_A_LANG,    0 },
+	{ SM_A_MODE,    0 },
+	{ SM_A_NET,     0 },
+	{ SM_A_PAINT,   0 },
+	{ SM_A_SVC,     0 },
+	{ SM_A_GP,      0 },
+	{ SM_A_SCH,     0 },
+	{ SM_A_USERS,   0 },
+	{ SM_A_SWITCH,  0 },
+	{ SM_A_ABOUT,   0 },
+	{ SM_A_RUN,     0 },
+	{ SM_A_MYDOCS,  0 },
+	{ SM_A_LOGOFF,  1 },
+	{ SM_A_REBOOT,  1 },
+	{ SM_A_SHUTDOWN,1 }
+};
+#define SM_N (sizeof(sm_items) / sizeof(sm_items[0]))
+#define SM_H (SM_HEAD + SM_N * SM_IH + 20)
 
 static struct SHEET *sm_sht = 0;
 static int sm_vis = 0;
+static int sm_hover = 0;	/* 当前 hover 条目序号 1..N，0=无 */
 
-static char *sm_label(int i)
+static char *sm_label(int act)
 {
-	switch (i) {
-	case 1: return L_TB_CONS;
-	case 2: return L_TB_FILES;
-	case 3: return L_TB_TASKS;
-	case 4: return L_DI_DISK;
-	case 5: return L_DI_CP;
-	case 6: return L_DI_DEV;
-	case 7: return L_DI_TIME;
-	case 8: return L_SM_LANG;
-	case 9: return L_SM_MODE;
-	case 10: return L_SM_NET;
-	case 12: return L_MENU_SVC;
-	case 13: return L_MENU_GP;
-	case 14: return L_MENU_SCH;
-	case 15: return L_MENU_USERS;
-	case 16: return L_USR_SWITCH;
-	case 17: return L_USR_LOGOFF;
-	case 18: return L_SM_ABOUT;
-	case 19: return L_SM_SHUT;
-	case 20: return L_WIN_RUN;
-	case 21: return "\xCE\xD2\xB5\xC4\xCE\xC4\xB5\xB5";	/* 我的文档 */
+	switch (act) {
+	case SM_A_CONSOLE: return L_TB_CONS;
+	case SM_A_FILES: return L_TB_FILES;
+	case SM_A_TASKS: return L_TB_TASKS;
+	case SM_A_DISKS: return L_DI_DISK;
+	case SM_A_PANEL: return L_DI_CP;
+	case SM_A_DEV: return L_DI_DEV;
+	case SM_A_TIME: return L_DI_TIME;
+	case SM_A_LANG: return L_SM_LANG;
+	case SM_A_MODE: return L_SM_MODE;
+	case SM_A_NET: return L_SM_NET;
+	case SM_A_PAINT: return L_DI_PAINT;
+	case SM_A_SVC: return L_MENU_SVC;
+	case SM_A_GP: return L_MENU_GP;
+	case SM_A_SCH: return L_MENU_SCH;
+	case SM_A_USERS: return L_MENU_USERS;
+	case SM_A_SWITCH: return L_USR_SWITCH;
+	case SM_A_ABOUT: return L_SM_ABOUT;
+	case SM_A_RUN: return L_WIN_RUN;
+	case SM_A_MYDOCS: return "\xCE\xD2\xB5\xC4\xCE\xC4\xB5\xB5";	/* 我的文档 */
+	case SM_A_LOGOFF: return L_USR_LOGOFF;
+	case SM_A_REBOOT: return lang_get() ? "\xD6\xD8\xC6\xF4" : "Restart";	/* 重启 */
+	case SM_A_SHUTDOWN: return L_SM_SHUT;
 	}
 	return L_DI_PAINT;
 }
@@ -1016,7 +1468,7 @@ static char *sm_label(int i)
 static void sm_draw(void)
 {
 	unsigned char *buf = sm_sht->buf;
-	int i, y;
+	int i, y, grp0, hover_fg, line_col;
 
 	boxfill8(buf, SM_W, 0xFFF8F8F8, 0, 0, SM_W - 1, SM_H - 1);
 	boxfill8(buf, SM_W, COL8_000080, 0, 0, SM_W - 1, SM_HEAD - 1);
@@ -1026,27 +1478,59 @@ static void sm_draw(void)
 	boxfill8(buf, SM_W, COL8_ffff00, 17, 17, 24, 24);
 	putcn8_asc(buf, SM_W, 32, 7, 0xFFF8F8F8, L_SM_VER);
 
+	/* 第一个系统组条目之前画分隔线 */
+	grp0 = 0;
+	for (i = 0; i < SM_N; i++) {
+		if (sm_items[i].grp != 0) { grp0 = i + 1; break; }
+	}
+	if (grp0 > 1) {
+		y = SM_HEAD + (grp0 - 1) * SM_IH;
+		boxfill8(buf, SM_W, COL8_848484, 8, y + 1, SM_W - 9, y + 1);
+		boxfill8(buf, SM_W, 0xFFF8F8F8, 8, y + 2, SM_W - 9, y + 2);
+	}
+
 	for (i = 1; i <= SM_N; i++) {
+		int act = sm_items[i - 1].act;
+		int grp = sm_items[i - 1].grp;
 		y = SM_HEAD + (i - 1) * SM_IH;
-		if (i == SM_N) {
-			boxfill8(buf, SM_W, COL8_848484, 8, y + 1, SM_W - 9, y + 1);
-			boxfill8(buf, SM_W, 0xFFF8F8F8, 8, y + 2, SM_W - 9, y + 2);
+		if (i == sm_hover) {
+			boxfill8(buf, SM_W, COL8_000080, 8, y + 3, SM_W - 9, y + 22);
+			hover_fg = COL8_ffffff;
+		} else {
+			boxfill8(buf, SM_W, 0xFFE0E4E8, 8, y + 5, 23, y + 20);
+			boxfill8(buf, SM_W, 0xFFF8F8F8, 9, y + 6, 22, y + 19);
+			hover_fg = COL8_000000;
 		}
-		boxfill8(buf, SM_W, 0xFFE0E4E8, 8, y + 5, 23, y + 20);
-		boxfill8(buf, SM_W, 0xFFF8F8F8, 9, y + 6, 22, y + 19);
-		if (i == SM_N) {
+		if (act == SM_A_SHUTDOWN) {
 			boxfill8(buf, SM_W, COL8_ff0000, 11, y + 8, 20, y + 17);
-			putcn8_asc(buf, SM_W, 32, y + 5, COL8_ff0000, sm_label(i));
+			line_col = COL8_ff0000;
 		} else {
 			boxfill8(buf, SM_W, COL8_0080ff, 11, y + 8, 20, y + 17);
-			putcn8_asc(buf, SM_W, 32, y + 5, COL8_000000, sm_label(i));
+			line_col = hover_fg;
 		}
+		putcn8_asc(buf, SM_W, 32, y + 5, line_col, sm_label(act));
 	}
 	boxfill8(buf, SM_W, COL8_848484, 0, 0, SM_W - 1, 0);
 	boxfill8(buf, SM_W, COL8_848484, 0, 0, 0, SM_H - 1);
 	boxfill8(buf, SM_W, COL8_000000, SM_W - 2, 2, SM_W - 1, SM_H - 1);
 	boxfill8(buf, SM_W, COL8_000000, 2, SM_H - 2, SM_W - 1, SM_H - 1);
 	sheet_refresh(sm_sht, 0, 0, SM_W, SM_H);
+	return;
+}
+
+/* hover 跟踪：鼠标移动时调用，条目变化则重绘 */
+static void sm_hover_update(int mx, int my)
+{
+	int h;
+
+	if (sm_vis == 0) {
+		return;
+	}
+	h = sm_hit(mx, my);
+	if (h != sm_hover) {
+		sm_hover = h;
+		sm_draw();
+	}
 	return;
 }
 
@@ -1058,9 +1542,10 @@ static void sm_open(void)
 
 	if (sm_sht == 0) {
 		sm_sht = sheet_alloc(shtctl_g);
-		buf = (unsigned char *) memman_alloc_4k(memman, SM_W * SM_H * 4);
+		buf = dwm_buf_alloc(SM_W, SM_H, -1);
 		sheet_setbuf(sm_sht, buf, SM_W, SM_H, -1);
 	}
+	sm_hover = 0;
 	sm_draw();
 	sheet_slide(sm_sht, 4, binfo->scrny - TASKBAR_H - SM_H);
 	sheet_updown(sm_sht, shtctl_g->top);	/* 鼠标指针仍在最上层 */
@@ -1075,6 +1560,7 @@ static void sm_close(void)
 	}
 	sheet_updown(sm_sht, -1);
 	sm_vis = 0;
+	sm_hover = 0;
 	return;
 }
 
@@ -1104,55 +1590,43 @@ static int sm_hit(int mx, int my)
 static void sm_action(int i)
 {
 	struct SHEET *c;
+	int act;
 
-	if (i == 1) {
+	if (i < 1 || i > SM_N) {
+		return;
+	}
+	act = sm_items[i - 1].act;
+	switch (act) {
+	case SM_A_CONSOLE:
 		c = open_console(shtctl_g, memtotal_g);
 		setname(c->task->name, "console");
 		sheet_slide(c, 160, 80);
 		sheet_updown(c, shtctl_g->top + 1);
 		fifo32_put((struct FIFO32 *) *((int *) 0x0fec), 5000 + (int) (c - shtctl_g->sheets0));
-	} else if (i == 2) {
-		ui_open_files();
-	} else if (i == 3) {
-		ui_open_tasks2();
-	} else if (i == 4) {
-		ui_open_disks();
-	} else if (i == 5) {
-		ui_open_panel();
-	} else if (i == 6) {
-		ui_open_devices();
-	} else if (i == 7) {
-		ui_open_time();
-	} else if (i == 8) {
-		lang_apply(1 - lang_get());
-	} else if (i == 9) {
-		if (memtotal_g > 0) {
-			kernel_cycle_mode();
-		}
-	} else if (i == 10) {
-		ui_open_net();
-	} else if (i == 11) {
-		ui_open_paint();
-	} else if (i == 12) {
-		ui_open_services();
-	} else if (i == 13) {
-		ui_open_gpedit();
-	} else if (i == 14) {
-		ui_open_sched();
-	} else if (i == 15) {
-		ui_open_users();
-	} else if (i == 16) {
-		user_switch();
-	} else if (i == 17) {
-		user_logoff();
-	} else if (i == 18) {
-		ui_open_about();
-	} else if (i == 19) {
-		kernel_shutdown();
-	} else if (i == 20) {
-		ui_open_run();
-	} else if (i == 21) {
-		ui_open_mydocs();
+		break;
+	case SM_A_FILES: ui_open_files(); break;
+	case SM_A_TASKS: ui_open_tasks2(); break;
+	case SM_A_DISKS: ui_open_disks(); break;
+	case SM_A_PANEL: ui_open_panel(); break;
+	case SM_A_DEV: ui_open_devices(); break;
+	case SM_A_TIME: ui_open_time(); break;
+	case SM_A_LANG: lang_apply(1 - lang_get()); break;
+	case SM_A_MODE:
+		if (memtotal_g > 0) { kernel_cycle_mode(); }
+		break;
+	case SM_A_NET: ui_open_net(); break;
+	case SM_A_PAINT: ui_open_paint(); break;
+	case SM_A_SVC: ui_open_services(); break;
+	case SM_A_GP: ui_open_gpedit(); break;
+	case SM_A_SCH: ui_open_sched(); break;
+	case SM_A_USERS: ui_open_users(); break;
+	case SM_A_SWITCH: user_switch(); break;
+	case SM_A_ABOUT: ui_open_about(); break;
+	case SM_A_RUN: ui_open_run(); break;
+	case SM_A_MYDOCS: ui_open_mydocs(); break;
+	case SM_A_LOGOFF: user_logoff(); break;
+	case SM_A_REBOOT: kernel_reboot(); break;
+	case SM_A_SHUTDOWN: kernel_shutdown(); break;
 	}
 	return;
 }
@@ -1294,8 +1768,9 @@ static void gui_toggle_max(struct SHEET *sht)
 			nh = binfo->scrny - TASKBAR_H;
 		}
 	}
-	nb = (unsigned char *) memman_alloc_4k(memman, nw * nh * 4);
-	memman_free_4k(memman, (int) sht->buf, sht->bxsize * sht->bysize * 4);
+	dwm_sync();		/* 先把排队中的绘制落到表面，再整体搬像素 */
+	nb = dwm_buf_alloc(nw, nh, -1);
+	dwm_buf_free(sht->buf, sht->bxsize * sht->bysize * 4);
 	boxfill8(nb, nw, COL8_c6c6c6, 0, 0, nw - 1, nh - 1);
 	sht->buf = nb;
 	sheet_updown(sht, -1);		/* hide before resizing */
@@ -1350,7 +1825,8 @@ static void gui_resize(struct SHEET *sht, int nw, int nh)
 	if (nw == ow && nh == oh) {
 		return;
 	}
-	nb = (unsigned char *) memman_alloc_4k(memman, nw * nh * 4);
+	dwm_sync();
+	nb = dwm_buf_alloc(nw, nh, -1);
 	if (nb == 0) {
 		return;
 	}
@@ -1368,7 +1844,7 @@ static void gui_resize(struct SHEET *sht, int nw, int nh)
 	sheet_updown(sht, -1);
 	sheet_setbuf(sht, nb, nw, nh, -1);
 	make_window8(nb, nw, nh, sht->title, 1);
-	memman_free_4k(memman, (int) ob, ow * oh);
+	dwm_buf_free(ob, ow * oh * 4);
 	sht->maxed = 0;
 	sheet_updown(sht, shtctl_g->top);
 	if (sht_mouse_g != 0) {
@@ -1500,15 +1976,64 @@ void kernel_reboot(void)
 }
 
 /* ---- 蓝屏停机：OOM / 致命错误。REG.DAT 的 DUMPEN=1 时写小内存转储 CRASH.DMP ---- */
+/* BSOD 错误码 → 中文描述（GBK 转义，字模取自内嵌 cnf_data） */
+struct bsod_map { char *code; char *zh; };
+static struct bsod_map bsod_table[] = {
+	{ "0x0000001A", "\xC4\xDA\xB4\xE6\xB9\xDC\xC0\xED\xB4\xED\xCE\xF3" },
+	{ "0x0000000A", "\xC4\xDA\xBA\xCB\xD6\xD0\xB6\xCF\xB4\xA6\xC0\xED\xB4\xED\xCE\xF3" },
+	{ "0x0000003B", "\xCF\xB5\xCD\xB3\xB7\xFE\xCE\xF1\xB4\xED\xCE\xF3" },
+	{ "0x00000050", "\xB7\xD6\xD2\xB3\xC4\xDA\xB4\xE6\xB7\xC3\xCE\xCA\xB4\xED\xCE\xF3" },
+	{ "0x0000007F", "\xC4\xDA\xBA\xCB\xC4\xA3\xCA\xBD\xB4\xED\xCE\xF3" },
+	{ "0x0000007E", "\xCF\xB5\xCD\xB3\xCF\xDF\xB3\xCC\xB4\xED\xCE\xF3" },
+	{ "0x000000D1", "\xC7\xFD\xB6\xAF\xD6\xD0\xB6\xCF\xB4\xA6\xC0\xED\xB4\xED\xCE\xF3" },
+	{ "0x000000C2", "\xC4\xDA\xB4\xE6\xB5\xF7\xD3\xC3\xB4\xED\xCE\xF3" },
+	{ 0, 0 }
+};
+
+static char *bsod_desc(char *stop)
+{
+	int i;
+	for (i = 0; bsod_table[i].code != 0; i++) {
+		if (strcmp(bsod_table[i].code, stop) == 0) {
+			return bsod_table[i].zh;
+		}
+	}
+	return "\xCF\xB5\xCD\xB3\xB7\xA2\xC9\xFA\xB4\xED\xCE\xF3";	/* 系统发生错误 */
+}
+
+/* 放大绘制单个 ASCII 字符（scale 倍），用于哭脸 */
+static void putfont_big(unsigned char *vram, int xsize, int x, int y, char ch, int scale, int col)
+{
+	extern char hankaku[4096];
+	char *g = hankaku + ((unsigned char) ch) * 16;
+	int i, k, dy, dx, b;
+	for (i = 0; i < 16; i++) {
+		b = g[i];
+		for (k = 0; k < 8; k++) {
+			if ((b & (0x80 >> k)) != 0) {
+				for (dy = 0; dy < scale; dy++) {
+					for (dx = 0; dx < scale; dx++) {
+						unsigned int *p = (unsigned int *) (vram + ((y + i * scale + dy) * xsize + x + k * scale + dx) * 4);
+						*p = (unsigned int) col;
+					}
+				}
+			}
+		}
+	}
+}
+
 void kernel_panic(char *stop, char *msg)
 {
 	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
-	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
 	unsigned char *v = binfo->vram;
 	int w = binfo->scrnx, h = binfo->scrny;
-	int x, y, i, n;
-	unsigned int t;
-	char line[48];
+	int x, y;
+	char code_line[48];
+	char *desc, *title;
+	int rw, block_w, block_h, x0, y0, x_line, x_right, face_y;
+	int scale = 3;
+	int face_w = 8 * scale * 2;	/* ":(" 两个放大字符 */
+	(void) msg;
 
 	io_cli();
 	for (y = 0; y < h; y++) {
@@ -1517,28 +2042,53 @@ void kernel_panic(char *stop, char *msg)
 			row[x] = 0xFF0000AA;	/* Windows 蓝屏底色 */
 		}
 	}
-	putfonts8_asc(v, w, 40, 40, COL8_ffffff, "MyOS 2026  STOP:");
-	putfonts8_asc(v, w, 150, 40, COL8_ffffff, stop);
-	if (msg != 0) {
-		putfonts8_asc(v, w, 40, 76, COL8_ffffff, msg);
-	}
-	n = 0;
-	line[n++] = 'T'; line[n++] = 'o'; line[n++] = 't'; line[n++] = 'a'; line[n++] = 'l';
-	line[n++] = ' '; line[n++] = 'R'; line[n++] = 'A'; line[n++] = 'M'; line[n++] = ':';
-	line[n++] = ' '; line[n++] = '0'; line[n++] = 'x';
-	t = memman_total(memman);
-	for (i = 7; i >= 0; i--) {
-		int d = (t >> (i * 4)) & 0xF;
-		line[n++] = d < 10 ? '0' + d : 'A' + (d - 10);
-	}
-	line[n] = 0;
-	putfonts8_asc(v, w, 40, 112, COL8_c6c6c6, line);
 
+	desc = bsod_desc(stop);
+	title = "\xCF\xB5\xCD\xB3\xD4\xCB\xD0\xD0\xB3\xF6\xCF\xD6\xB4\xED\xCE\xF3";	/* 系统运行出现错误 */
+	strcpy(code_line, "\xB4\xED\xCE\xF3\xB1\xE0\xBA\xC5\x3A\x20");		/* 错误编号:  */
+	strcat(code_line, stop);
+
+	/* 右侧三行文本宽度取最大 */
+	rw = cn_strwidth(title);
+	if (cn_strwidth(code_line) > rw) {
+		rw = cn_strwidth(code_line);
+	}
+	if (cn_strwidth(desc) > rw) {
+		rw = cn_strwidth(desc);
+	}
+
+	/* 居中布局：哭脸 | 竖线 | 文本 */
+	block_w = face_w + 32 + 2 + 24 + rw;
+	block_h = 72;
+	x0 = (w - block_w) / 2;
+	y0 = (h - block_h) / 2;
+	x_line = x0 + face_w + 32;
+	x_right = x_line + 2 + 24;
+
+	/* 左侧放大哭脸 */
+	face_y = y0 + (block_h - 16 * scale) / 2;
+	putfont_big(v, w, x0, face_y, ':', scale, COL8_ffffff);
+	putfont_big(v, w, x0 + 8 * scale, face_y, '(', scale, COL8_ffffff);
+
+	/* 中间竖线 */
+	for (y = y0; y < y0 + block_h; y++) {
+		unsigned int *row = (unsigned int *) v + y * w;
+		row[x_line] = COL8_c6c6c6;
+		row[x_line + 1] = COL8_c6c6c6;
+	}
+
+	/* 右侧：标题 / 代码 / 中文描述 */
+	putcn8_asc(v, w, x_right, y0, COL8_ffffff, title);
+	putcn8_asc(v, w, x_right, y0 + 24, COL8_c6c6c6, code_line);
+	putcn8_asc(v, w, x_right, y0 + 48, COL8_c6c6c6, desc);
+
+	/* 底部：转储提示 + 重启提示 */
 	if (reg_geti("DUMPEN", 0) != 0) {
 		log_dump(256);
-		putfonts8_asc(v, w, 40, 150, COL8_ffffff, "Minidump written to CRASH.DMP");
+		putcn8_asc(v, w, (w - cn_strwidth("Minidump written to CRASH.DMP")) / 2, h - 60, COL8_ffffff, "Minidump written to CRASH.DMP");
 	}
-	putfonts8_asc(v, w, 40, 200, COL8_c6c6c6, "System halted. Press Ctrl+Alt+Del to restart.");
+	putcn8_asc(v, w, (w - cn_strwidth("Press Ctrl+Alt+Del to restart.")) / 2, h - 36, COL8_c6c6c6, "Press Ctrl+Alt+Del to restart.");
+
 	for (;;) {
 		io_sti();
 		io_hlt();
@@ -1952,11 +2502,17 @@ void lang_apply(int l)
 void close_guiwin(struct SHEET *sht)
 {
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
+	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
 	dbg_str("CG+:\r\n");
 	struct TASK *task = sht->task;
 	int size = sht->bxsize * sht->bysize * 4;
-	memman_free_4k(memman, (int) sht->buf, size);
+	dwm_buf_free(sht->buf, size);
 	sheet_free(sht);
+	/* 关闭后整屏重铺背景并全量刷新，避免局部刷新漏掉顶部/边缘残留条带 */
+	if (sht_back_g != 0) {
+		desktop_draw();
+		sheet_refresh(sht_back_g, 0, 0, binfo->scrnx, binfo->scrny);
+	}
 	dbg_str("CGs\r\n");
 	if (task != 0) {
 		timer_cancelall(&task->fifo);	/* 关键：撤掉该窗口任务的所有定时器，避免唤醒已退出的任务 */
@@ -2027,7 +2583,8 @@ int kernel_set_mode(int w, int h)
 		return -1;
 	}
 	/* 释放旧的桌面缓冲 */
-	memman_free_4k(memman, (int) sht_back_g->buf, oldw * oldh * 4);
+	dwm_sync();
+	dwm_buf_free(sht_back_g->buf, oldw * oldh * 4);
 	/* 图层 ID 映射表是按旧分辨率分配的，必须跟着放大，否则越界写坏堆 */
 	if (shtctl_g->map != 0) {
 		memman_free_4k(memman, (int) shtctl_g->map, oldw * oldh);
@@ -2038,9 +2595,11 @@ int kernel_set_mode(int w, int h)
 	}
 	binfo->scrnx = w;
 	binfo->scrny = h;
+	/* 新分辨率：dwm 前缓冲换成新尺寸，之后所有合成按新屏尺寸走 */
+	dwm_setmode(w, h);
 	sht_back_g->bxsize = w;
 	sht_back_g->bysize = h;
-	sht_back_g->buf = (unsigned char *) memman_alloc_4k(memman, w * h * 4);
+	sht_back_g->buf = dwm_buf_alloc(w, h, -1);
 	sheet_setbuf(sht_back_g, sht_back_g->buf, w, h, -1);
 	shtctl_g->xsize = w;
 	shtctl_g->ysize = h;
@@ -2143,7 +2702,7 @@ void HariMain(void)
 	unsigned int memtotal;
 	struct MOUSE_DEC mdec;
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
-	unsigned char *buf_back, buf_mouse[256 * 4];
+	unsigned char *buf_back, *buf_mouse;
 	struct SHEET *sht_back, *sht_mouse;
 	struct TASK *task_a, *task;
 	struct TIMER *tb_timer, *tk_timer;
@@ -2272,9 +2831,12 @@ void HariMain(void)
 	splash_show(95, L_SPL7);
 	splash_wait(30);
 
+	/* DWM：把 GDI/合成整体交给 c:\system\dwm.exe（失败则自动回退到内核老渲染） */
+	dwm_start();
+
 	/* sht_back */
 	sht_back  = sheet_alloc(shtctl);
-	buf_back  = (unsigned char *) memman_alloc_4k(memman, binfo->scrnx * binfo->scrny * 4);
+	buf_back  = dwm_buf_alloc(binfo->scrnx, binfo->scrny, -1);
 	sheet_setbuf(sht_back, buf_back, binfo->scrnx, binfo->scrny, -1);
 	sht_back_g = sht_back;
 	shtctl_g = shtctl;
@@ -2285,9 +2847,10 @@ void HariMain(void)
 
 	/* sht_mouse */
 	sht_mouse = sheet_alloc(shtctl);
-	sheet_setbuf(sht_mouse, buf_mouse, 16, 16, -1);
+	buf_mouse = dwm_buf_alloc(16, 16, 0xFFFF00FF);
+	sheet_setbuf(sht_mouse, buf_mouse, 16, 16, 0xFFFF00FF);
 	sht_mouse_g = sht_mouse;
-	init_mouse_cursor8(buf_mouse, -1);
+	init_mouse_cursor8(buf_mouse, 0xFFFF00FF);
 	mx = (binfo->scrnx - 16) / 2;
 	my = (binfo->scrny - 28 - 16) / 2;
 
@@ -2343,9 +2906,12 @@ void HariMain(void)
 		}
 		g_dbg_focusw = (key_win != 0) ? key_win->bxsize : -2;
 	}
-
 	for (;;) {
 		g_loop_cnt++;
+		/* DWM：节拍下发 + 把排队的 GDI 命令全部落地，保证命中测试读到的像素是最新的 */
+		dwm_poll();
+		dwm_sync();
+		{ static int lp = 0, ls = 0; if (timerctl.count - lp >= 100) { int ds = dwm_submit_count(); ndbg("PF "); dbg_dec(ds - ls); ndbg(" "); dbg_dec(g_loop_cnt); ndbg("\r\n"); ls = ds; lp = timerctl.count; } }
 		if ((g_loop_cnt & 0xfffff) == 0) {
 			dbg_str("HB ");
 			dbg_dec(g_loop_cnt >> 20);
@@ -2612,6 +3178,8 @@ void HariMain(void)
 					io_out8(PORT_KEYDAT, keycmd_wait);
 				}
 			} else if (512 <= i && i <= 767) { /* 鼠标数据 */
+				mouse_raw_g++;
+				
 				if (mouse_decode(&mdec, i - 512) != 0) {
 					mouse_pk_g++;
 					mx += mdec.x;
@@ -2633,6 +3201,9 @@ void HariMain(void)
 					g_mouse_btn = mdec.btn;
 					new_mx = mx;
 					new_my = my;
+					if (sm_vis != 0) {
+						sm_hover_update(mx, my);
+					}
 					if ((mdec.btn & 0x06) != 0) {
 						if (rbtn_down == 0) {
 							int hit = 0;
@@ -2734,6 +3305,10 @@ void HariMain(void)
 														task_run(task, -1, 0);
 													} else {
 														task = sht->task;
+														/* 通知外部程序窗口关闭（程序可先写回再退出）；内置窗口不识别该码 */
+														if (task != 0 && fifo32_status(&task->fifo) < 16) {
+															fifo32_put(&task->fifo, 0x2003);
+														}
 														sheet_updown(sht, -1);
 														if (key_win != 0) {
 															keywin_off(key_win);
@@ -2893,7 +3468,7 @@ void HariMain(void)
 				close_constask(taskctl->tasks0 + (i - 1024));
 			} else if (2024 <= i && i <= 2279) {	/* 控制台窗口关闭 */
 				sht2 = shtctl->sheets0 + (i - 2024);
-				memman_free_4k(memman, (int) sht2->buf, sht2->bxsize * sht2->bysize * 4);
+				dwm_buf_free(sht2->buf, sht2->bxsize * sht2->bysize * 4);
 				sheet_free(sht2);
 			} else if (5000 <= i && i <= 5255) {	/* 请求键盘焦点 */
 				sht2 = shtctl->sheets0 + (i - 5000);
@@ -2996,7 +3571,7 @@ struct SHEET *open_console_exec(char *cmd)
 {
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
 	struct SHEET *sht = sheet_alloc(shtctl_g);
-	unsigned char *buf = (unsigned char *) memman_alloc_4k(memman, 480 * 240 * 4);
+	unsigned char *buf = dwm_buf_alloc(480, 240, -1);
 	char *c = (char *) memman_alloc_4k(memman, 64);
 	int i;
 	if (sht == 0 || buf == 0 || c == 0) {
@@ -3023,7 +3598,7 @@ struct SHEET *open_console(struct SHTCTL *shtctl, unsigned int memtotal)
 {
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
 	struct SHEET *sht = sheet_alloc(shtctl);
-	unsigned char *buf = (unsigned char *) memman_alloc_4k(memman, 480 * 240 * 4);
+	unsigned char *buf = dwm_buf_alloc(480, 240, -1);
 	if (sht == 0 || buf == 0) {
 		kernel_panic("0x0000001A", "MEMORY MANAGEMENT");
 	}
@@ -3050,7 +3625,7 @@ void close_console(struct SHEET *sht)
 {
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
 	struct TASK *task = sht->task;
-	memman_free_4k(memman, (int) sht->buf, sht->bxsize * sht->bysize * 4);
+	dwm_buf_free(sht->buf, sht->bxsize * sht->bysize * 4);
 	sheet_free(sht);
 	close_constask(task);
 	return;

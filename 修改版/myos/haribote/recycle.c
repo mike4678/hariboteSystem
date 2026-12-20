@@ -226,7 +226,6 @@ static void rb_draw(struct RB *d)
 		putcn8_asc_sht(sht, 10, sht->bysize - 62, COL8_000084, COL8_c6c6c6, d->msg, 0);
 	}
 	sheet_refresh(sht, 0, 0, sht->bxsize, sht->bysize);
-	boxfill8(sht->buf, sht->bxsize, COL8_c6c6c6, 0, 0, sht->bxsize - 1, 21);
 	return;
 }
 

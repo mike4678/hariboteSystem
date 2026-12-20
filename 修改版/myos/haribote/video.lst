@@ -1,0 +1,634 @@
+     1 00000000                                 [FORMAT "WCOFF"]
+     2 00000000                                 [INSTRSET "i486p"]
+     3 00000000                                 [OPTIMIZE 1]
+     4 00000000                                 [OPTION 1]
+     5 00000000                                 [BITS 32]
+     6 00000000                                 	EXTERN	_io_out32
+     7 00000000                                 	EXTERN	_io_in32
+     8 00000000                                 	EXTERN	_pci_count
+     9 00000000                                 	EXTERN	_sprintf
+    10 00000000                                 	EXTERN	_ndbg
+    11 00000000                                 	EXTERN	_pci_get
+    12 00000000                                 [FILE "video.c"]
+    13                                          [SECTION .text]
+    14 00000000                                 _pci_cfg_rd:
+    15 00000000 55                              	PUSH	EBP
+    16 00000001 89 E5                           	MOV	EBP,ESP
+    17 00000003 8B 45 08                        	MOV	EAX,DWORD [8+EBP]
+    18 00000006 0F B6 D0                        	MOVZX	EDX,AL
+    19 00000009 C1 E2 08                        	SAL	EDX,8
+    20 0000000C 25 00FFFF00                     	AND	EAX,16776960
+    21 00000011 09 D0                           	OR	EAX,EDX
+    22 00000013 8B 55 0C                        	MOV	EDX,DWORD [12+EBP]
+    23 00000016 81 E2 000000FC                  	AND	EDX,252
+    24 0000001C 09 D0                           	OR	EAX,EDX
+    25 0000001E 0D 80000000                     	OR	EAX,-2147483648
+    26 00000023 50                              	PUSH	EAX
+    27 00000024 68 00000CF8                     	PUSH	3320
+    28 00000029 E8 [00000000]                   	CALL	_io_out32
+    29 0000002E 58                              	POP	EAX
+    30 0000002F 5A                              	POP	EDX
+    31 00000030 C7 45 08 00000CFC               	MOV	DWORD [8+EBP],3324
+    32 00000037 C9                              	LEAVE
+    33 00000038 E9 [00000000]                   	JMP	_io_in32
+    34 0000003D                                 _pci_cfg_wr:
+    35 0000003D 55                              	PUSH	EBP
+    36 0000003E 89 E5                           	MOV	EBP,ESP
+    37 00000040 53                              	PUSH	EBX
+    38 00000041 8B 45 08                        	MOV	EAX,DWORD [8+EBP]
+    39 00000044 8B 5D 10                        	MOV	EBX,DWORD [16+EBP]
+    40 00000047 0F B6 D0                        	MOVZX	EDX,AL
+    41 0000004A C1 E2 08                        	SAL	EDX,8
+    42 0000004D 25 00FFFF00                     	AND	EAX,16776960
+    43 00000052 09 D0                           	OR	EAX,EDX
+    44 00000054 8B 55 0C                        	MOV	EDX,DWORD [12+EBP]
+    45 00000057 81 E2 000000FC                  	AND	EDX,252
+    46 0000005D 09 D0                           	OR	EAX,EDX
+    47 0000005F 0D 80000000                     	OR	EAX,-2147483648
+    48 00000064 50                              	PUSH	EAX
+    49 00000065 68 00000CF8                     	PUSH	3320
+    50 0000006A E8 [00000000]                   	CALL	_io_out32
+    51 0000006F 59                              	POP	ECX
+    52 00000070 58                              	POP	EAX
+    53 00000071 89 5D 0C                        	MOV	DWORD [12+EBP],EBX
+    54 00000074 C7 45 08 00000CFC               	MOV	DWORD [8+EBP],3324
+    55 0000007B 8B 5D FC                        	MOV	EBX,DWORD [-4+EBP]
+    56 0000007E C9                              	LEAVE
+    57 0000007F E9 [00000000]                   	JMP	_io_out32
+    58 00000084                                 _svga_reg_wr:
+    59 00000084 55                              	PUSH	EBP
+    60 00000085 89 E5                           	MOV	EBP,ESP
+    61 00000087 53                              	PUSH	EBX
+    62 00000088 8B 5D 0C                        	MOV	EBX,DWORD [12+EBP]
+    63 0000008B FF 75 08                        	PUSH	DWORD [8+EBP]
+    64 0000008E FF 35 [00000140]                	PUSH	DWORD [_g_svga_port]
+    65 00000094 E8 [00000000]                   	CALL	_io_out32
+    66 00000099 58                              	POP	EAX
+    67 0000009A 5A                              	POP	EDX
+    68 0000009B 89 5D 0C                        	MOV	DWORD [12+EBP],EBX
+    69 0000009E A1 [00000140]                   	MOV	EAX,DWORD [_g_svga_port]
+    70 000000A3 8B 5D FC                        	MOV	EBX,DWORD [-4+EBP]
+    71 000000A6 40                              	INC	EAX
+    72 000000A7 89 45 08                        	MOV	DWORD [8+EBP],EAX
+    73 000000AA C9                              	LEAVE
+    74 000000AB E9 [00000000]                   	JMP	_io_out32
+    75 000000B0                                 _svga_reg_rd:
+    76 000000B0 55                              	PUSH	EBP
+    77 000000B1 89 E5                           	MOV	EBP,ESP
+    78 000000B3 FF 75 08                        	PUSH	DWORD [8+EBP]
+    79 000000B6 FF 35 [00000140]                	PUSH	DWORD [_g_svga_port]
+    80 000000BC E8 [00000000]                   	CALL	_io_out32
+    81 000000C1 59                              	POP	ECX
+    82 000000C2 58                              	POP	EAX
+    83 000000C3 A1 [00000140]                   	MOV	EAX,DWORD [_g_svga_port]
+    84 000000C8 40                              	INC	EAX
+    85 000000C9 89 45 08                        	MOV	DWORD [8+EBP],EAX
+    86 000000CC C9                              	LEAVE
+    87 000000CD E9 [00000000]                   	JMP	_io_in32
+    88 000000D2                                 _svga_probe:
+    89 000000D2 55                              	PUSH	EBP
+    90 000000D3 89 E5                           	MOV	EBP,ESP
+    91 000000D5 53                              	PUSH	EBX
+    92 000000D6 6A 04                           	PUSH	4
+    93 000000D8 8B 5D 08                        	MOV	EBX,DWORD [8+EBP]
+    94 000000DB 53                              	PUSH	EBX
+    95 000000DC E8 FFFFFF1F                     	CALL	_pci_cfg_rd
+    96 000000E1 83 C8 07                        	OR	EAX,7
+    97 000000E4 50                              	PUSH	EAX
+    98 000000E5 6A 04                           	PUSH	4
+    99 000000E7 53                              	PUSH	EBX
+   100 000000E8 E8 FFFFFF50                     	CALL	_pci_cfg_wr
+   101 000000ED 6A 10                           	PUSH	16
+   102 000000EF 53                              	PUSH	EBX
+   103 000000F0 E8 FFFFFF0B                     	CALL	_pci_cfg_rd
+   104 000000F5 31 D2                           	XOR	EDX,EDX
+   105 000000F7 83 C4 1C                        	ADD	ESP,28
+   106 000000FA A3 [00000160]                   	MOV	DWORD [_g_svga_bar0],EAX
+   107 000000FF A9 00000001                     	TEST	EAX,1
+   108 00000104 75 07                           	JNE	L13
+   109 00000106                                 L5:
+   110 00000106 89 D0                           	MOV	EAX,EDX
+   111 00000108 8B 5D FC                        	MOV	EBX,DWORD [-4+EBP]
+   112 0000010B C9                              	LEAVE
+   113 0000010C C3                              	RET
+   114 0000010D                                 L13:
+   115 0000010D 6A 14                           	PUSH	20
+   116 0000010F 48                              	DEC	EAX
+   117 00000110 53                              	PUSH	EBX
+   118 00000111 A3 [00000140]                   	MOV	DWORD [_g_svga_port],EAX
+   119 00000116 A3 [00000168]                   	MOV	DWORD [_g_svga_port_dbg],EAX
+   120 0000011B E8 FFFFFEE0                     	CALL	_pci_cfg_rd
+   121 00000120 6A 18                           	PUSH	24
+   122 00000122 A3 [00000158]                   	MOV	DWORD [_g_svga_bar1],EAX
+   123 00000127 53                              	PUSH	EBX
+   124 00000128 E8 FFFFFED3                     	CALL	_pci_cfg_rd
+   125 0000012D 68 90000002                     	PUSH	-1879048190
+   126 00000132 6A 00                           	PUSH	0
+   127 00000134 A3 [0000015C]                   	MOV	DWORD [_g_svga_bar2],EAX
+   128 00000139 E8 FFFFFF46                     	CALL	_svga_reg_wr
+   129 0000013E 6A 00                           	PUSH	0
+   130 00000140 E8 FFFFFF6B                     	CALL	_svga_reg_rd
+   131 00000145 31 D2                           	XOR	EDX,EDX
+   132 00000147 83 C4 1C                        	ADD	ESP,28
+   133 0000014A A3 [00000164]                   	MOV	DWORD [_g_svga_id],EAX
+   134 0000014F 3D 90000002                     	CMP	EAX,-1879048190
+   135 00000154 75 B0                           	JNE	L5
+   136 00000156 6A 0D                           	PUSH	13
+   137 00000158 E8 FFFFFF53                     	CALL	_svga_reg_rd
+   138 0000015D 6A 0E                           	PUSH	14
+   139 0000015F A3 [00000148]                   	MOV	DWORD [_g_svga_fb_start],EAX
+   140 00000164 E8 FFFFFF47                     	CALL	_svga_reg_rd
+   141 00000169 6A 10                           	PUSH	16
+   142 0000016B A3 [0000014C]                   	MOV	DWORD [_g_svga_fb_off],EAX
+   143 00000170 E8 FFFFFF3B                     	CALL	_svga_reg_rd
+   144 00000175 6A 11                           	PUSH	17
+   145 00000177 A3 [00000150]                   	MOV	DWORD [_g_svga_fb_size],EAX
+   146 0000017C E8 FFFFFF2F                     	CALL	_svga_reg_rd
+   147 00000181 6A 13                           	PUSH	19
+   148 00000183 A3 [00000154]                   	MOV	DWORD [_g_svga_caps],EAX
+   149 00000188 E8 FFFFFF23                     	CALL	_svga_reg_rd
+   150 0000018D 83 C4 14                        	ADD	ESP,20
+   151 00000190 89 C3                           	MOV	EBX,EAX
+   152 00000192 85 C0                           	TEST	EAX,EAX
+   153 00000194 74 58                           	JE	L9
+   154 00000196 3D 90000002                     	CMP	EAX,-1879048190
+   155 0000019B 74 51                           	JE	L9
+   156 0000019D                                 L8:
+   157 0000019D 6A 12                           	PUSH	18
+   158 0000019F E8 FFFFFF0C                     	CALL	_svga_reg_rd
+   159 000001A4 5A                              	POP	EDX
+   160 000001A5 85 C0                           	TEST	EAX,EAX
+   161 000001A7 74 3B                           	JE	L11
+   162 000001A9 3D 90000002                     	CMP	EAX,-1879048190
+   163 000001AE 74 34                           	JE	L11
+   164 000001B0                                 L10:
+   165 000001B0 A3 [00000144]                   	MOV	DWORD [_g_svga_fifo],EAX
+   166 000001B5 A1 [00000144]                   	MOV	EAX,DWORD [_g_svga_fifo]
+   167 000001BA C7 00 00000494                  	MOV	DWORD [EAX],1172
+   168 000001C0 C7 40 08 00000494               	MOV	DWORD [8+EAX],1172
+   169 000001C7 C7 40 0C 00000494               	MOV	DWORD [12+EAX],1172
+   170 000001CE 89 58 04                        	MOV	DWORD [4+EAX],EBX
+   171 000001D1 6A 01                           	PUSH	1
+   172 000001D3 6A 14                           	PUSH	20
+   173 000001D5 E8 FFFFFEAA                     	CALL	_svga_reg_wr
+   174 000001DA BA 00000001                     	MOV	EDX,1
+   175 000001DF E9 FFFFFF22                     	JMP	L5
+   176 000001E4                                 L11:
+   177 000001E4 A1 [0000015C]                   	MOV	EAX,DWORD [_g_svga_bar2]
+   178 000001E9 83 E0 F0                        	AND	EAX,-16
+   179 000001EC EB C2                           	JMP	L10
+   180 000001EE                                 L9:
+   181 000001EE BB 00800000                     	MOV	EBX,8388608
+   182 000001F3 EB A8                           	JMP	L8
+   183 000001F5                                 _svga_set_mode:
+   184 000001F5 55                              	PUSH	EBP
+   185 000001F6 89 E5                           	MOV	EBP,ESP
+   186 000001F8 56                              	PUSH	ESI
+   187 000001F9 53                              	PUSH	EBX
+   188 000001FA 8B 5D 08                        	MOV	EBX,DWORD [8+EBP]
+   189 000001FD 8B 75 0C                        	MOV	ESI,DWORD [12+EBP]
+   190 00000200 53                              	PUSH	EBX
+   191 00000201 6A 02                           	PUSH	2
+   192 00000203 E8 FFFFFE7C                     	CALL	_svga_reg_wr
+   193 00000208 56                              	PUSH	ESI
+   194 00000209 6A 03                           	PUSH	3
+   195 0000020B E8 FFFFFE74                     	CALL	_svga_reg_wr
+   196 00000210 6A 20                           	PUSH	32
+   197 00000212 6A 07                           	PUSH	7
+   198 00000214 E8 FFFFFE6B                     	CALL	_svga_reg_wr
+   199 00000219 6A 0E                           	PUSH	14
+   200 0000021B E8 FFFFFE90                     	CALL	_svga_reg_rd
+   201 00000220 6A 01                           	PUSH	1
+   202 00000222 6A 01                           	PUSH	1
+   203 00000224 A3 [0000014C]                   	MOV	DWORD [_g_svga_fb_off],EAX
+   204 00000229 E8 FFFFFE56                     	CALL	_svga_reg_wr
+   205 0000022E A1 [00000148]                   	MOV	EAX,DWORD [_g_svga_fb_start]
+   206 00000233 83 C4 24                        	ADD	ESP,36
+   207 00000236 85 C0                           	TEST	EAX,EAX
+   208 00000238 74 43                           	JE	L16
+   209 0000023A 3D 90000002                     	CMP	EAX,-1879048190
+   210 0000023F 74 3C                           	JE	L16
+   211 00000241                                 L17:
+   212 00000241 03 05 [0000014C]                	ADD	EAX,DWORD [_g_svga_fb_off]
+   213 00000247 89 1D [0000012C]                	MOV	DWORD [_g_video+12],EBX
+   214 0000024D C1 E3 05                        	SAL	EBX,5
+   215 00000250 A3 [0000013C]                   	MOV	DWORD [_g_video+28],EAX
+   216 00000255 BA 00000008                     	MOV	EDX,8
+   217 0000025A 89 D8                           	MOV	EAX,EBX
+   218 0000025C 89 35 [00000130]                	MOV	DWORD [_g_video+16],ESI
+   219 00000262 89 D6                           	MOV	ESI,EDX
+   220 00000264 99                              	CDQ
+   221 00000265 F7 FE                           	IDIV	ESI
+   222 00000267 C7 05 [00000134] 00000020       	MOV	DWORD [_g_video+20],32
+   223 00000271 A3 [00000138]                   	MOV	DWORD [_g_video+24],EAX
+   224 00000276 8D 65 F8                        	LEA	ESP,DWORD [-8+EBP]
+   225 00000279 5B                              	POP	EBX
+   226 0000027A 5E                              	POP	ESI
+   227 0000027B 5D                              	POP	EBP
+   228 0000027C C3                              	RET
+   229 0000027D                                 L16:
+   230 0000027D A1 [00000158]                   	MOV	EAX,DWORD [_g_svga_bar1]
+   231 00000282 83 E0 F0                        	AND	EAX,-16
+   232 00000285 EB BA                           	JMP	L17
+   233 00000287                                 	GLOBAL	_svga_flush
+   234 00000287                                 _svga_flush:
+   235 00000287 55                              	PUSH	EBP
+   236 00000288 89 E5                           	MOV	EBP,ESP
+   237 0000028A 57                              	PUSH	EDI
+   238 0000028B 56                              	PUSH	ESI
+   239 0000028C 53                              	PUSH	EBX
+   240 0000028D 56                              	PUSH	ESI
+   241 0000028E 8B 45 14                        	MOV	EAX,DWORD [20+EBP]
+   242 00000291 8B 0D [00000144]                	MOV	ECX,DWORD [_g_svga_fifo]
+   243 00000297 8B 5D 08                        	MOV	EBX,DWORD [8+EBP]
+   244 0000029A 8B 75 0C                        	MOV	ESI,DWORD [12+EBP]
+   245 0000029D 8B 7D 10                        	MOV	EDI,DWORD [16+EBP]
+   246 000002A0 89 45 F0                        	MOV	DWORD [-16+EBP],EAX
+   247 000002A3 85 C9                           	TEST	ECX,ECX
+   248 000002A5 75 06                           	JNE	L20
+   249 000002A7 59                              	POP	ECX
+   250 000002A8 5B                              	POP	EBX
+   251 000002A9 5E                              	POP	ESI
+   252 000002AA 5F                              	POP	EDI
+   253 000002AB 5D                              	POP	EBP
+   254 000002AC C3                              	RET
+   255 000002AD                                 L20:
+   256 000002AD 8B 41 08                        	MOV	EAX,DWORD [8+ECX]
+   257 000002B0 89 C2                           	MOV	EDX,EAX
+   258 000002B2 83 C0 04                        	ADD	EAX,4
+   259 000002B5 C1 EA 02                        	SHR	EDX,2
+   260 000002B8 C7 04 91 00000001               	MOV	DWORD [ECX+EDX*4],1
+   261 000002BF 89 C2                           	MOV	EDX,EAX
+   262 000002C1 C1 EA 02                        	SHR	EDX,2
+   263 000002C4 83 C0 04                        	ADD	EAX,4
+   264 000002C7 89 1C 91                        	MOV	DWORD [ECX+EDX*4],EBX
+   265 000002CA 8B 5D F0                        	MOV	EBX,DWORD [-16+EBP]
+   266 000002CD 89 C2                           	MOV	EDX,EAX
+   267 000002CF 83 C0 04                        	ADD	EAX,4
+   268 000002D2 C1 EA 02                        	SHR	EDX,2
+   269 000002D5 89 34 91                        	MOV	DWORD [ECX+EDX*4],ESI
+   270 000002D8 89 C2                           	MOV	EDX,EAX
+   271 000002DA C1 EA 02                        	SHR	EDX,2
+   272 000002DD 83 C0 04                        	ADD	EAX,4
+   273 000002E0 89 3C 91                        	MOV	DWORD [ECX+EDX*4],EDI
+   274 000002E3 89 C2                           	MOV	EDX,EAX
+   275 000002E5 C1 EA 02                        	SHR	EDX,2
+   276 000002E8 83 C0 04                        	ADD	EAX,4
+   277 000002EB 89 1C 91                        	MOV	DWORD [ECX+EDX*4],EBX
+   278 000002EE 89 41 08                        	MOV	DWORD [8+ECX],EAX
+   279 000002F1 C7 45 0C 00000001               	MOV	DWORD [12+EBP],1
+   280 000002F8 C7 45 08 00000015               	MOV	DWORD [8+EBP],21
+   281 000002FF 5B                              	POP	EBX
+   282 00000300 5B                              	POP	EBX
+   283 00000301 5E                              	POP	ESI
+   284 00000302 5F                              	POP	EDI
+   285 00000303 5D                              	POP	EBP
+   286 00000304 E9 FFFFFD7B                     	JMP	_svga_reg_wr
+   287                                          [SECTION .data]
+   288 00000000                                 LC6:
+   289 00000000 4E 6F 6E 65 00                  	DB	"None",0x00
+   290 00000005                                 LC0:
+   291 00000005 42 49 4F 53 2D 56 42 45 28 4C   	DB	"BIOS-VBE(LFB)",0x00
+       0000000F 46 42 29 00 
+   292 00000013                                 LC1:
+   293 00000013 42 6F 63 68 73 2D 42 47 41 00   	DB	"Bochs-BGA",0x00
+   294 0000001D                                 LC2:
+   295 0000001D 56 4D 77 61 72 65 2D 53 56 47   	DB	"VMware-SVGA-II",0x00
+       00000027 41 2D 49 49 00 
+   296 0000002C                                 LC3:
+   297 0000002C 51 58 4C 00                     	DB	"QXL",0x00
+   298 00000030                                 LC4:
+   299 00000030 76 69 72 74 69 6F 2D 67 70 75   	DB	"virtio-gpu",0x00
+       0000003A 00 
+   300 0000003B                                 LC5:
+   301 0000003B 4E 61 74 69 76 65 2D 47 50 55   	DB	"Native-GPU",0x00
+       00000045 00 
+   302                                          [SECTION .text]
+   303 00000309                                 _be_name:
+   304 00000309 55                              	PUSH	EBP
+   305 0000030A B8 [00000000]                   	MOV	EAX,LC6
+   306 0000030F 89 E5                           	MOV	EBP,ESP
+   307 00000311 8B 55 08                        	MOV	EDX,DWORD [8+EBP]
+   308 00000314 4A                              	DEC	EDX
+   309 00000315 83 FA 05                        	CMP	EDX,5
+   310 00000318 77 0C                           	JA	L21
+   311 0000031A FF 24 95 [00000048]             	JMP	DWORD [L29+EDX*4]
+   312                                          [SECTION .data]
+   313 00000046 00 00                           	ALIGNB	4
+   314 00000048                                 L29:
+   315 00000048 [00000321]                      	DD	L23
+   316 0000004C [00000328]                      	DD	L24
+   317 00000050 [0000032F]                      	DD	L25
+   318 00000054 [00000336]                      	DD	L26
+   319 00000058 [0000033D]                      	DD	L27
+   320 0000005C [00000344]                      	DD	L28
+   321                                          [SECTION .text]
+   322 00000321                                 L23:
+   323 00000321 B8 [00000005]                   	MOV	EAX,LC0
+   324 00000326                                 L21:
+   325 00000326 5D                              	POP	EBP
+   326 00000327 C3                              	RET
+   327 00000328                                 L24:
+   328 00000328 B8 [00000013]                   	MOV	EAX,LC1
+   329 0000032D EB F7                           	JMP	L21
+   330 0000032F                                 L25:
+   331 0000032F B8 [0000001D]                   	MOV	EAX,LC2
+   332 00000334 EB F0                           	JMP	L21
+   333 00000336                                 L26:
+   334 00000336 B8 [0000002C]                   	MOV	EAX,LC3
+   335 0000033B EB E9                           	JMP	L21
+   336 0000033D                                 L27:
+   337 0000033D B8 [00000030]                   	MOV	EAX,LC4
+   338 00000342 EB E2                           	JMP	L21
+   339 00000344                                 L28:
+   340 00000344 B8 [0000003B]                   	MOV	EAX,LC5
+   341 00000349 EB DB                           	JMP	L21
+   342 0000034B                                 _be_from_id:
+   343 0000034B 55                              	PUSH	EBP
+   344 0000034C 89 E5                           	MOV	EBP,ESP
+   345 0000034E 8B 45 08                        	MOV	EAX,DWORD [8+EBP]
+   346 00000351 0F B7 D0                        	MOVZX	EDX,AX
+   347 00000354 89 C1                           	MOV	ECX,EAX
+   348 00000356 C1 E9 10                        	SHR	ECX,16
+   349 00000359 81 FA 000015AD                  	CMP	EDX,5549
+   350 0000035F 74 7C                           	JE	L35
+   351 00000361 81 FA 000015AD                  	CMP	EDX,5549
+   352 00000367 77 3D                           	JA	L47
+   353 00000369 81 FA 000010DE                  	CMP	EDX,4318
+   354 0000036F 74 17                           	JE	L44
+   355 00000371 81 FA 000010DE                  	CMP	EDX,4318
+   356 00000377 77 16                           	JA	L48
+   357 00000379 81 FA 00001002                  	CMP	EDX,4098
+   358 0000037F                                 L51:
+   359 0000037F 74 07                           	JE	L44
+   360 00000381                                 L32:
+   361 00000381 B8 00000001                     	MOV	EAX,1
+   362 00000386                                 L31:
+   363 00000386 5D                              	POP	EBP
+   364 00000387 C3                              	RET
+   365 00000388                                 L44:
+   366 00000388 B8 00000006                     	MOV	EAX,6
+   367 0000038D EB F7                           	JMP	L31
+   368 0000038F                                 L48:
+   369 0000038F 81 FA 00001234                  	CMP	EDX,4660
+   370 00000395 75 EA                           	JNE	L32
+   371 00000397 B8 00000002                     	MOV	EAX,2
+   372 0000039C 81 F9 00001111                  	CMP	ECX,4369
+   373 000003A2                                 L50:
+   374 000003A2 74 E2                           	JE	L31
+   375 000003A4 EB DB                           	JMP	L32
+   376 000003A6                                 L47:
+   377 000003A6 81 FA 00001B36                  	CMP	EDX,6966
+   378 000003AC 74 25                           	JE	L38
+   379 000003AE 81 FA 00001B36                  	CMP	EDX,6966
+   380 000003B4 77 15                           	JA	L49
+   381 000003B6 81 FA 00001AF4                  	CMP	EDX,6900
+   382 000003BC 75 C3                           	JNE	L32
+   383 000003BE B8 00000005                     	MOV	EAX,5
+   384 000003C3 81 F9 00001050                  	CMP	ECX,4176
+   385 000003C9 EB D7                           	JMP	L50
+   386 000003CB                                 L49:
+   387 000003CB 81 FA 00008086                  	CMP	EDX,32902
+   388 000003D1 EB AC                           	JMP	L51
+   389 000003D3                                 L38:
+   390 000003D3 B8 00000004                     	MOV	EAX,4
+   391 000003D8 83 F9 0D                        	CMP	ECX,13
+   392 000003DB EB C5                           	JMP	L50
+   393 000003DD                                 L35:
+   394 000003DD 81 F9 00000405                  	CMP	ECX,1029
+   395 000003E3 74 08                           	JE	L37
+   396 000003E5 81 F9 00000710                  	CMP	ECX,1808
+   397 000003EB 75 94                           	JNE	L32
+   398 000003ED                                 L37:
+   399 000003ED B8 00000003                     	MOV	EAX,3
+   400 000003F2 EB 92                           	JMP	L31
+   401                                          [SECTION .data]
+   402 00000060                                 LC7:
+   403 00000060 56 49 44 45 4F 20 62 61 63 6B   	DB	"VIDEO backend=%s gpu=%04x:%04x %dx%d bpp=%d fb=%08x",0x0D,0x0A,0x00
+       0000006A 65 6E 64 3D 25 73 20 67 70 75 
+       00000074 3D 25 30 34 78 3A 25 30 34 78 
+       0000007E 20 25 64 78 25 64 20 62 70 70 
+       00000088 3D 25 64 20 66 62 3D 25 30 38 
+       00000092 78 0D 0A 00 
+   404 00000096                                 LC9:
+   405 00000096 53 56 47 41 20 66 61 6C 6C 62   	DB	"SVGA fallback bar0=%08x port=%04x id=%08x bar1=%08x bar2=%08x",0x0D,0x0A,0x00
+       000000A0 61 63 6B 20 62 61 72 30 3D 25 
+       000000AA 30 38 78 20 70 6F 72 74 3D 25 
+       000000B4 30 34 78 20 69 64 3D 25 30 38 
+       000000BE 78 20 62 61 72 31 3D 25 30 38 
+       000000C8 78 20 62 61 72 32 3D 25 30 38 
+       000000D2 78 0D 0A 00 
+   406 000000D6                                 LC8:
+   407 000000D6 53 56 47 41 20 70 6F 72 74 3D   	DB	"SVGA port=%04x bar1=%08x bar2=%08x fb=%08x/%08x caps=%08x",0x0D,0x0A,0x00
+       000000E0 25 30 34 78 20 62 61 72 31 3D 
+       000000EA 25 30 38 78 20 62 61 72 32 3D 
+       000000F4 25 30 38 78 20 66 62 3D 25 30 
+       000000FE 38 78 2F 25 30 38 78 20 63 61 
+       00000108 70 73 3D 25 30 38 78 0D 0A 00 
+   408                                          [SECTION .text]
+   409 000003F4                                 	GLOBAL	_video_init
+   410 000003F4                                 _video_init:
+   411 000003F4 55                              	PUSH	EBP
+   412 000003F5 89 E5                           	MOV	EBP,ESP
+   413 000003F7 57                              	PUSH	EDI
+   414 000003F8 53                              	PUSH	EBX
+   415 000003F9 BF [00000120]                   	MOV	EDI,_g_video
+   416 000003FE 81 EC 0000008C                  	SUB	ESP,140
+   417 00000404 E8 [00000000]                   	CALL	_pci_count
+   418 00000409 B9 00000008                     	MOV	ECX,8
+   419 0000040E FC                              	CLD
+   420 0000040F 89 C3                           	MOV	EBX,EAX
+   421 00000411 31 C0                           	XOR	EAX,EAX
+   422 00000413 F3                              	REP
+   423 00000414 AB                              	STOSD
+   424 00000415 0F BF 05 00000FF4               	MOVSX	EAX,WORD [4084]
+   425 0000041C 0F BF 15 00000FF6               	MOVSX	EDX,WORD [4086]
+   426 00000423 A3 [0000012C]                   	MOV	DWORD [_g_video+12],EAX
+   427 00000428 89 15 [00000130]                	MOV	DWORD [_g_video+16],EDX
+   428 0000042E C1 E0 05                        	SAL	EAX,5
+   429 00000431 B9 00000008                     	MOV	ECX,8
+   430 00000436 99                              	CDQ
+   431 00000437 F7 F9                           	IDIV	ECX
+   432 00000439 31 FF                           	XOR	EDI,EDI
+   433 0000043B A3 [00000138]                   	MOV	DWORD [_g_video+24],EAX
+   434 00000440 A1 00000FF8                     	MOV	EAX,DWORD [4088]
+   435 00000445 39 DF                           	CMP	EDI,EBX
+   436 00000447 C7 05 [00000120] 00000001       	MOV	DWORD [_g_video],1
+   437 00000451 C7 05 [00000134] 00000020       	MOV	DWORD [_g_video+20],32
+   438 0000045B A3 [0000013C]                   	MOV	DWORD [_g_video+28],EAX
+   439 00000460 0F 8C 00000123                  	JL	L59
+   440 00000466                                 L54:
+   441 00000466 83 3D [00000120] 03             	CMP	DWORD [_g_video],3
+   442 0000046D 0F 84 000000D5                  	JE	L68
+   443 00000473                                 L60:
+   444 00000473 FF 35 [0000013C]                	PUSH	DWORD [_g_video+28]
+   445 00000479 FF 35 [00000134]                	PUSH	DWORD [_g_video+20]
+   446 0000047F A1 [00000124]                   	MOV	EAX,DWORD [_g_video+4]
+   447 00000484 8D BD FFFFFF78                  	LEA	EDI,DWORD [-136+EBP]
+   448 0000048A FF 35 [00000130]                	PUSH	DWORD [_g_video+16]
+   449 00000490 89 C2                           	MOV	EDX,EAX
+   450 00000492 25 0000FFFF                     	AND	EAX,65535
+   451 00000497 FF 35 [0000012C]                	PUSH	DWORD [_g_video+12]
+   452 0000049D C1 EA 10                        	SHR	EDX,16
+   453 000004A0 52                              	PUSH	EDX
+   454 000004A1 50                              	PUSH	EAX
+   455 000004A2 FF 35 [00000120]                	PUSH	DWORD [_g_video]
+   456 000004A8 E8 FFFFFE5C                     	CALL	_be_name
+   457 000004AD 89 04 24                        	MOV	DWORD [ESP],EAX
+   458 000004B0 68 [00000060]                   	PUSH	LC7
+   459 000004B5 57                              	PUSH	EDI
+   460 000004B6 E8 [00000000]                   	CALL	_sprintf
+   461 000004BB 83 C4 24                        	ADD	ESP,36
+   462 000004BE 57                              	PUSH	EDI
+   463 000004BF E8 [00000000]                   	CALL	_ndbg
+   464 000004C4 58                              	POP	EAX
+   465 000004C5 83 3D [00000120] 03             	CMP	DWORD [_g_video],3
+   466 000004CC 74 3F                           	JE	L69
+   467 000004CE A1 [00000160]                   	MOV	EAX,DWORD [_g_svga_bar0]
+   468 000004D3 85 C0                           	TEST	EAX,EAX
+   469 000004D5 75 07                           	JNE	L70
+   470 000004D7                                 L52:
+   471 000004D7 8D 65 F8                        	LEA	ESP,DWORD [-8+EBP]
+   472 000004DA 5B                              	POP	EBX
+   473 000004DB 5F                              	POP	EDI
+   474 000004DC 5D                              	POP	EBP
+   475 000004DD C3                              	RET
+   476 000004DE                                 L70:
+   477 000004DE FF 35 [0000015C]                	PUSH	DWORD [_g_svga_bar2]
+   478 000004E4 FF 35 [00000158]                	PUSH	DWORD [_g_svga_bar1]
+   479 000004EA FF 35 [00000164]                	PUSH	DWORD [_g_svga_id]
+   480 000004F0 FF 35 [00000168]                	PUSH	DWORD [_g_svga_port_dbg]
+   481 000004F6 50                              	PUSH	EAX
+   482 000004F7 68 [00000096]                   	PUSH	LC9
+   483 000004FC 57                              	PUSH	EDI
+   484 000004FD E8 [00000000]                   	CALL	_sprintf
+   485 00000502 57                              	PUSH	EDI
+   486 00000503 E8 [00000000]                   	CALL	_ndbg
+   487 00000508 83 C4 20                        	ADD	ESP,32
+   488 0000050B EB CA                           	JMP	L52
+   489 0000050D                                 L69:
+   490 0000050D FF 35 [00000154]                	PUSH	DWORD [_g_svga_caps]
+   491 00000513 FF 35 [0000014C]                	PUSH	DWORD [_g_svga_fb_off]
+   492 00000519 FF 35 [00000148]                	PUSH	DWORD [_g_svga_fb_start]
+   493 0000051F FF 35 [0000015C]                	PUSH	DWORD [_g_svga_bar2]
+   494 00000525 FF 35 [00000158]                	PUSH	DWORD [_g_svga_bar1]
+   495 0000052B FF 35 [00000140]                	PUSH	DWORD [_g_svga_port]
+   496 00000531 68 [000000D6]                   	PUSH	LC8
+   497 00000536 57                              	PUSH	EDI
+   498 00000537 E8 [00000000]                   	CALL	_sprintf
+   499 0000053C 83 C4 20                        	ADD	ESP,32
+   500 0000053F 57                              	PUSH	EDI
+   501 00000540 E8 [00000000]                   	CALL	_ndbg
+   502 00000545 5F                              	POP	EDI
+   503 00000546 EB 8F                           	JMP	L52
+   504 00000548                                 L68:
+   505 00000548 FF B5 FFFFFF74                  	PUSH	DWORD [-140+EBP]
+   506 0000054E E8 FFFFFB7F                     	CALL	_svga_probe
+   507 00000553 5F                              	POP	EDI
+   508 00000554 85 C0                           	TEST	EAX,EAX
+   509 00000556 75 0F                           	JNE	L71
+   510 00000558 C7 05 [00000120] 00000001       	MOV	DWORD [_g_video],1
+   511 00000562 E9 FFFFFF0C                     	JMP	L60
+   512 00000567                                 L71:
+   513 00000567 FF 35 [00000130]                	PUSH	DWORD [_g_video+16]
+   514 0000056D FF 35 [0000012C]                	PUSH	DWORD [_g_video+12]
+   515 00000573 E8 FFFFFC7D                     	CALL	_svga_set_mode
+   516 00000578 A1 [0000013C]                   	MOV	EAX,DWORD [_g_video+28]
+   517 0000057D A3 00000FF8                     	MOV	DWORD [4088],EAX
+   518 00000582 59                              	POP	ECX
+   519 00000583 5B                              	POP	EBX
+   520 00000584 E9 FFFFFEEA                     	JMP	L60
+   521 00000589                                 L59:
+   522 00000589 8D 85 FFFFFF74                  	LEA	EAX,DWORD [-140+EBP]
+   523 0000058F 50                              	PUSH	EAX
+   524 00000590 8D 85 FFFFFF70                  	LEA	EAX,DWORD [-144+EBP]
+   525 00000596 50                              	PUSH	EAX
+   526 00000597 8D 85 FFFFFF6C                  	LEA	EAX,DWORD [-148+EBP]
+   527 0000059D 50                              	PUSH	EAX
+   528 0000059E 57                              	PUSH	EDI
+   529 0000059F E8 [00000000]                   	CALL	_pci_get
+   530 000005A4 83 C4 10                        	ADD	ESP,16
+   531 000005A7 85 C0                           	TEST	EAX,EAX
+   532 000005A9 75 09                           	JNE	L55
+   533 000005AB 80 BD FFFFFF73 03               	CMP	BYTE [-141+EBP],3
+   534 000005B2 74 0A                           	JE	L67
+   535 000005B4                                 L55:
+   536 000005B4 47                              	INC	EDI
+   537 000005B5 39 DF                           	CMP	EDI,EBX
+   538 000005B7 7C D0                           	JL	L59
+   539 000005B9 E9 FFFFFEA8                     	JMP	L54
+   540 000005BE                                 L67:
+   541 000005BE 8B 85 FFFFFF6C                  	MOV	EAX,DWORD [-148+EBP]
+   542 000005C4 8B 95 FFFFFF74                  	MOV	EDX,DWORD [-140+EBP]
+   543 000005CA 50                              	PUSH	EAX
+   544 000005CB 89 15 [00000128]                	MOV	DWORD [_g_video+8],EDX
+   545 000005D1 A3 [00000124]                   	MOV	DWORD [_g_video+4],EAX
+   546 000005D6 E8 FFFFFD70                     	CALL	_be_from_id
+   547 000005DB 5A                              	POP	EDX
+   548 000005DC A3 [00000120]                   	MOV	DWORD [_g_video],EAX
+   549 000005E1 E9 FFFFFE80                     	JMP	L54
+   550 000005E6                                 	GLOBAL	_video_info
+   551 000005E6                                 _video_info:
+   552 000005E6 55                              	PUSH	EBP
+   553 000005E7 B8 [00000120]                   	MOV	EAX,_g_video
+   554 000005EC 89 E5                           	MOV	EBP,ESP
+   555 000005EE 5D                              	POP	EBP
+   556 000005EF C3                              	RET
+   557 000005F0                                 	GLOBAL	_video_be_name
+   558 000005F0                                 _video_be_name:
+   559 000005F0 55                              	PUSH	EBP
+   560 000005F1 89 E5                           	MOV	EBP,ESP
+   561 000005F3 5D                              	POP	EBP
+   562 000005F4 E9 FFFFFD10                     	JMP	_be_name
+   563                                          [SECTION .data]
+   564 00000112 00 00 00 00 00 00 00 00 00 00   	ALIGNB	16
+       0000011C 00 00 00 00 
+   565 00000120                                 _g_video:
+   566 00000120 00 00 00 00 00 00 00 00 00 00   	RESB	32
+       0000012A 00 00 00 00 00 00 00 00 00 00 
+       00000134 00 00 00 00 00 00 00 00 00 00 
+       0000013E 00 00 
+   567                                          [SECTION .data]
+   568 00000140                                 	ALIGNB	4
+   569 00000140                                 _g_svga_port:
+   570 00000140 00 00 00 00                     	RESB	4
+   571                                          [SECTION .data]
+   572 00000144                                 	ALIGNB	4
+   573 00000144                                 _g_svga_fifo:
+   574 00000144 00 00 00 00                     	RESB	4
+   575                                          [SECTION .data]
+   576 00000148                                 	ALIGNB	4
+   577 00000148                                 _g_svga_fb_start:
+   578 00000148 00 00 00 00                     	RESB	4
+   579                                          [SECTION .data]
+   580 0000014C                                 	ALIGNB	4
+   581 0000014C                                 _g_svga_fb_off:
+   582 0000014C 00 00 00 00                     	RESB	4
+   583                                          [SECTION .data]
+   584 00000150                                 	ALIGNB	4
+   585 00000150                                 _g_svga_fb_size:
+   586 00000150 00 00 00 00                     	RESB	4
+   587                                          [SECTION .data]
+   588 00000154                                 	ALIGNB	4
+   589 00000154                                 _g_svga_caps:
+   590 00000154 00 00 00 00                     	RESB	4
+   591                                          [SECTION .data]
+   592 00000158                                 	ALIGNB	4
+   593 00000158                                 _g_svga_bar1:
+   594 00000158 00 00 00 00                     	RESB	4
+   595                                          [SECTION .data]
+   596 0000015C                                 	ALIGNB	4
+   597 0000015C                                 _g_svga_bar2:
+   598 0000015C 00 00 00 00                     	RESB	4
+   599                                          [SECTION .data]
+   600 00000160                                 	ALIGNB	4
+   601 00000160                                 _g_svga_bar0:
+   602 00000160 00 00 00 00                     	RESB	4
+   603                                          [SECTION .data]
+   604 00000164                                 	ALIGNB	4
+   605 00000164                                 _g_svga_id:
+   606 00000164 00 00 00 00                     	RESB	4
+   607                                          [SECTION .data]
+   608 00000168                                 	ALIGNB	4
+   609 00000168                                 _g_svga_port_dbg:
+   610 00000168 00 00 00 00                     	RESB	4

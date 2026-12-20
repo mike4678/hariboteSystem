@@ -9,6 +9,7 @@
  */
 
 #include "bootpack.h"
+#include "dwm_proto.h"
 
 void gdi_arc4(struct GDIDC *dc, int cx, int cy, int r, int q);
 
@@ -53,6 +54,31 @@ static void gdi_dirty(struct GDIDC *dc, int x0, int y0, int x1, int y1)
 }
 
 /* ---------- DC 管理 ---------- */
+
+/* DWM 模式下的命令入口：返回 0 表示当前 DC 不在 dwm 表面里（走本地栅格） */
+static struct DWMCMD *dwm_dc(int op, struct GDIDC *dc, int *psid)
+{
+	int sid;
+	struct DWMCMD *c;
+
+	if (dc == 0 || dc->sht == 0) {
+		return 0;
+	}
+	sid = dwm_sid_of(dc->sht->buf);
+	if (sid < 0) {
+		return 0;
+	}
+	c = dwm_newcmd(op, sid);
+	if (c == 0) {
+		return 0;
+	}
+	*psid = sid;
+	c->cx0 = dc->cx0;
+	c->cy0 = dc->cy0;
+	c->cx1 = dc->cx1;
+	c->cy1 = dc->cy1;
+	return c;
+}
 
 void gdi_init(struct GDIDC *dc, struct SHEET *sht, int x, int y, int w, int h)
 {
@@ -116,10 +142,21 @@ void gdi_moveto(struct GDIDC *dc, int x, int y)
 void gdi_pset(struct GDIDC *dc, int x, int y)
 {
 	struct SHEET *s;
-	int wx, wy;
+	int wx, wy, sid;
+	struct DWMCMD *c;
 
 	wx = x + dc->ox;
 	wy = y + dc->oy;
+	c = dwm_dc(DWMC_PIXEL, dc, &sid);
+	if (c != 0) {
+		c->x0 = wx;
+		c->y0 = wy;
+		c->c0 = dc->pen;
+		c->n = dc->xor;
+		dwm_commit(c);
+		gdi_dirty(dc, wx, wy, wx, wy);
+		return;
+	}
 	if (wx < dc->cx0 || dc->cx1 < wx || wy < dc->cy0 || dc->cy1 < wy) {
 		return;
 	}
@@ -137,12 +174,23 @@ void gdi_pset(struct GDIDC *dc, int x, int y)
 void gdi_hline(struct GDIDC *dc, int x0, int x1, int y)
 {
 	struct SHEET *s;
-	int x, wx, wy;
+	int x, wx, wy, sid;
+	struct DWMCMD *c;
 
 	if (x0 > x1) {
 		x = x0;
 		x0 = x1;
 		x1 = x;
+	}
+	c = dwm_dc(DWMC_HLINE, dc, &sid);
+	if (c != 0) {
+		c->x0 = x0 + dc->ox;
+		c->x1 = x1 + dc->ox;
+		c->y0 = y + dc->oy;
+		c->c0 = dc->pen;
+		dwm_commit(c);
+		gdi_dirty(dc, x0 + dc->ox, y + dc->oy, x1 + dc->ox, y + dc->oy);
+		return;
 	}
 	wy = y + dc->oy;
 	if (wy < dc->cy0 || dc->cy1 < wy) {
@@ -199,8 +247,22 @@ static void gdi_penblock(struct GDIDC *dc, int x, int y)
 
 void gdi_line(struct GDIDC *dc, int x0, int y0, int x1, int y1)
 {
-	int dx, dy, sx, sy, err, e2;
+	int dx, dy, sx, sy, err, e2, sid;
+	struct DWMCMD *c;
 
+	c = dwm_dc(DWMC_LINE, dc, &sid);
+	if (c != 0) {
+		c->x0 = x0 + dc->ox;
+		c->y0 = y0 + dc->oy;
+		c->x1 = x1 + dc->ox;
+		c->y1 = y1 + dc->oy;
+		c->c0 = dc->pen;
+		c->n = dc->penw;
+		dwm_commit(c);
+		gdi_dirty(dc, (x0 < x1 ? x0 : x1) + dc->ox, (y0 < y1 ? y0 : y1) + dc->oy,
+				(x0 > x1 ? x0 : x1) + dc->ox, (y0 > y1 ? y0 : y1) + dc->oy);
+		return;
+	}
 	dx = (x1 > x0) ? (x1 - x0) : (x0 - x1);
 	dy = (y1 > y0) ? (y1 - y0) : (y0 - y1);
 	sx = (x0 < x1) ? 1 : -1;
@@ -236,8 +298,20 @@ void gdi_lineto(struct GDIDC *dc, int x, int y)
 
 void gdi_fillrect(struct GDIDC *dc, int x0, int y0, int x1, int y1)
 {
-	int old, y;
+	int old, y, sid;
+	struct DWMCMD *c;
 
+	c = dwm_dc(DWMC_FILL, dc, &sid);
+	if (c != 0) {
+		c->x0 = x0 + dc->ox;
+		c->y0 = y0 + dc->oy;
+		c->x1 = x1 + dc->ox;
+		c->y1 = y1 + dc->oy;
+		c->c0 = dc->brush;
+		dwm_commit(c);
+		gdi_dirty(dc, x0 + dc->ox, y0 + dc->oy, x1 + dc->ox, y1 + dc->oy);
+		return;
+	}
 	old = dc->pen;
 	dc->pen = dc->brush;
 	for (y = y0; y <= y1; y++) {
@@ -249,6 +323,21 @@ void gdi_fillrect(struct GDIDC *dc, int x0, int y0, int x1, int y1)
 
 void gdi_rect(struct GDIDC *dc, int x0, int y0, int x1, int y1)
 {
+	int sid;
+	struct DWMCMD *c;
+
+	c = dwm_dc(DWMC_RECT, dc, &sid);
+	if (c != 0) {
+		c->x0 = x0 + dc->ox;
+		c->y0 = y0 + dc->oy;
+		c->x1 = x1 + dc->ox;
+		c->y1 = y1 + dc->oy;
+		c->c0 = dc->pen;
+		c->n = dc->penw;
+		dwm_commit(c);
+		gdi_dirty(dc, x0 + dc->ox, y0 + dc->oy, x1 + dc->ox, y1 + dc->oy);
+		return;
+	}
 	gdi_hline(dc, x0, x1, y0);
 	gdi_hline(dc, x0, x1, y1);
 	gdi_vline(dc, y0, y1, x0);
@@ -258,8 +347,21 @@ void gdi_rect(struct GDIDC *dc, int x0, int y0, int x1, int y1)
 
 void gdi_roundrect(struct GDIDC *dc, int x0, int y0, int x1, int y1, int r)
 {
-	int d;
+	int d, sid;
+	struct DWMCMD *c;
 
+	c = dwm_dc(DWMC_ROUND, dc, &sid);
+	if (c != 0) {
+		c->x0 = x0 + dc->ox;
+		c->y0 = y0 + dc->oy;
+		c->x1 = x1 + dc->ox;
+		c->y1 = y1 + dc->oy;
+		c->c0 = dc->pen;
+		c->n = (r > 0) ? r : 1;
+		dwm_commit(c);
+		gdi_dirty(dc, x0 + dc->ox, y0 + dc->oy, x1 + dc->ox, y1 + dc->oy);
+		return;
+	}
 	d = r ? r : 1;
 	gdi_hline(dc, x0 + d, x1 - d, y0);
 	gdi_hline(dc, x0 + d, x1 - d, y1);
@@ -309,9 +411,22 @@ void gdi_arc4(struct GDIDC *dc, int cx, int cy, int r, int q)
 
 void gdi_circle(struct GDIDC *dc, int cx, int cy, int r, int fill)
 {
-	int x, y, d, old;
+	int x, y, d, old, sid;
+	struct DWMCMD *c;
 
 	if (r < 1) {
+		return;
+	}
+	c = dwm_dc(DWMC_CIRCLE, dc, &sid);
+	if (c != 0) {
+		c->x0 = cx + dc->ox;
+		c->y0 = cy + dc->oy;
+		c->n = r;
+		c->x1 = fill;
+		c->c0 = dc->pen;
+		c->c1 = dc->brush;
+		dwm_commit(c);
+		gdi_dirty(dc, cx - r + dc->ox, cy - r + dc->oy, cx + r + dc->ox, cy + r + dc->oy);
 		return;
 	}
 	if (fill != 0) {
@@ -361,9 +476,23 @@ static int ell_in(int dx, int dy, int rx, int ry)
 
 void gdi_ellipse(struct GDIDC *dc, int cx, int cy, int rx, int ry, int fill)
 {
-	int dy, lo, hi, mid, old, best, prev;
+	int dy, lo, hi, mid, old, best, prev, sid;
+	struct DWMCMD *c;
 
 	if (rx < 1 || ry < 1) {
+		return;
+	}
+	c = dwm_dc(DWMC_ELLIPSE, dc, &sid);
+	if (c != 0) {
+		c->x0 = cx + dc->ox;
+		c->y0 = cy + dc->oy;
+		c->x1 = rx;
+		c->y1 = ry;
+		c->n = fill;
+		c->c0 = dc->pen;
+		c->c1 = dc->brush;
+		dwm_commit(c);
+		gdi_dirty(dc, cx - rx + dc->ox, cy - ry + dc->oy, cx + rx + dc->ox, cy + ry + dc->oy);
 		return;
 	}
 	if (fill != 0) {
@@ -421,11 +550,35 @@ void gdi_ellipse(struct GDIDC *dc, int cx, int cy, int rx, int ry, int fill)
 
 void gdi_poly(struct GDIDC *dc, int *pts, int n, int fill)
 {
-	int i, j, k, y, y0, y1, xs[32], t, cnt, old;
+	int i, j, k, y, y0, y1, xs[32], t, cnt, old, sid, x0, x1;
+	struct DWMCMD *c;
+	short *q;
 
 	if (n < 2) {
 		return;
 	}
+	c = dwm_dc(DWMC_POLY, dc, &sid);
+	if (c != 0 && n <= 15) {
+		q = (short *) c->text;
+		x0 = 0x7fffffff; x1 = -0x7fffffff;
+		y0 = 0x7fffffff; y1 = -0x7fffffff;
+		for (i = 0; i < n; i++) {
+			q[i * 2] = (short) (pts[i * 2] + dc->ox);
+			q[i * 2 + 1] = (short) (pts[i * 2 + 1] + dc->oy);
+			if (pts[i * 2] < x0) { x0 = pts[i * 2]; }
+			if (pts[i * 2] > x1) { x1 = pts[i * 2]; }
+			if (pts[i * 2 + 1] < y0) { y0 = pts[i * 2 + 1]; }
+			if (pts[i * 2 + 1] > y1) { y1 = pts[i * 2 + 1]; }
+		}
+		c->n = n;
+		c->x0 = fill;
+		c->c0 = dc->pen;
+		c->c1 = dc->brush;
+		dwm_commit(c);
+		gdi_dirty(dc, x0 + dc->ox, y0 + dc->oy, x1 + dc->ox, y1 + dc->oy);
+		return;
+	}
+	y0 = pts[1];
 	if (fill != 0 && n <= 32) {
 		y0 = pts[1];
 		y1 = pts[1];
@@ -479,7 +632,9 @@ void gdi_poly(struct GDIDC *dc, int *pts, int n, int fill)
 
 void gdi_text(struct GDIDC *dc, int x, int y, int col, int bg, char *s)
 {
-	int w, wx, wy, h;
+	int w, wx, wy, h, sid, n, j, cw;
+	unsigned char *p;
+	struct DWMCMD *c;
 
 	w = cn_strwidth(s);
 	if (w <= 0) {
@@ -488,6 +643,61 @@ void gdi_text(struct GDIDC *dc, int x, int y, int col, int bg, char *s)
 	h = 16;
 	wx = x + dc->ox;
 	wy = y + dc->oy;
+	if (dwm_dc(DWMC_NOP, dc, &sid) != 0) {
+		if (bg >= 0) {
+			c = dwm_dc(DWMC_FILL, dc, &sid);
+			if (c != 0) {
+				c->x0 = wx; c->y0 = wy; c->x1 = wx + w - 1; c->y1 = wy + h - 1;
+				c->c0 = bg;
+				dwm_commit(c);
+			}
+		}
+		p = (unsigned char *) s;
+		cw = 0;
+		while (*p != 0) {
+			n = 0;
+			while (p[n] != 0 && n < DWM_TEXTMAX - 2) {
+				if (p[n] >= 0x81 && p[n + 1] != 0) {
+					if (n + 2 > DWM_TEXTMAX - 1) {
+						break;
+					}
+					n += 2;
+				} else {
+					n++;
+				}
+			}
+			c = dwm_dc(DWMC_TEXT, dc, &sid);
+			if (c == 0) {
+				break;
+			}
+			for (j = 0; j < n; j++) {
+				c->text[j] = p[j];
+			}
+			c->text[n] = 0;
+			c->n = n;
+			c->x0 = wx + cw;
+			c->y0 = wy;
+			c->c0 = col;
+			c->c1 = -1;
+			dwm_commit(c);
+			j = 0;
+			while (j < n) {
+				if (p[j] >= 0x81 && j + 1 < n) {
+					cw += 16;
+					j += 2;
+				} else {
+					cw += 8;
+					j++;
+				}
+			}
+			p += n;
+			if (n == 0) {
+				break;
+			}
+		}
+		gdi_dirty(dc, wx, wy, wx + w - 1, wy + h - 1);
+		return;
+	}
 	if (wx < dc->cx0 || wy < dc->cy0 || wx + w - 1 > dc->cx1 || wy + h - 1 > dc->cy1) {
 		return;
 	}
@@ -503,9 +713,22 @@ void gdi_text(struct GDIDC *dc, int x, int y, int col, int bg, char *s)
 
 void gdi_gradv(struct GDIDC *dc, int x0, int y0, int x1, int y1, int c0, int c1)
 {
-	int r0, g0, b0, r1, g1, b1, r, g, b, y, n, old;
+	int r0, g0, b0, r1, g1, b1, r, g, b, y, n, old, sid;
+	struct DWMCMD *c;
 
 	if (y1 < y0) {
+		return;
+	}
+	c = dwm_dc(DWMC_GRADV, dc, &sid);
+	if (c != 0) {
+		c->x0 = x0 + dc->ox;
+		c->y0 = y0 + dc->oy;
+		c->x1 = x1 + dc->ox;
+		c->y1 = y1 + dc->oy;
+		c->c0 = c0;
+		c->c1 = c1;
+		dwm_commit(c);
+		gdi_dirty(dc, x0 + dc->ox, y0 + dc->oy, x1 + dc->ox, y1 + dc->oy);
 		return;
 	}
 	gdi_unrgb(c0, &r0, &g0, &b0);

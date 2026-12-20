@@ -1,0 +1,15 @@
+VIDEO backend=Bochs-BGA gpu=1234:1111 1024x768 bpp=32 fb=fd000000
+crypt: md5=1 md4=1 hmac=1  ntlm: ntlm=1 ntv2=1
+net: RTL8139 found
+net: up, mac=52:54:0:12:34:56
+net: daemon start
+tx: ok d=0 len=291 tsd=a123
+dhcp: udp out
+dhcp: discover sent
+rx: len=590 type=800 dst=ff:ff
+dhcp: msg=2 st=1
+tx: ok d=1 len=298 tsd=a12a
+rx: len=590 type=800 dst=ff:ff
+dhcp: msg=5 st=2
+dhcp: ACK ip=10.0.2.15 gw=10.0.2.2
+net: daemon running

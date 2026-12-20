@@ -115,7 +115,9 @@ $(APP).exe : $(APP).org Makefile
 | 27 | `int api_getlang(void);` | 取当前语言模式（0 中文 / 1 英文，以内核定义为准） |
 | 28 | `int api_mouse_x(void);` | 取鼠标当前屏幕 X 坐标 |
 | 29 | `int api_mouse_y(void);` | 取鼠标当前屏幕 Y 坐标 |
-| 30 | `int api_mouse_btn(void);` | 取鼠标按键位掩码：位 0 左键、位 1 右键、位 2 中键（只读状态，不做点击事件投递） |
+| 30 | `int api_mouse_btn(void);` | 取鼠标按键位掩码：位 0 左键、位 1 右键、位 2 中键（只读状态） |
+| 31 | `int api_fwrite(char *fname, char *buf, int size);` | 覆盖写文件：先 find→delete→`create_path` 写回；返回 0/负数 |
+| 32 | `int api_getmsg(void);` | 原样取 task FIFO 一条消息（不减 256），阻塞；`<256` 的内部码循环丢弃。消息码：`0x2000` 左键点击（坐标见 28/29）、`0x2001` 拖拽、`0x2004` 右键、`0x1048/0x1050/0x104b/0x104d` 方向键、`256+字符` |
 
 ## 4. 典型结构（参照 `invader.c` / `calc.c`）
 

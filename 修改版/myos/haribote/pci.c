@@ -58,6 +58,13 @@ int pci_get(int i, unsigned int *id, unsigned int *cls, unsigned int *bsf)
 	return 0;
 }
 
+unsigned int pci_cfg_reg(int i, int off)
+{
+	if (!pci_done) pci_scan();
+	if (i < 0 || i >= pci_n) return 0;
+	return pci_cfg(pci_base[i], off);
+}
+
 void pci_hex(char *d, unsigned int v, int n)
 {
 	int i;

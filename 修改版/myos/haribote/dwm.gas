@@ -1,0 +1,2310 @@
+	.file	"dwm.c"
+	.data
+	.balign 4
+_g_def_heap_off:
+	.long	0
+	.balign 4
+_g_def_heap_size:
+	.long	0
+	.balign 4
+_g_dwm_ready:
+	.long	0
+	.text
+	.balign 2
+	.def	_dwm_init_once;	.scl	3;	.type	32;	.endef
+_dwm_init_once:
+	pushl	%ebp
+	movl	%esp, %ebp
+	cmpl	$0, _g_dwm_ready
+	jne	L1
+	movl	$1, _g_dwm_ready
+	movl	$0, _g_dwm
+	movl	$0, _g_dwm+12
+	xorl	%eax, %eax
+	movl	$95, %edx
+L7:
+	movl	$0, _g_dwm+576(%eax)
+	movl	$-1, _g_dwm+580(%eax)
+	addl	$28, %eax
+	decl	%edx
+	jns	L7
+	xorl	%edx, %edx
+L12:
+	movl	$_g_dwm, %eax
+	movl	$0, 3264(%eax,%edx,4)
+	movl	$-1, 3328(%eax,%edx,4)
+	incl	%edx
+	cmpl	$15, %edx
+	jle	L12
+L1:
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_dwm_align;	.scl	3;	.type	32;	.endef
+_dwm_align:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	popl	%ebp
+	addl	$63, %eax
+	andl	$-64, %eax
+	ret
+	.balign 2
+	.def	_dwm_idle;	.scl	3;	.type	32;	.endef
+_dwm_idle:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%eax
+	movl	$0, -4(%ebp)
+	movl	-4(%ebp), %eax
+	cmpl	$2999, %eax
+	jg	L24
+L22:
+	movl	-4(%ebp), %eax
+	incl	%eax
+	movl	%eax, -4(%ebp)
+	movl	-4(%ebp), %eax
+	cmpl	$2999, %eax
+	jle	L22
+L24:
+	leave
+	ret
+	.balign 2
+.globl _dwm_submit_count
+	.def	_dwm_submit_count;	.scl	2;	.type	32;	.endef
+_dwm_submit_count:
+	pushl	%ebp
+	movl	_g_dwm+40, %eax
+	movl	%esp, %ebp
+	popl	%ebp
+	ret
+	.balign 2
+.globl _dwm_log
+	.def	_dwm_log;	.scl	2;	.type	32;	.endef
+_dwm_log:
+	pushl	%ebp
+	movl	%esp, %ebp
+	popl	%ebp
+	jmp	_ndbg
+	.balign 2
+.globl _dwm_state
+	.def	_dwm_state;	.scl	2;	.type	32;	.endef
+_dwm_state:
+	pushl	%ebp
+	movl	%esp, %ebp
+	call	_dwm_init_once
+	popl	%ebp
+	movl	_g_dwm, %eax
+	ret
+	.balign 2
+.globl _dwm_active
+	.def	_dwm_active;	.scl	2;	.type	32;	.endef
+_dwm_active:
+	pushl	%ebp
+	movl	%esp, %ebp
+	call	_dwm_init_once
+	popl	%ebp
+	xorl	%eax, %eax
+	cmpl	$2, _g_dwm
+	sete	%al
+	ret
+	.balign 2
+	.def	_dwm_fl_alloc;	.scl	3;	.type	32;	.endef
+_dwm_fl_alloc:
+	pushl	%ebp
+	xorl	%ecx, %ecx
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	movl	8(%ebp), %edi
+L36:
+	movl	_g_dwm+68(,%ecx,8), %esi
+	cmpl	%edi, %esi
+	jge	L41
+	incl	%ecx
+	cmpl	$63, %ecx
+	jle	L36
+	movl	_g_dwm+48, %edx
+	leal	(%edi,%edx), %eax
+	cmpl	_g_dwm+20, %eax
+	jle	L37
+	orl	$-1, %eax
+L29:
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L37:
+	movl	%eax, _g_dwm+48
+	movl	%edx, %eax
+	jmp	L29
+L41:
+	movl	$_g_dwm, %eax
+	movl	64(%eax,%ecx,8), %ebx
+	leal	(%edi,%ebx), %edx
+	movl	%edx, 64(%eax,%ecx,8)
+	movl	%esi, %eax
+	subl	%edi, %eax
+	movl	%eax, _g_dwm+68(,%ecx,8)
+	testl	%eax, %eax
+	jne	L35
+	movl	$0, _g_dwm+64(,%ecx,8)
+L35:
+	movl	%ebx, %eax
+	jmp	L29
+	.balign 2
+	.def	_dwm_fl_free;	.scl	3;	.type	32;	.endef
+_dwm_fl_free:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%ecx
+	movl	8(%ebp), %eax
+	movl	12(%ebp), %edx
+	testl	%eax, %eax
+	jle	L42
+	testl	%edx, %edx
+	jle	L42
+	xorl	%esi, %esi
+L50:
+	cmpl	$0, _g_dwm+68(,%esi,8)
+	je	L75
+	incl	%esi
+	cmpl	$63, %esi
+	jle	L50
+L46:
+	xorl	%esi, %esi
+L62:
+	leal	1(%esi), %ebx
+	cmpl	$63, %ebx
+	jg	L73
+L61:
+	movl	_g_dwm+68(,%ebx,8), %eax
+	movl	%eax, -16(%ebp)
+	testl	%eax, %eax
+	je	L57
+	movl	_g_dwm+68(,%esi,8), %edi
+	testl	%edi, %edi
+	je	L60
+	movl	_g_dwm+64(,%ebx,8), %eax
+	cmpl	_g_dwm+64(,%esi,8), %eax
+	jge	L57
+L60:
+	movl	$_g_dwm, %eax
+	movl	64(%eax,%esi,8), %ecx
+	movl	64(%eax,%ebx,8), %edx
+	movl	%edx, 64(%eax,%esi,8)
+	movl	%ecx, 64(%eax,%ebx,8)
+	movl	-16(%ebp), %eax
+	movl	%eax, _g_dwm+68(,%esi,8)
+	movl	%edi, _g_dwm+68(,%ebx,8)
+L57:
+	incl	%ebx
+	cmpl	$63, %ebx
+	jle	L61
+L73:
+	incl	%esi
+	cmpl	$62, %esi
+	jle	L62
+	xorl	%esi, %esi
+L68:
+	movl	_g_dwm+68(,%esi,8), %edx
+	testl	%edx, %edx
+	je	L65
+	movl	_g_dwm+76(,%esi,8), %ecx
+	testl	%ecx, %ecx
+	je	L65
+	movl	_g_dwm+64(,%esi,8), %eax
+	addl	%edx, %eax
+	cmpl	_g_dwm+72(,%esi,8), %eax
+	je	L76
+L65:
+	incl	%esi
+	cmpl	$62, %esi
+	jle	L68
+L42:
+	popl	%edx
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L76:
+	leal	(%ecx,%edx), %eax
+	movl	%eax, _g_dwm+68(,%esi,8)
+	movl	$0, _g_dwm+72(,%esi,8)
+	movl	$0, _g_dwm+76(,%esi,8)
+	decl	%esi
+	jmp	L65
+L75:
+	movl	%eax, _g_dwm+64(,%esi,8)
+	movl	%edx, _g_dwm+68(,%esi,8)
+	jmp	L46
+	.balign 2
+	.def	_dwm_find_sid;	.scl	3;	.type	32;	.endef
+_dwm_find_sid:
+	pushl	%ebp
+	orl	$-1, %eax
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	movl	8(%ebp), %esi
+	testl	%esi, %esi
+	je	L77
+	movl	%esi, %edx
+	shrl	$6, %edx
+	andl	$15, %edx
+	cmpl	%esi, _g_dwm+3264(,%edx,4)
+	je	L89
+	xorl	%ebx, %ebx
+	xorl	%eax, %eax
+L85:
+	cmpl	$0, _g_dwm+576(%eax)
+	je	L82
+	movl	_g_dwm+588(%eax), %ecx
+	cmpl	%esi, %ecx
+	je	L88
+L82:
+	incl	%ebx
+	addl	$28, %eax
+	cmpl	$95, %ebx
+	jle	L85
+	movl	$_g_dwm, %eax
+	movl	$0, 3264(%eax,%edx,4)
+	movl	$-1, 3328(%eax,%edx,4)
+	orl	$-1, %eax
+L77:
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+L88:
+	movl	%ebx, %eax
+	movl	%ecx, _g_dwm+3264(,%edx,4)
+	movl	%ebx, _g_dwm+3328(,%edx,4)
+	jmp	L77
+L89:
+	movl	_g_dwm+3328(,%edx,4), %eax
+	jmp	L77
+	.balign 2
+.globl _dwm_sid_of
+	.def	_dwm_sid_of;	.scl	2;	.type	32;	.endef
+_dwm_sid_of:
+	pushl	%ebp
+	movl	%esp, %ebp
+	cmpl	$2, _g_dwm
+	je	L93
+	orl	$-1, %eax
+	popl	%ebp
+	ret
+L93:
+	popl	%ebp
+	jmp	_dwm_find_sid
+	.data
+LC0:
+	.ascii "surface table full\0"
+LC1:
+	.ascii "heap exhausted\0"
+	.text
+	.balign 2
+.globl _dwm_buf_alloc
+	.def	_dwm_buf_alloc;	.scl	2;	.type	32;	.endef
+_dwm_buf_alloc:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$16, %esp
+	movl	16(%ebp), %eax
+	movl	8(%ebp), %esi
+	movl	%eax, -16(%ebp)
+	movl	12(%ebp), %edi
+	call	_dwm_init_once
+	cmpl	$2, _g_dwm
+	jne	L104
+	testl	%esi, %esi
+	jle	L104
+	testl	%edi, %edi
+	jle	L104
+	movl	$0, -20(%ebp)
+	movl	$_g_dwm+576, %eax
+L102:
+	cmpl	$0, (%eax)
+	je	L98
+	incl	-20(%ebp)
+	addl	$28, %eax
+	cmpl	$95, -20(%ebp)
+	jle	L102
+L116:
+	pushl	$LC0
+L117:
+	call	_dwm_fallback
+	popl	%ebx
+L104:
+	imull	%edi, %esi
+	movl	$3932160, 8(%ebp)
+	leal	0(,%esi,4), %eax
+	movl	%eax, 12(%ebp)
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	jmp	_memman_alloc_4k
+L98:
+	cmpl	$95, -20(%ebp)
+	jg	L116
+	movl	%esi, %eax
+	imull	%edi, %eax
+	sall	$2, %eax
+	pushl	%eax
+	call	_dwm_align
+	movl	%eax, -24(%ebp)
+	movl	%eax, (%esp)
+	call	_dwm_fl_alloc
+	movl	%eax, %edx
+	popl	%eax
+	testl	%edx, %edx
+	js	L118
+	imull	$28, -20(%ebp), %eax
+	movl	-24(%ebp), %ecx
+	leal	_g_dwm+576(%eax), %ebx
+	movl	$1, _g_dwm+576(%eax)
+	movl	_g_dwm+16, %eax
+	movl	%ecx, 8(%ebx)
+	addl	%edx, %eax
+	movl	-16(%ebp), %ecx
+	movl	%ecx, 24(%ebx)
+	movl	%eax, -28(%ebp)
+	movl	-20(%ebp), %ecx
+	movl	%eax, 12(%ebx)
+	movl	_g_dwm+12, %eax
+	movl	%edx, 4(%ebx)
+	movl	%esi, 16(%ebx)
+	movl	%edi, 20(%ebx)
+	movl	%edx, 56(%eax,%ecx,4)
+	movl	%esi, 440(%eax,%ecx,4)
+	movl	-16(%ebp), %edx
+	movl	%edi, 824(%eax,%ecx,4)
+	movl	%edx, 1208(%eax,%ecx,4)
+	testl	%edx, %edx
+	movl	$-1, 1592(%eax,%ecx,4)
+	movl	$0, 3128(%eax,%ecx,4)
+	movl	$0, 2744(%eax,%ecx,4)
+	movl	%edx, %ecx
+	js	L119
+L107:
+	movl	%esi, %eax
+	xorl	%edx, %edx
+	imull	%edi, %eax
+	cmpl	%eax, %edx
+	jge	L113
+L112:
+	movl	-28(%ebp), %eax
+	movl	%ecx, (%eax,%edx,4)
+	movl	%esi, %eax
+	imull	%edi, %eax
+	incl	%edx
+	cmpl	%eax, %edx
+	jl	L112
+L113:
+	movl	12(%ebx), %edx
+	movl	$_g_dwm, %ecx
+	movl	%edx, %eax
+	shrl	$6, %eax
+	andl	$15, %eax
+	movl	%edx, 3264(%ecx,%eax,4)
+	movl	12(%ebx), %eax
+	movl	%eax, %edx
+	movl	-20(%ebp), %ebx
+	shrl	$6, %edx
+	andl	$15, %edx
+	movl	%ebx, 3328(%ecx,%edx,4)
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L119:
+	movl	$-16777216, %ecx
+	jmp	L107
+L118:
+	pushl	$LC1
+	jmp	L117
+	.balign 2
+.globl _dwm_buf_free
+	.def	_dwm_buf_free;	.scl	2;	.type	32;	.endef
+_dwm_buf_free:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	movl	8(%ebp), %ebx
+	call	_dwm_init_once
+	pushl	%ebx
+	call	_dwm_find_sid
+	movl	%eax, %edi
+	popl	%eax
+	testl	%edi, %edi
+	js	L121
+	imull	$28, %edi, %ebx
+	leal	_g_dwm+4(%ebx), %esi
+	pushl	_g_dwm+584(%ebx)
+	pushl	576(%esi)
+	call	_dwm_fl_free
+	movl	_g_dwm+12, %eax
+	movl	$0, _g_dwm+576(%ebx)
+	movl	$-1, 576(%esi)
+	movl	$0, _g_dwm+588(%ebx)
+	movl	$-1, 56(%eax,%edi,4)
+	movl	$-1, 1592(%eax,%edi,4)
+	movl	$0, 3128(%eax,%edi,4)
+	movl	$0, _g_dwm+3264
+L120:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L121:
+	pushl	12(%ebp)
+	pushl	%ebx
+	pushl	$3932160
+	call	_memman_free_4k
+	jmp	L120
+	.balign 2
+.globl _dwm_layer
+	.def	_dwm_layer;	.scl	2;	.type	32;	.endef
+_dwm_layer:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%ebx
+	cmpl	$2, _g_dwm
+	movl	8(%ebp), %ebx
+	je	L128
+L122:
+	movl	-4(%ebp), %ebx
+	leave
+	ret
+L128:
+	testl	%ebx, %ebx
+	je	L122
+	pushl	(%ebx)
+	call	_dwm_find_sid
+	movl	%eax, %ecx
+	popl	%eax
+	testl	%ecx, %ecx
+	js	L122
+	cmpl	$0, 24(%ebx)
+	js	L129
+	movl	_g_dwm+12, %edx
+	cmpl	$0, 1592(%edx,%ecx,4)
+	js	L130
+L127:
+	movl	24(%ebx), %eax
+	movl	%eax, 1592(%edx,%ecx,4)
+	movl	12(%ebx), %eax
+	movl	%eax, 1976(%edx,%ecx,4)
+	movl	16(%ebx), %eax
+	movl	%eax, 2360(%edx,%ecx,4)
+	xorl	%eax, %eax
+	cmpb	$0, 40(%ebx)
+	setne	%al
+	movl	%eax, 2744(%edx,%ecx,4)
+	jmp	L122
+L130:
+	cmpl	$0, 3128(%edx,%ecx,4)
+	jne	L127
+	movl	32(%edx), %eax
+	movl	%eax, 3128(%edx,%ecx,4)
+	jmp	L127
+L129:
+	movl	_g_dwm+12, %eax
+	movl	$-1, 1592(%eax,%ecx,4)
+	movl	$0, 3128(%eax,%ecx,4)
+	jmp	L122
+	.balign 2
+.globl _dwm_sheet_bind
+	.def	_dwm_sheet_bind;	.scl	2;	.type	32;	.endef
+_dwm_sheet_bind:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%ebx
+	movl	8(%ebp), %ebx
+	testl	%ebx, %ebx
+	je	L131
+	cmpl	$2, _g_dwm
+	je	L133
+	movl	$-1, 88(%ebx)
+L131:
+	movl	-4(%ebp), %ebx
+	leave
+	ret
+L133:
+	pushl	(%ebx)
+	call	_dwm_find_sid
+	testl	%eax, %eax
+	movl	%eax, 88(%ebx)
+	popl	%edx
+	js	L131
+	movl	%ebx, 8(%ebp)
+	movl	-4(%ebp), %ebx
+	leave
+	jmp	_dwm_layer
+	.balign 2
+.globl _dwm_layer_all
+	.def	_dwm_layer_all;	.scl	2;	.type	32;	.endef
+_dwm_layer_all:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	movl	8(%ebp), %edi
+	cmpl	$2, _g_dwm
+	je	L146
+L135:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L146:
+	testl	%edi, %edi
+	je	L135
+	leal	1044(%edi), %ebx
+	movl	$255, %esi
+L143:
+	testb	$1, 28(%ebx)
+	jne	L147
+L140:
+	addl	$92, %ebx
+	decl	%esi
+	jns	L143
+	pushl	12(%edi)
+	pushl	8(%edi)
+	pushl	$0
+	pushl	$0
+	call	_dwm_present
+	jmp	L135
+L147:
+	pushl	%ebx
+	call	_dwm_layer
+	popl	%ecx
+	jmp	L140
+	.balign 2
+.globl _dwm_set_title
+	.def	_dwm_set_title;	.scl	2;	.type	32;	.endef
+_dwm_set_title:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	movl	12(%ebp), %ebx
+	movl	16(%ebp), %esi
+	pushl	8(%ebp)
+	call	_dwm_sid_of
+	popl	%ecx
+	testl	%eax, %eax
+	js	L148
+	pushl	%eax
+	pushl	$16
+	call	_dwm_newcmd
+	movl	%eax, %ecx
+	popl	%eax
+	popl	%edx
+	testl	%ecx, %ecx
+	je	L148
+	xorl	%edx, %edx
+	cmpb	$0, (%ebx)
+	je	L152
+L155:
+	movb	(%edx,%ebx), %al
+	movb	%al, 52(%edx,%ecx)
+	incl	%edx
+	cmpb	$0, (%edx,%ebx)
+	je	L152
+	cmpl	$59, %edx
+	jle	L155
+L152:
+	movl	%edx, 16(%ecx)
+	movl	%esi, 32(%ecx)
+	movl	%ecx, 8(%ebp)
+	leal	-8(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	jmp	_dwm_commit
+L148:
+	leal	-8(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+	.balign 2
+.globl _dwm_tick
+	.def	_dwm_tick;	.scl	2;	.type	32;	.endef
+_dwm_tick:
+	pushl	%ebp
+	movl	%esp, %ebp
+	cmpl	$2, _g_dwm
+	je	L159
+L157:
+	popl	%ebp
+	ret
+L159:
+	movl	_g_dwm+12, %edx
+	testl	%edx, %edx
+	je	L157
+	movl	_timerctl, %eax
+	movl	%eax, 32(%edx)
+	jmp	L157
+	.balign 2
+	.def	_dwm_pending;	.scl	3;	.type	32;	.endef
+_dwm_pending:
+	movl	_g_dwm+32, %eax
+	pushl	%ebp
+	subl	_g_dwm+36, %eax
+	movl	%esp, %ebp
+	js	L162
+L161:
+	popl	%ebp
+	ret
+L162:
+	addl	_g_dwm+28, %eax
+	jmp	L161
+	.balign 2
+	.def	_dwm_ring_put;	.scl	3;	.type	32;	.endef
+_dwm_ring_put:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	movl	12(%ebp), %esi
+	xorl	%ebx, %ebx
+	movl	8(%ebp), %edi
+	cmpl	%esi, %ebx
+	jge	L171
+L169:
+	movl	_g_dwm+32, %eax
+	movl	_g_dwm+24, %edx
+	movb	(%ebx,%edi), %cl
+	movb	%cl, (%eax,%edx)
+	movl	_g_dwm+32, %eax
+	incl	%eax
+	movl	%eax, _g_dwm+32
+	cmpl	_g_dwm+28, %eax
+	jl	L166
+	movl	$0, _g_dwm+32
+L166:
+	incl	%ebx
+	cmpl	%esi, %ebx
+	jl	L169
+L171:
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+	.balign 2
+.globl _dwm_newcmd
+	.def	_dwm_newcmd;	.scl	2;	.type	32;	.endef
+_dwm_newcmd:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	cmpl	$2, _g_dwm
+	je	L173
+	xorl	%eax, %eax
+L172:
+	popl	%edi
+	popl	%ebp
+	ret
+L173:
+	cld
+	xorl	%eax, %eax
+	movl	$_g_tmp, %edi
+	movl	$28, %ecx
+	rep
+	stosl
+	movl	8(%ebp), %eax
+	movl	%eax, _g_tmp
+	movl	12(%ebp), %eax
+	movl	%eax, _g_tmp+4
+	movl	$_g_tmp, %eax
+	movl	$2147483647, _g_tmp+44
+	movl	$2147483647, _g_tmp+48
+	jmp	L172
+	.balign 2
+.globl _dwm_commit
+	.def	_dwm_commit;	.scl	2;	.type	32;	.endef
+_dwm_commit:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	pushl	%eax
+	movl	8(%ebp), %ebx
+	cmpl	$2, _g_dwm
+	je	L186
+L185:
+	xorl	%eax, %eax
+L174:
+	leal	-8(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+L186:
+	testl	%ebx, %ebx
+	je	L185
+	call	_dwm_pending
+	movl	_g_dwm+28, %edx
+	addl	$112, %eax
+	subl	$256, %edx
+	cmpl	%edx, %eax
+	jle	L177
+	call	_dwm_sync
+	cmpl	$2, _g_dwm
+	jne	L185
+L179:
+	call	_dwm_pending
+	movl	_g_dwm+28, %edx
+	addl	$112, %eax
+	subl	$256, %edx
+	cmpl	%edx, %eax
+	jle	L177
+	call	_io_sti
+	call	_dwm_idle
+	cmpl	$2, _g_dwm
+	je	L179
+	jmp	L185
+L177:
+	call	_io_cli
+	pushl	$112
+	pushl	%ebx
+	call	_dwm_ring_put
+	incl	_g_dwm+40
+	call	_io_sti
+	popl	%ebx
+	popl	%esi
+	cmpl	$0, _g_dwm+8
+	jne	L187
+L184:
+	movl	$1, %eax
+	jmp	L174
+L187:
+	call	_dwm_pending
+	movl	$2, %ecx
+	movl	_g_dwm+28, %esi
+	movl	%eax, %ebx
+	movl	%esi, %eax
+	cltd
+	idivl	%ecx
+	cmpl	%eax, %ebx
+	jle	L184
+	pushl	$0
+	pushl	$-1
+	pushl	_g_dwm+8
+	call	_task_run
+	addl	$12, %esp
+	jmp	L184
+	.data
+LC2:
+	.ascii "DWM sync timeout: submit=\0"
+LC3:
+	.ascii " done=\0"
+LC4:
+	.ascii " pending=\0"
+LC5:
+	.ascii " flags=\0"
+LC6:
+	.ascii " fifo=\0"
+LC7:
+	.ascii "\15\12\0"
+LC8:
+	.ascii "sync timeout\0"
+	.text
+	.balign 2
+.globl _dwm_sync
+	.def	_dwm_sync;	.scl	2;	.type	32;	.endef
+_dwm_sync:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%ebx
+	cmpl	$2, _g_dwm
+	je	L198
+L188:
+	movl	-4(%ebp), %ebx
+	leave
+	ret
+L198:
+	call	_dwm_flush
+	movl	_g_dwm+40, %eax
+	cmpl	%eax, _g_dwm+44
+	jge	L199
+L190:
+	movl	_g_dwm+8, %eax
+	testl	%eax, %eax
+	jne	L200
+L191:
+	movl	_timerctl, %ebx
+L192:
+	cmpl	$2, _g_dwm
+	jne	L188
+	movl	_g_dwm+40, %eax
+	cmpl	%eax, _g_dwm+44
+	jl	L197
+	call	_dwm_pending
+	testl	%eax, %eax
+	je	L188
+L197:
+	call	_io_sti
+	call	_dwm_idle
+	movl	_timerctl, %eax
+	subl	%ebx, %eax
+	cmpl	$600, %eax
+	jbe	L192
+	pushl	$LC2
+	call	_ndbg
+	pushl	_g_dwm+40
+	call	_dbg_dec
+	pushl	$LC3
+	call	_ndbg
+	pushl	_g_dwm+44
+	call	_dbg_dec
+	pushl	$LC4
+	call	_ndbg
+	call	_dwm_pending
+	pushl	%eax
+	call	_dbg_dec
+	pushl	$LC5
+	call	_ndbg
+	movl	_g_dwm+8, %eax
+	pushl	4(%eax)
+	call	_dbg_dec
+	addl	$32, %esp
+	pushl	$LC6
+	call	_ndbg
+	movl	_g_dwm+8, %eax
+	addl	$16, %eax
+	pushl	%eax
+	call	_fifo32_status
+	movl	%eax, (%esp)
+	call	_dbg_dec
+	pushl	$LC7
+	call	_ndbg
+	pushl	$LC8
+	call	_dwm_fallback
+	jmp	L188
+L200:
+	pushl	$0
+	pushl	$-1
+	pushl	%eax
+	call	_task_run
+	addl	$12, %esp
+	jmp	L191
+L199:
+	call	_dwm_pending
+	testl	%eax, %eax
+	jne	L190
+	jmp	L188
+	.data
+	.balign 4
+_g_pend:
+	.long	0
+	.balign 4
+_g_px0:
+	.long	0
+	.balign 4
+_g_py0:
+	.long	0
+	.balign 4
+_g_px1:
+	.long	0
+	.balign 4
+_g_py1:
+	.long	0
+	.text
+	.balign 2
+.globl _dwm_present
+	.def	_dwm_present;	.scl	2;	.type	32;	.endef
+_dwm_present:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	movl	8(%ebp), %edx
+	movl	12(%ebp), %ecx
+	movl	16(%ebp), %ebx
+	movl	20(%ebp), %esi
+	cmpl	$2, _g_dwm
+	je	L215
+L201:
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+L215:
+	cmpl	%ebx, %edx
+	jle	L203
+	movl	%edx, %eax
+	movl	%ebx, %edx
+	movl	%eax, %ebx
+L203:
+	cmpl	%esi, %ecx
+	jle	L204
+	movl	%ecx, %eax
+	movl	%esi, %ecx
+	movl	%eax, %esi
+L204:
+	testl	%edx, %edx
+	js	L216
+L205:
+	testl	%ecx, %ecx
+	js	L217
+L206:
+	cmpl	$4096, %ebx
+	jle	L207
+	movl	$4096, %ebx
+L207:
+	cmpl	$4096, %esi
+	jle	L208
+	movl	$4096, %esi
+L208:
+	cmpl	$0, _g_pend
+	jne	L209
+	movl	%edx, _g_px0
+	movl	%ecx, _g_py0
+	movl	%ebx, _g_px1
+	movl	%esi, _g_py1
+	movl	$1, _g_pend
+	jmp	L201
+L209:
+	cmpl	_g_px0, %edx
+	jge	L211
+	movl	%edx, _g_px0
+L211:
+	cmpl	_g_py0, %ecx
+	jge	L212
+	movl	%ecx, _g_py0
+L212:
+	cmpl	_g_px1, %ebx
+	jle	L213
+	movl	%ebx, _g_px1
+L213:
+	cmpl	_g_py1, %esi
+	jle	L201
+	movl	%esi, _g_py1
+	jmp	L201
+L217:
+	xorl	%ecx, %ecx
+	jmp	L206
+L216:
+	xorl	%edx, %edx
+	jmp	L205
+	.balign 2
+.globl _dwm_flush
+	.def	_dwm_flush;	.scl	2;	.type	32;	.endef
+_dwm_flush:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%ebx
+	cmpl	$0, _g_pend
+	je	L218
+	movl	_g_py1, %eax
+	movl	_g_px0, %ebx
+	movl	_g_py0, %esi
+	movl	_g_px1, %edi
+	movl	%eax, -16(%ebp)
+	movl	$0, _g_pend
+	cmpl	$2, _g_dwm
+	je	L222
+L218:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L222:
+	pushl	$0
+	pushl	$12
+	call	_dwm_newcmd
+	popl	%edx
+	popl	%ecx
+	testl	%eax, %eax
+	je	L218
+	movl	-16(%ebp), %edx
+	movl	%ebx, 8(%eax)
+	movl	%esi, 12(%eax)
+	movl	%edi, 16(%eax)
+	movl	%edx, 20(%eax)
+	pushl	%eax
+	call	_dwm_commit
+	popl	%eax
+	jmp	L218
+	.data
+LC9:
+	.ascii "front buffer for new mode\0"
+	.text
+	.balign 2
+.globl _dwm_setmode
+	.def	_dwm_setmode;	.scl	2;	.type	32;	.endef
+_dwm_setmode:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%esi
+	cmpl	$2, _g_dwm
+	je	L230
+L229:
+	orl	$-1, %eax
+L223:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L230:
+	cmpl	$0, 8(%ebp)
+	jle	L229
+	cmpl	$0, 12(%ebp)
+	jle	L229
+	call	_dwm_sync
+	cmpl	$2, _g_dwm
+	jne	L229
+	movl	8(%ebp), %eax
+	imull	12(%ebp), %eax
+	sall	$2, %eax
+	pushl	%eax
+	call	_dwm_align
+	movl	%eax, (%esp)
+	call	_dwm_fl_alloc
+	movl	%eax, %esi
+	testl	%eax, %eax
+	popl	%ebx
+	js	L231
+	movl	_g_dwm+12, %ebx
+	movl	24(%ebx), %eax
+	movl	%eax, -16(%ebp)
+	movl	20(%ebx), %eax
+	imull	16(%ebx), %eax
+	sall	$2, %eax
+	pushl	%eax
+	call	_dwm_align
+	movl	%eax, %edi
+	movl	8(%ebp), %eax
+	movl	%eax, 16(%ebx)
+	movl	12(%ebp), %eax
+	movl	%eax, 20(%ebx)
+	movl	%esi, 24(%ebx)
+	movl	$0, (%esp)
+	pushl	$15
+	call	_dwm_newcmd
+	popl	%edx
+	popl	%ecx
+	testl	%eax, %eax
+	je	L228
+	pushl	%eax
+	call	_dwm_commit
+	popl	%esi
+L228:
+	pushl	%edi
+	pushl	-16(%ebp)
+	call	_dwm_fl_free
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	pushl	$0
+	pushl	$0
+	call	_dwm_present
+	call	_dwm_sync
+	xorl	%eax, %eax
+	jmp	L223
+L231:
+	pushl	$LC9
+	call	_dwm_fallback
+	jmp	L229
+	.data
+LC10:
+	.ascii "DWM fallback: \0"
+	.text
+	.balign 2
+.globl _dwm_fallback
+	.def	_dwm_fallback;	.scl	2;	.type	32;	.endef
+_dwm_fallback:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$12, %esp
+	movl	4068, %eax
+	movl	8(%ebp), %ebx
+	movl	%eax, -16(%ebp)
+	movl	_g_dwm, %eax
+	decl	%eax
+	cmpl	$1, %eax
+	jbe	L261
+L232:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L261:
+	pushl	$LC10
+	call	_dwm_log
+	pushl	%ebx
+	call	_dwm_log
+	pushl	$LC7
+	call	_dwm_log
+	addl	$12, %esp
+	incl	_g_dwm+3392
+	cmpl	$2, _g_dwm
+	je	L262
+L234:
+	movl	_g_dwm+12, %eax
+	movl	$0, _g_dwm
+	testl	%eax, %eax
+	je	L253
+	movl	$0, 40(%eax)
+L253:
+	movl	_g_dwm+8, %eax
+	testl	%eax, %eax
+	jne	L263
+L254:
+	cmpl	$0, _g_desk_built
+	je	L232
+	cmpl	$0, _sht_back_g
+	je	L232
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	jmp	_desktop_refresh_all
+L263:
+	pushl	%eax
+	call	_task_sleep
+	popl	%edi
+	jmp	L254
+L262:
+	cmpl	$0, -16(%ebp)
+	je	L234
+	movl	$0, -24(%ebp)
+	movl	$95, -20(%ebp)
+L247:
+	movl	-24(%ebp), %edx
+	cmpl	$0, _g_dwm+576(%edx)
+	jne	L264
+L237:
+	addl	$28, -24(%ebp)
+	decl	-20(%ebp)
+	jns	L247
+	movl	$0, -20(%ebp)
+L252:
+	movl	-20(%ebp), %edx
+	movl	$_g_dwm, %eax
+	movl	$0, 3264(%eax,%edx,4)
+	movl	$-1, 3328(%eax,%edx,4)
+	incl	%edx
+	movl	%edx, -20(%ebp)
+	cmpl	$15, %edx
+	jle	L252
+	jmp	L234
+L264:
+	movl	_g_dwm+596(%edx), %eax
+	imull	_g_dwm+592(%edx), %eax
+	sall	$2, %eax
+	pushl	%eax
+	pushl	$3932160
+	call	_memman_alloc_4k
+	movl	%eax, %ebx
+	popl	%eax
+	popl	%edx
+	testl	%ebx, %ebx
+	je	L237
+	movl	-24(%ebp), %esi
+	movl	%ebx, %edi
+	cld
+	movl	_g_dwm+596(%esi), %ecx
+	imull	_g_dwm+592(%esi), %ecx
+	sall	$2, %ecx
+	movl	_g_dwm+588(%esi), %esi
+	rep
+	movsb
+	movl	$255, %ecx
+	movl	-16(%ebp), %edx
+L246:
+	testb	$1, 1072(%edx)
+	je	L243
+	movl	-24(%ebp), %esi
+	movl	_g_dwm+588(%esi), %eax
+	cmpl	%eax, 1044(%edx)
+	je	L265
+L243:
+	addl	$92, %edx
+	decl	%ecx
+	jns	L246
+	movl	-24(%ebp), %eax
+	movl	$0, _g_dwm+576(%eax)
+	jmp	L237
+L265:
+	movl	%ebx, 1044(%edx)
+	movl	$-1, 1132(%edx)
+	jmp	L243
+	.balign 2
+.globl _dwm_poll
+	.def	_dwm_poll;	.scl	2;	.type	32;	.endef
+_dwm_poll:
+	pushl	%ebp
+	movl	%esp, %ebp
+	cmpl	$2, _g_dwm
+	je	L268
+L266:
+	popl	%ebp
+	ret
+L268:
+	movl	_g_dwm+12, %eax
+	movl	_timerctl, %edx
+	movl	%edx, 32(%eax)
+	jmp	L266
+	.data
+LC11:
+	.ascii "DWM attach ok\15\12\0"
+	.text
+	.balign 2
+.globl _dwm_api_attach
+	.def	_dwm_api_attach;	.scl	2;	.type	32;	.endef
+_dwm_api_attach:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%ebx
+	movl	12(%ebp), %esi
+	call	_task_now
+	movl	%eax, -16(%ebp)
+	call	_dwm_init_once
+	cmpl	$1, _g_dwm
+	je	L270
+	orl	$-1, %eax
+L269:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L270:
+	movl	-16(%ebp), %eax
+	cmpl	_g_dwm+8, %eax
+	je	L271
+	movl	$-2, %eax
+	jmp	L269
+L271:
+	cmpl	$0, 8(%ebp)
+	jne	L272
+	testl	%esi, %esi
+	jne	L272
+	movl	_g_def_heap_off, %edx
+	movl	_g_def_heap_size, %esi
+	movl	%edx, 8(%ebp)
+L272:
+	cmpl	$8388607, %esi
+	jle	L274
+	cmpl	$0, 8(%ebp)
+	js	L274
+	movl	-16(%ebp), %ecx
+	cld
+	movl	168(%ecx), %eax
+	movl	%esi, _g_dwm+20
+	movl	8(%ebp), %ecx
+	movl	%eax, _g_dwm+4
+	leal	(%ecx,%eax), %edx
+	xorl	%eax, %eax
+	movl	$878, %ecx
+	movl	%edx, %edi
+	movl	%edx, _g_dwm+12
+	movl	%edx, _g_dwm+16
+	rep
+	stosl
+	movl	_g_dwm+12, %ebx
+	movl	8(%ebp), %eax
+	movl	%eax, 8(%ebx)
+	movl	$1146572100, (%ebx)
+	movswl	4084,%eax
+	movl	%eax, 16(%ebx)
+	movl	%esi, 12(%ebx)
+	movswl	4086,%eax
+	movl	$258, 4(%ebx)
+	movl	%eax, 20(%ebx)
+	movl	_timerctl, %eax
+	movl	%eax, 32(%ebx)
+	xorl	%eax, %eax
+	movl	$13, 36(%ebx)
+L279:
+	movl	$-1, 56(%ebx,%eax,4)
+	movl	$0, 440(%ebx,%eax,4)
+	movl	$0, 824(%ebx,%eax,4)
+	movl	$-1, 1208(%ebx,%eax,4)
+	movl	$-1, 1592(%ebx,%eax,4)
+	movl	$0, 1976(%ebx,%eax,4)
+	movl	$0, 2360(%ebx,%eax,4)
+	movl	$0, 2744(%ebx,%eax,4)
+	movl	$0, 3128(%ebx,%eax,4)
+	incl	%eax
+	cmpl	$95, %eax
+	jle	L279
+	cld
+	movl	$_hankaku, %esi
+	leal	8192(%edx), %edi
+	movl	$1024, %ecx
+	rep
+	movsl
+	movl	$_cnf_key, %esi
+	leal	12288(%edx), %edi
+	movl	$204, %ecx
+	rep
+	movsl
+	movl	$_cnf_data, %esi
+	leal	13312(%edx), %edi
+	movl	$3264, %ecx
+	rep
+	movsl
+	movl	_cn_font, %esi
+	movl	$408, 44(%ebx)
+	movl	$1024, 48(%ebx)
+	movl	$0, 52(%ebx)
+	testl	%esi, %esi
+	je	L280
+	cmpl	$261695, _cn_font_size
+	jle	L280
+	leal	32768(%edx), %edi
+	movl	$65424, %ecx
+	rep
+	movsl
+	movl	$1, 52(%ebx)
+L280:
+	movswl	4086,%edx
+	movswl	4084,%eax
+	imull	%edx, %eax
+	sall	$2, %eax
+	movl	$524288, 24(%ebx)
+	pushl	%eax
+	call	_dwm_align
+	popl	%ecx
+	addl	$524288, %eax
+	movl	%eax, _g_dwm+48
+	movl	$1, %eax
+	movl	$0, _g_dwm+64
+	movl	$0, _g_dwm+68
+L285:
+	movl	$0, _g_dwm+64(,%eax,8)
+	movl	$0, _g_dwm+68(,%eax,8)
+	incl	%eax
+	cmpl	$63, %eax
+	jle	L285
+	movl	$2, _g_dwm
+	cmpl	$0, _g_dwm+60
+	movl	$1, 40(%ebx)
+	movl	$0, _g_dwm+32
+	movl	$0, _g_dwm+36
+	movl	$0, _g_dwm+40
+	movl	$0, _g_dwm+44
+	movl	$0, _g_dwm+52
+	je	L292
+L286:
+	pushl	$LC11
+	call	_ndbg
+	movl	8(%ebp), %eax
+	jmp	L269
+L292:
+	call	_timer_alloc
+	movl	%eax, %edx
+	movl	%eax, _g_dwm+60
+	testl	%eax, %eax
+	je	L286
+	movl	-16(%ebp), %eax
+	pushl	$37120
+	addl	$16, %eax
+	pushl	%eax
+	pushl	%edx
+	call	_timer_init
+	addl	$12, %esp
+	jmp	L286
+L274:
+	movl	$-3, %eax
+	jmp	L269
+	.balign 2
+.globl _dwm_api_wait
+	.def	_dwm_api_wait;	.scl	2;	.type	32;	.endef
+_dwm_api_wait:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	movl	8(%ebp), %ebx
+	call	_task_now
+	movl	%eax, %esi
+	cmpl	$2, _g_dwm
+	je	L303
+	pushl	%eax
+	call	_task_sleep
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	xorl	%eax, %eax
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L303:
+	call	_dwm_pending
+	cmpl	$111, %eax
+	jg	L298
+	testl	%ebx, %ebx
+	jle	L304
+	movl	$10, %edx
+	movl	%ebx, %eax
+	movl	%edx, %edi
+	cltd
+	idivl	%edi
+	leal	1(%eax), %eax
+	pushl	%eax
+	pushl	_g_dwm+60
+	call	_timer_settime
+	call	_io_sti
+	pushl	%esi
+	call	_task_sleep
+	pushl	_g_dwm+60
+	call	_timer_cancel
+	addl	$16, %esp
+L297:
+	leal	16(%esi), %ebx
+	pushl	%ebx
+	call	_fifo32_status
+	popl	%edi
+	testl	%eax, %eax
+	jle	L298
+	pushl	%ebx
+	call	_fifo32_get
+	popl	%edx
+	cmpl	$37120, %eax
+	jne	L297
+L298:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	jmp	_dwm_pending
+L304:
+	pushl	%esi
+	call	_task_sleep
+	popl	%ecx
+	jmp	L298
+	.balign 2
+.globl _dwm_api_getcmd
+	.def	_dwm_api_getcmd;	.scl	2;	.type	32;	.endef
+_dwm_api_getcmd:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	call	_task_now
+	movl	168(%eax), %edx
+	addl	%edx, 8(%ebp)
+	cmpl	$2, _g_dwm
+	je	L307
+	xorl	%eax, %eax
+L305:
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L307:
+	movl	12(%ebp), %eax
+	subl	%ebx, %eax
+	cmpl	$111, %eax
+	jle	L308
+	call	_dwm_pending
+	cmpl	$111, %eax
+	jle	L308
+	xorl	%ecx, %ecx
+	movl	_g_dwm+24, %edi
+	movl	_g_dwm+28, %esi
+L316:
+	movl	_g_dwm+36, %eax
+	movb	(%eax,%edi), %dl
+	incl	%eax
+	movb	%dl, _g_tmp(%ecx)
+	movl	%eax, _g_dwm+36
+	cmpl	%esi, %eax
+	jl	L313
+	movl	$0, _g_dwm+36
+L313:
+	incl	%ecx
+	cmpl	$111, %ecx
+	jle	L316
+	movl	8(%ebp), %edi
+	movl	$28, %ecx
+	cld
+	addl	%ebx, %edi
+	movl	$_g_tmp, %esi
+	rep
+	movsl
+	addl	$112, %ebx
+	jmp	L307
+L308:
+	movl	$112, %edx
+	movl	%ebx, %eax
+	movl	%edx, %esi
+	cltd
+	idivl	%esi
+	addl	%eax, _g_dwm+44
+	movl	%ebx, %eax
+	jmp	L305
+	.balign 2
+.globl _dwm_api_present
+	.def	_dwm_api_present;	.scl	2;	.type	32;	.endef
+_dwm_api_present:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%ebx
+	pushl	%ebx
+	movl	24(%ebp), %ebx
+	call	_task_now
+	movl	%eax, %esi
+	cmpl	$2, _g_dwm
+	je	L321
+	orl	$-1, %eax
+L320:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L321:
+	cmpl	$0, 12(%ebp)
+	js	L336
+L322:
+	cmpl	$0, 16(%ebp)
+	js	L337
+L323:
+	movl	12(%ebp), %eax
+	addl	20(%ebp), %eax
+	movswl	4084,%ecx
+	cmpl	%ecx, %eax
+	jle	L324
+	movl	%ecx, %eax
+	subl	12(%ebp), %eax
+	movl	%eax, 20(%ebp)
+L324:
+	movl	16(%ebp), %eax
+	addl	%ebx, %eax
+	movswl	4086,%edx
+	cmpl	%edx, %eax
+	jle	L325
+	movl	%edx, %ebx
+	subl	16(%ebp), %ebx
+L325:
+	cmpl	$0, 20(%ebp)
+	jle	L335
+	testl	%ebx, %ebx
+	jle	L335
+	sall	$2, %ecx
+	movl	8(%ebp), %eax
+	addl	168(%esi), %eax
+	xorl	%edx, %edx
+	movl	%ecx, -20(%ebp)
+	movl	%eax, -16(%ebp)
+	cmpl	%ebx, %edx
+	jge	L334
+L332:
+	movl	16(%ebp), %esi
+	movl	-20(%ebp), %eax
+	addl	%edx, %esi
+	movl	12(%ebp), %ecx
+	imull	%esi, %eax
+	cld
+	leal	(%eax,%ecx,4), %edi
+	incl	%edx
+	movswl	4084,%eax
+	imull	%eax, %esi
+	movl	-16(%ebp), %eax
+	addl	%ecx, %esi
+	addl	4088, %edi
+	movl	20(%ebp), %ecx
+	sall	$2, %ecx
+	leal	(%eax,%esi,4), %esi
+	cmpl	%ebx, %edx
+	rep
+	movsb
+	jl	L332
+L334:
+	pushl	%ebx
+	pushl	20(%ebp)
+	pushl	16(%ebp)
+	pushl	12(%ebp)
+	call	_svga_flush
+	movl	_g_dwm+12, %eax
+	movl	_g_dwm+52, %edx
+	incl	%edx
+	movl	%edx, _g_dwm+52
+	movl	%edx, 28(%eax)
+L335:
+	xorl	%eax, %eax
+	jmp	L320
+L337:
+	addl	16(%ebp), %ebx
+	movl	$0, 16(%ebp)
+	jmp	L323
+L336:
+	movl	12(%ebp), %eax
+	addl	%eax, 20(%ebp)
+	movl	$0, 12(%ebp)
+	jmp	L322
+	.balign 2
+.globl _dwm_api_done
+	.def	_dwm_api_done;	.scl	2;	.type	32;	.endef
+_dwm_api_done:
+	pushl	%ebp
+	movl	%esp, %ebp
+	cmpl	$2, _g_dwm
+	je	L339
+	orl	$-1, %eax
+L338:
+	popl	%ebp
+	ret
+L339:
+	movl	_g_dwm+44, %eax
+	incl	%eax
+	movl	%eax, _g_dwm+44
+	jmp	L338
+	.data
+LC12:
+	.ascii "DWM dump: inactive\15\12\0"
+LC13:
+	.ascii "heap=\0"
+LC14:
+	.ascii "mpk=\0"
+LC15:
+	.ascii "/\0"
+LC16:
+	.ascii "L\0"
+LC17:
+	.ascii " off=\0"
+LC18:
+	.ascii " z=\0"
+LC19:
+	.ascii " x=\0"
+LC20:
+	.ascii " y=\0"
+LC21:
+	.ascii " w=\0"
+LC22:
+	.ascii " h=\0"
+LC23:
+	.ascii " win=\0"
+LC24:
+	.ascii " inv=\0"
+	.text
+	.balign 2
+.globl _dwm_dump_layers
+	.def	_dwm_dump_layers;	.scl	2;	.type	32;	.endef
+_dwm_dump_layers:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%ebx
+	cmpl	$2, _g_dwm
+	je	L341
+	pushl	$LC12
+	call	_ndbg
+L340:
+	movl	-4(%ebp), %ebx
+	leave
+	ret
+L341:
+	pushl	$LC13
+	xorl	%ebx, %ebx
+	call	_ndbg
+	pushl	_g_dwm+16
+	call	_dbg_dec
+	pushl	$LC7
+	call	_ndbg
+	pushl	$LC14
+	call	_ndbg
+	pushl	_mouse_pk_g
+	call	_dbg_dec
+	pushl	$LC15
+	call	_ndbg
+	pushl	_mouse_raw_g
+	call	_dbg_dec
+	pushl	$LC7
+	call	_ndbg
+	addl	$32, %esp
+L347:
+	movl	_g_dwm+12, %eax
+	cmpl	$0, 56(%eax,%ebx,4)
+	js	L344
+	pushl	$LC16
+	call	_ndbg
+	pushl	%ebx
+	call	_dbg_dec
+	pushl	$LC17
+	call	_ndbg
+	movl	_g_dwm+12, %eax
+	pushl	56(%eax,%ebx,4)
+	call	_dbg_dec
+	pushl	$LC18
+	call	_ndbg
+	movl	_g_dwm+12, %eax
+	pushl	1592(%eax,%ebx,4)
+	call	_dbg_dec
+	pushl	$LC19
+	call	_ndbg
+	movl	_g_dwm+12, %eax
+	pushl	1976(%eax,%ebx,4)
+	call	_dbg_dec
+	addl	$32, %esp
+	pushl	$LC20
+	call	_ndbg
+	movl	_g_dwm+12, %eax
+	pushl	2360(%eax,%ebx,4)
+	call	_dbg_dec
+	pushl	$LC21
+	call	_ndbg
+	movl	_g_dwm+12, %eax
+	pushl	440(%eax,%ebx,4)
+	call	_dbg_dec
+	pushl	$LC22
+	call	_ndbg
+	movl	_g_dwm+12, %eax
+	pushl	824(%eax,%ebx,4)
+	call	_dbg_dec
+	pushl	$LC23
+	call	_ndbg
+	movl	_g_dwm+12, %eax
+	pushl	2744(%eax,%ebx,4)
+	call	_dbg_dec
+	addl	$32, %esp
+	pushl	$LC24
+	call	_ndbg
+	movl	_g_dwm+12, %eax
+	pushl	1208(%eax,%ebx,4)
+	call	_dbg_dec
+	pushl	$LC7
+	call	_ndbg
+	addl	$12, %esp
+L344:
+	incl	%ebx
+	cmpl	$95, %ebx
+	jle	L347
+	jmp	L340
+	.data
+LC25:
+	.ascii "DWM: task entered\15\12\0"
+LC26:
+	.ascii "SYSTEM\0"
+LC27:
+	.ascii "DWM.EXE\0"
+LC29:
+	.ascii "DWM: exe found, size=\0"
+LC30:
+	.ascii "Hari\0"
+LC31:
+	.ascii "DWM: bad exe format\15\12\0"
+LC32:
+	.ascii "DWM: bad segment\15\12\0"
+LC34:
+	.ascii "DWM: segsiz=\0"
+LC35:
+	.ascii " heap_off=\0"
+LC36:
+	.ascii " heap_size=\0"
+LC37:
+	.ascii "DWM: enter ring3\15\12\0"
+LC38:
+	.ascii "DWM: dwm.exe exited\15\12\0"
+LC33:
+	.ascii "DWM: no memory for heap\15\12\0"
+LC28:
+	.ascii "DWM: dwm.exe not found\15\12\0"
+	.text
+	.balign 2
+.globl _dwm_task_main
+	.def	_dwm_task_main;	.scl	2;	.type	32;	.endef
+_dwm_task_main:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	subl	$120, %esp
+	call	_task_now
+	pushl	$LC25
+	movl	%eax, -116(%ebp)
+	movl	$0, -120(%ebp)
+	movl	$0, -124(%ebp)
+	movl	$0, -112(%ebp)
+	movl	$0, -128(%ebp)
+	call	_ndbg
+	pushl	$0
+	pushl	$LC26
+	call	_f32_resolve
+	addl	$12, %esp
+	testl	%eax, %eax
+	je	L350
+	leal	-108(%ebp), %esi
+	pushl	%esi
+	pushl	$LC27
+	pushl	%eax
+	call	_f32_find_at
+	addl	$12, %esp
+	testl	%eax, %eax
+	je	L350
+	movl	%esi, %ebx
+L350:
+	testl	%ebx, %ebx
+	je	L373
+L353:
+	movl	72(%ebx), %eax
+	movl	%eax, -112(%ebp)
+	leal	-112(%ebp), %eax
+	pushl	%eax
+	pushl	%ebx
+	call	_f32_read
+	pushl	$LC29
+	movl	%eax, -120(%ebp)
+	call	_ndbg
+	pushl	-112(%ebp)
+	call	_dbg_dec
+	pushl	$LC7
+	call	_ndbg
+	addl	$20, %esp
+	cmpl	$0, -120(%ebp)
+	je	L356
+	cmpl	$39, -112(%ebp)
+	jle	L356
+	movl	-120(%ebp), %eax
+	cmpb	$0, (%eax)
+	jne	L356
+	movl	%eax, %esi
+	movl	$LC30, %edi
+	cld
+	addl	$4, %esi
+	movl	$4, %ecx
+	repe
+	cmpsb
+	je	L355
+L356:
+	pushl	$LC31
+L372:
+	call	_dwm_log
+	popl	%edi
+L354:
+	movl	-116(%ebp), %edx
+	movl	$3, _g_dwm
+	cmpl	$0, -124(%ebp)
+	movl	$0, 4(%edx)
+	je	L364
+	pushl	-128(%ebp)
+	pushl	-124(%ebp)
+	pushl	$3932160
+	call	_memman_free_4k
+	addl	$12, %esp
+L364:
+	cmpl	$0, -120(%ebp)
+	je	L365
+	pushl	-112(%ebp)
+	pushl	-120(%ebp)
+	pushl	$3932160
+	call	_memman_free_4k
+	addl	$12, %esp
+L365:
+	cmpl	$0, _g_desk_built
+	jne	L367
+	movl	$0, _g_dwm
+L367:
+	pushl	-116(%ebp)
+	call	_task_sleep
+	popl	%esi
+	jmp	L367
+L355:
+	movl	-120(%ebp), %edx
+	movl	-120(%ebp), %eax
+	movl	(%edx), %edx
+	movl	12(%eax), %edi
+	movl	%edx, -128(%ebp)
+	movl	16(%eax), %esi
+	movl	20(%eax), %edx
+	movl	%edx, -132(%ebp)
+	cmpl	$1048575, -128(%ebp)
+	jg	L357
+	pushl	$LC32
+	jmp	L372
+L357:
+	pushl	-128(%ebp)
+	pushl	$3932160
+	call	_memman_alloc_4k
+	popl	%edx
+	popl	%ecx
+	testl	%eax, %eax
+	movl	%eax, -124(%ebp)
+	je	L374
+	leal	4095(%esi,%edi), %eax
+	movl	-128(%ebp), %edx
+	andl	$-4096, %eax
+	pushl	$LC34
+	subl	%eax, %edx
+	movl	%eax, _g_def_heap_off
+	movl	%edx, %eax
+	andl	$-4096, %eax
+	movl	%eax, _g_def_heap_size
+	call	_ndbg
+	pushl	-128(%ebp)
+	call	_dbg_dec
+	pushl	$LC35
+	call	_ndbg
+	pushl	_g_def_heap_off
+	call	_dbg_dec
+	pushl	$LC36
+	call	_ndbg
+	pushl	_g_def_heap_size
+	call	_dbg_dec
+	pushl	$LC7
+	call	_ndbg
+	movl	-116(%ebp), %eax
+	movl	-124(%ebp), %edx
+	movl	%edx, 168(%eax)
+	movl	-112(%ebp), %eax
+	pushl	$16634
+	decl	%eax
+	pushl	-120(%ebp)
+	pushl	%eax
+	movl	-116(%ebp), %eax
+	addl	$148, %eax
+	pushl	%eax
+	call	_set_segmdesc
+	movl	-128(%ebp), %eax
+	addl	$44, %esp
+	decl	%eax
+	pushl	$16626
+	pushl	-124(%ebp)
+	pushl	%eax
+	movl	-116(%ebp), %eax
+	addl	$156, %eax
+	pushl	%eax
+	call	_set_segmdesc
+	addl	$16, %esp
+	testl	%esi, %esi
+	jle	L371
+	movl	-124(%ebp), %eax
+	movl	-132(%ebp), %ecx
+	addl	-120(%ebp), %ecx
+	movl	%esi, %edx
+	leal	(%eax,%edi), %ebx
+L363:
+	movb	(%ecx), %al
+	incl	%ecx
+	movb	%al, (%ebx)
+	incl	%ebx
+	decl	%edx
+	jne	L363
+L371:
+	pushl	$LC37
+	call	_ndbg
+	movl	-116(%ebp), %eax
+	addl	$48, %eax
+	pushl	%eax
+	pushl	$12
+	pushl	%edi
+	pushl	$4
+	pushl	$27
+	call	_start_app
+	pushl	$LC38
+	call	_dwm_log
+	addl	$28, %esp
+	jmp	L354
+L374:
+	pushl	$LC33
+	jmp	L372
+L373:
+	pushl	$LC27
+	call	_f32_find
+	popl	%esi
+	movl	%eax, %ebx
+	testl	%eax, %eax
+	jne	L353
+	pushl	$LC28
+	jmp	L372
+	.data
+LC39:
+	.ascii "dwm\0"
+LC40:
+	.ascii "DWM: task_run sel=\0"
+LC41:
+	.ascii " cs=\0"
+LC42:
+	.ascii " esp=\0"
+LC43:
+	.ascii " eip=\0"
+LC44:
+	.ascii " ss=\0"
+LC45:
+	.ascii " ldtr=\0"
+LC46:
+	.ascii "DWM: gdt=\0"
+LC47:
+	.ascii " \0"
+LC48:
+	.ascii "DWM: launching SYSTEM\\DWM.EXE\15\12\0"
+LC50:
+	.ascii "DWM: inactive, using legacy renderer\15\12\0"
+LC49:
+	.ascii "DWM: attach timeout\15\12\0"
+	.text
+	.balign 2
+.globl _dwm_start
+	.def	_dwm_start;	.scl	2;	.type	32;	.endef
+_dwm_start:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	call	_dwm_init_once
+	cmpl	$0, _g_dwm
+	je	L376
+	movl	_g_dwm+8, %edx
+L375:
+	leal	-12(%ebp), %esp
+	movl	%edx, %eax
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L376:
+	pushl	$262144
+	pushl	$3932160
+	call	_memman_alloc_4k
+	xorl	%edx, %edx
+	popl	%ebx
+	movl	%eax, _g_dwm+24
+	popl	%esi
+	testl	%eax, %eax
+	je	L375
+	movl	$262144, _g_dwm+28
+	movl	$0, _g_dwm+32
+	movl	$0, _g_dwm+36
+	movl	$0, _g_dwm+40
+	movl	$0, _g_dwm+44
+	call	_task_alloc
+	xorl	%edx, %edx
+	movl	%eax, %ebx
+	testl	%eax, %eax
+	je	L375
+	pushl	$65536
+	pushl	$3932160
+	call	_memman_alloc_4k
+	movl	%eax, 172(%ebx)
+	pushl	$128
+	pushl	$3932160
+	call	_memman_alloc_4k
+	pushl	$20
+	pushl	$3932160
+	movl	%eax, %esi
+	call	_memman_alloc_4k
+	addl	$24, %esp
+	cmpl	$0, 172(%ebx)
+	je	L380
+	testl	%esi, %esi
+	je	L380
+	testl	%eax, %eax
+	je	L380
+	movl	$8, 4(%eax)
+	movl	$8, 8(%eax)
+	movl	$-1, 12(%eax)
+	movl	%eax, 164(%ebx)
+	movl	$0, (%eax)
+	movl	$0, 16(%eax)
+	movl	172(%ebx), %eax
+	addl	$65520, %eax
+	movl	%eax, 100(%ebx)
+	leal	16(%ebx), %eax
+	movl	$_dwm_task_main, 76(%ebx)
+	movl	$8, 116(%ebx)
+	movl	$16, 120(%ebx)
+	movl	$8, 124(%ebx)
+	movl	$8, 128(%ebx)
+	movl	$8, 132(%ebx)
+	movl	$8, 136(%ebx)
+	pushl	%ebx
+	pushl	%esi
+	xorl	%esi, %esi
+	pushl	$32
+	pushl	%eax
+	call	_fifo32_init
+	leal	190(%ebx), %eax
+	pushl	$LC39
+	pushl	%eax
+	call	_setname
+	pushl	$1
+	pushl	$1
+	movl	%ebx, _g_dwm+8
+	pushl	%ebx
+	movl	$1, _g_dwm
+	call	_task_run
+	addl	$36, %esp
+	pushl	$LC40
+	call	_ndbg
+	pushl	(%ebx)
+	call	_dbg_hex
+	pushl	$LC41
+	call	_ndbg
+	pushl	120(%ebx)
+	call	_dbg_hex
+	pushl	$LC42
+	call	_ndbg
+	pushl	100(%ebx)
+	call	_dbg_hex
+	pushl	$LC43
+	call	_ndbg
+	pushl	76(%ebx)
+	call	_dbg_hex
+	addl	$32, %esp
+	pushl	$LC44
+	call	_ndbg
+	pushl	124(%ebx)
+	call	_dbg_hex
+	pushl	$LC45
+	call	_ndbg
+	pushl	140(%ebx)
+	call	_dbg_hex
+	pushl	$LC7
+	call	_ndbg
+	movl	$8, %edx
+	movl	(%ebx), %eax
+	movl	%edx, %ecx
+	cltd
+	idivl	%ecx
+	pushl	$LC46
+	leal	2555904(,%eax,8), %edi
+	call	_ndbg
+	addl	$24, %esp
+L385:
+	movzbl	(%esi,%edi), %eax
+	pushl	%eax
+	incl	%esi
+	call	_dbg_hex
+	pushl	$LC47
+	call	_ndbg
+	cmpl	$7, %esi
+	popl	%eax
+	popl	%edx
+	jle	L385
+	pushl	$LC7
+	call	_ndbg
+	pushl	$LC48
+	call	_dwm_log
+	popl	%edi
+	movl	_timerctl, %esi
+	popl	%eax
+	cmpl	$1, _g_dwm
+	je	L390
+L387:
+	cmpl	$2, _g_dwm
+	je	L391
+	pushl	$LC50
+	call	_dwm_log
+L391:
+	movl	%ebx, %edx
+	jmp	L375
+L390:
+	call	_io_sti
+	call	_dwm_idle
+	movl	_timerctl, %eax
+	subl	%esi, %eax
+	cmpl	$600, %eax
+	ja	L395
+	cmpl	$1, _g_dwm
+	je	L390
+	jmp	L387
+L395:
+	pushl	$LC49
+	call	_dwm_log
+	popl	%ecx
+	jmp	L387
+L380:
+	xorl	%edx, %edx
+	jmp	L375
+	.data
+	.balign 16
+_g_dwm:
+	.space 3396
+	.data
+	.balign 16
+_g_tmp:
+	.space 112
+	.def	_dbg_hex;	.scl	2;	.type	32;	.endef
+	.def	_setname;	.scl	2;	.type	32;	.endef
+	.def	_fifo32_init;	.scl	2;	.type	32;	.endef
+	.def	_task_alloc;	.scl	2;	.type	32;	.endef
+	.def	_start_app;	.scl	2;	.type	32;	.endef
+	.def	_set_segmdesc;	.scl	2;	.type	32;	.endef
+	.def	_f32_read;	.scl	2;	.type	32;	.endef
+	.def	_f32_find;	.scl	2;	.type	32;	.endef
+	.def	_f32_find_at;	.scl	2;	.type	32;	.endef
+	.def	_f32_resolve;	.scl	2;	.type	32;	.endef
+	.def	_svga_flush;	.scl	2;	.type	32;	.endef
+	.def	_fifo32_get;	.scl	2;	.type	32;	.endef
+	.def	_timer_cancel;	.scl	2;	.type	32;	.endef
+	.def	_timer_settime;	.scl	2;	.type	32;	.endef
+	.def	_timer_init;	.scl	2;	.type	32;	.endef
+	.def	_timer_alloc;	.scl	2;	.type	32;	.endef
+	.def	_task_now;	.scl	2;	.type	32;	.endef
+	.def	_desktop_refresh_all;	.scl	2;	.type	32;	.endef
+	.def	_task_sleep;	.scl	2;	.type	32;	.endef
+	.def	_fifo32_status;	.scl	2;	.type	32;	.endef
+	.def	_dbg_dec;	.scl	2;	.type	32;	.endef
+	.def	_dwm_flush;	.scl	2;	.type	32;	.endef
+	.def	_task_run;	.scl	2;	.type	32;	.endef
+	.def	_io_cli;	.scl	2;	.type	32;	.endef
+	.def	_io_sti;	.scl	2;	.type	32;	.endef
+	.def	_dwm_sync;	.scl	2;	.type	32;	.endef
+	.def	_dwm_commit;	.scl	2;	.type	32;	.endef
+	.def	_dwm_newcmd;	.scl	2;	.type	32;	.endef
+	.def	_dwm_present;	.scl	2;	.type	32;	.endef
+	.def	_memman_free_4k;	.scl	2;	.type	32;	.endef
+	.def	_dwm_fallback;	.scl	2;	.type	32;	.endef
+	.def	_memman_alloc_4k;	.scl	2;	.type	32;	.endef
+	.def	_ndbg;	.scl	2;	.type	32;	.endef

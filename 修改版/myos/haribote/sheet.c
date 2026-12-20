@@ -45,6 +45,7 @@ struct SHEET *sheet_alloc(struct SHTCTL *ctl)
 			sht->norm_x = 0;
 			sht->norm_y = 0;
 			sht->maxed = 0;
+			sht->sid = -1;
 			sht->flags |= 0;	/* �����ŕ���@�\���g��Ȃ� */
 			return sht;
 		}
@@ -58,12 +59,18 @@ void sheet_setbuf(struct SHEET *sht, unsigned char *buf, int xsize, int ysize, i
 	sht->bxsize = xsize;
 	sht->bysize = ysize;
 	sht->col_inv = col_inv;
+	dwm_sheet_bind(sht);		/* 登记为 DWM 表面（dwm 未启用时 sid=-1，走本地绘制） */
 	return;
 }
 
 void sheet_refreshmap(struct SHTCTL *ctl, int vx0, int vy0, int vx1, int vy1, int h0)
 {
 	int h, bx, by, vx, vy, bx0, by0, bx1, by1, sid;
+
+	/* DWM 启用时合成在 dwm.exe 内完成，内核不再维护像素归属图 */
+	if (dwm_active()) {
+		return;
+	}
 	unsigned char *map = ctl->map;
 	unsigned int *buf, cinv;
 	struct SHEET *sht;
@@ -115,6 +122,16 @@ void sheet_refreshsub(struct SHTCTL *ctl, int vx0, int vy0, int vx1, int vy1, in
 	unsigned char *vram = ctl->vram, *map = ctl->map;
 	unsigned int *buf, *vrow;
 	struct SHEET *sht;
+
+	/* DWM 模式：脏矩形交给 dwm.exe 合成（图层叠放/Aero 效果都在那边） */
+	if (dwm_active()) {
+		if (vx0 < 0) { vx0 = 0; }
+		if (vy0 < 0) { vy0 = 0; }
+		if (vx1 > ctl->xsize) { vx1 = ctl->xsize; }
+		if (vy1 > ctl->ysize) { vy1 = ctl->ysize; }
+		dwm_present(vx0, vy0, vx1, vy1);
+		return;
+	}
 	if (vx0 < 0) { vx0 = 0; }
 	if (vy0 < 0) { vy0 = 0; }
 	if (vx1 > ctl->xsize) { vx1 = ctl->xsize; }
@@ -178,6 +195,9 @@ void sheet_updown(struct SHEET *sht, int height)
 				ctl->sheets[h]->height = h;
 			}
 			ctl->sheets[height] = sht;
+			if (dwm_active()) {
+				dwm_layer_all(ctl);
+			}
 			sheet_refreshmap(ctl, sht->vx0, sht->vy0, sht->vx0 + sht->bxsize, sht->vy0 + sht->bysize, height + 1);
 			sheet_refreshsub(ctl, sht->vx0, sht->vy0, sht->vx0 + sht->bxsize, sht->vy0 + sht->bysize, height + 1, old);
 		} else {	/* ��\���� */
@@ -189,6 +209,9 @@ void sheet_updown(struct SHEET *sht, int height)
 				}
 			}
 			ctl->top--; /* �\�����̉������������̂ŁA��ԏ�̍��������� */
+			if (dwm_active()) {
+				dwm_layer_all(ctl);
+			}
 			sheet_refreshmap(ctl, sht->vx0, sht->vy0, sht->vx0 + sht->bxsize, sht->vy0 + sht->bysize, 0);
 			sheet_refreshsub(ctl, sht->vx0, sht->vy0, sht->vx0 + sht->bxsize, sht->vy0 + sht->bysize, 0, old - 1);
 		}
@@ -208,6 +231,9 @@ void sheet_updown(struct SHEET *sht, int height)
 			}
 			ctl->sheets[height] = sht;
 			ctl->top++; /* �\�����̉��������������̂ŁA��ԏ�̍����������� */
+		}
+		if (dwm_active()) {
+			dwm_layer_all(ctl);
 		}
 		sheet_refreshmap(ctl, sht->vx0, sht->vy0, sht->vx0 + sht->bxsize, sht->vy0 + sht->bysize, height);
 		sheet_refreshsub(ctl, sht->vx0, sht->vy0, sht->vx0 + sht->bxsize, sht->vy0 + sht->bysize, height, height);
@@ -237,7 +263,10 @@ void sheet_slide(struct SHEET *sht, int vx0, int vy0)
 	int old_vx0 = sht->vx0, old_vy0 = sht->vy0;
 	sht->vx0 = vx0;
 	sht->vy0 = vy0;
-	if (sht->height >= 0) { /* �������\�����Ȃ�A�V�����������̏��ɉ����ĉ�ʂ�`������ */
+	if (sht->height >= 0) {
+		if (dwm_active()) {
+			dwm_layer(sht);		/* 先更新图层坐标，再让 dwm 重合成新旧两块 */
+		} /* �������\�����Ȃ�A�V�����������̏��ɉ����ĉ�ʂ�`������ */
 		sheet_refreshmap(ctl, old_vx0, old_vy0, old_vx0 + sht->bxsize, old_vy0 + sht->bysize, 0);
 		sheet_refreshmap(ctl, vx0, vy0, vx0 + sht->bxsize, vy0 + sht->bysize, sht->height);
 		sheet_refreshsub(ctl, old_vx0, old_vy0, old_vx0 + sht->bxsize, old_vy0 + sht->bysize, 0, sht->height - 1);

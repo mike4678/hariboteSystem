@@ -1,0 +1,960 @@
+	.file	"graphic.c"
+	.data
+_table_rgb.0:
+	.byte	0
+	.byte	0
+	.byte	0
+	.byte	-1
+	.byte	0
+	.byte	0
+	.byte	0
+	.byte	-1
+	.byte	0
+	.byte	-1
+	.byte	-1
+	.byte	0
+	.byte	0
+	.byte	0
+	.byte	-1
+	.byte	-1
+	.byte	0
+	.byte	-1
+	.byte	0
+	.byte	-1
+	.byte	-1
+	.byte	-1
+	.byte	-1
+	.byte	-1
+	.byte	-58
+	.byte	-58
+	.byte	-58
+	.byte	-124
+	.byte	0
+	.byte	0
+	.byte	0
+	.byte	-124
+	.byte	0
+	.byte	-124
+	.byte	-124
+	.byte	0
+	.byte	0
+	.byte	0
+	.byte	-124
+	.byte	-124
+	.byte	0
+	.byte	-124
+	.byte	0
+	.byte	-124
+	.byte	-124
+	.byte	-124
+	.byte	-124
+	.byte	-124
+	.text
+	.balign 2
+.globl _init_palette
+	.def	_init_palette;	.scl	2;	.type	32;	.endef
+_init_palette:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$676, %esp
+	pushl	$_table_rgb.0
+	pushl	$15
+	pushl	$0
+	call	_set_palette
+	addl	$12, %esp
+	movl	$0, -672(%ebp)
+	movl	$0, -676(%ebp)
+	movl	$0, -680(%ebp)
+L16:
+	xorl	%edi, %edi
+	xorl	%esi, %esi
+	xorl	%ebx, %ebx
+L15:
+	xorl	%edx, %edx
+	movl	$0, -688(%ebp)
+L14:
+	movl	-680(%ebp), %eax
+	movb	-688(%ebp), %cl
+	addl	%ebx, %eax
+	addl	%edx, %eax
+	incl	%edx
+	imull	$3, %eax, %eax
+	movb	%cl, -668(%ebp,%eax)
+	movl	%esi, %ecx
+	movb	%cl, -667(%ebp,%eax)
+	movb	-676(%ebp), %cl
+	movb	%cl, -666(%ebp,%eax)
+	addl	$51, -688(%ebp)
+	cmpl	$5, %edx
+	jle	L14
+	incl	%edi
+	addl	$51, %esi
+	addl	$6, %ebx
+	cmpl	$5, %edi
+	jle	L15
+	incl	-672(%ebp)
+	addl	$51, -676(%ebp)
+	addl	$36, -680(%ebp)
+	cmpl	$5, -672(%ebp)
+	jle	L16
+	leal	-668(%ebp), %eax
+	pushl	%eax
+	pushl	$231
+	pushl	$16
+	call	_set_palette
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+	.balign 2
+.globl _set_palette
+	.def	_set_palette;	.scl	2;	.type	32;	.endef
+_set_palette:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%ecx
+	movl	8(%ebp), %ebx
+	movl	12(%ebp), %edi
+	movl	16(%ebp), %esi
+	call	_io_load_eflags
+	movl	%eax, -16(%ebp)
+	call	_io_cli
+	pushl	%ebx
+	pushl	$968
+	call	_io_out8
+	cmpl	%edi, %ebx
+	popl	%eax
+	popl	%edx
+	jle	L28
+L30:
+	movl	-16(%ebp), %eax
+	movl	%eax, 8(%ebp)
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	jmp	_io_store_eflags
+L28:
+	movb	(%esi), %al
+	incl	%ebx
+	shrb	$2, %al
+	movzbl	%al, %eax
+	pushl	%eax
+	pushl	$969
+	call	_io_out8
+	movb	1(%esi), %al
+	shrb	$2, %al
+	movzbl	%al, %eax
+	pushl	%eax
+	pushl	$969
+	call	_io_out8
+	movb	2(%esi), %al
+	shrb	$2, %al
+	addl	$3, %esi
+	movzbl	%al, %eax
+	pushl	%eax
+	pushl	$969
+	call	_io_out8
+	addl	$24, %esp
+	cmpl	%edi, %ebx
+	jle	L28
+	jmp	L30
+	.data
+	.balign 4
+_guard_n.1:
+	.long	0
+LC0:
+	.ascii "BOXFILL bad buf=\0"
+LC1:
+	.ascii " xs=\0"
+LC2:
+	.ascii " box=\0"
+LC3:
+	.ascii ",\0"
+LC4:
+	.ascii "-\0"
+LC5:
+	.ascii " c=\0"
+LC6:
+	.ascii "\15\12\0"
+	.text
+	.balign 2
+.globl _boxfill8
+	.def	_boxfill8;	.scl	2;	.type	32;	.endef
+_boxfill8:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$28, %esp
+	movl	8(%ebp), %eax
+	movl	16(%ebp), %edx
+	movl	20(%ebp), %ebx
+	movl	%eax, -16(%ebp)
+	movl	28(%ebp), %esi
+	movl	32(%ebp), %eax
+	movl	%edx, -20(%ebp)
+	movl	%ebx, -24(%ebp)
+	movl	12(%ebp), %edi
+	movl	%esi, -28(%ebp)
+	movl	24(%ebp), %ebx
+	movl	%eax, -32(%ebp)
+	pushl	-16(%ebp)
+	call	_dwm_sid_of
+	popl	%edx
+	testl	%eax, %eax
+	js	L32
+	pushl	%eax
+	pushl	$1
+	call	_dwm_newcmd
+	popl	%edx
+	popl	%ecx
+	testl	%eax, %eax
+	je	L32
+	movl	%ebx, 12(%eax)
+	movl	%esi, 16(%eax)
+	movl	-32(%ebp), %ebx
+	movl	-24(%ebp), %edx
+	movl	-20(%ebp), %esi
+	movl	%edx, 8(%eax)
+	movl	%ebx, 20(%eax)
+	movl	%esi, 24(%eax)
+	movl	%eax, 8(%ebp)
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	jmp	_dwm_commit
+L32:
+	cmpl	$1048575, -16(%ebp)
+	jbe	L35
+	testl	%edi, %edi
+	jle	L35
+	cmpl	$4096, %edi
+	jg	L35
+	cmpl	$4095, -28(%ebp)
+	jg	L35
+	cmpl	$4095, -32(%ebp)
+	jg	L35
+	movl	-28(%ebp), %eax
+	cmpl	%eax, -24(%ebp)
+	jg	L35
+	cmpl	-32(%ebp), %ebx
+	jle	L34
+L35:
+	movl	_guard_n.1, %eax
+	cmpl	$23, %eax
+	jle	L50
+L31:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L50:
+	incl	%eax
+	movl	%eax, _guard_n.1
+	pushl	$LC0
+	call	_dbg_str
+	pushl	-16(%ebp)
+	call	_dbg_hex
+	pushl	$LC1
+	call	_dbg_str
+	pushl	%edi
+	call	_dbg_dec
+	pushl	$LC2
+	call	_dbg_str
+	pushl	-24(%ebp)
+	call	_dbg_dec
+	pushl	$LC3
+	call	_dbg_str
+	pushl	%ebx
+	call	_dbg_dec
+	addl	$32, %esp
+	pushl	$LC4
+	call	_dbg_str
+	pushl	-28(%ebp)
+	call	_dbg_dec
+	pushl	$LC3
+	call	_dbg_str
+	pushl	-32(%ebp)
+	call	_dbg_dec
+	pushl	$LC5
+	call	_dbg_str
+	pushl	-20(%ebp)
+	call	_dbg_dec
+	addl	$24, %esp
+	movl	$LC6, 8(%ebp)
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	jmp	_dbg_str
+L34:
+	movl	%ebx, %eax
+	movl	%ebx, %ecx
+	imull	%edi, %eax
+	addl	-24(%ebp), %eax
+L46:
+	movl	-16(%ebp), %edx
+	movl	-28(%ebp), %ebx
+	subl	-24(%ebp), %ebx
+	leal	(%edx,%eax,4), %edx
+	movl	%edx, -36(%ebp)
+	movl	%ebx, -40(%ebp)
+	xorl	%edx, %edx
+	cmpl	%ebx, %edx
+	jg	L49
+L45:
+	movl	-36(%ebp), %esi
+	movl	-20(%ebp), %ebx
+	movl	%ebx, (%esi,%edx,4)
+	incl	%edx
+	cmpl	-40(%ebp), %edx
+	jle	L45
+L49:
+	incl	%ecx
+	addl	%edi, %eax
+	cmpl	-32(%ebp), %ecx
+	jle	L46
+	jmp	L31
+	.balign 2
+.globl _init_screen8
+	.def	_init_screen8;	.scl	2;	.type	32;	.endef
+_init_screen8:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$12, %esp
+	movl	16(%ebp), %eax
+	movl	12(%ebp), %edi
+	subl	$29, %eax
+	decl	%edi
+	pushl	%eax
+	pushl	%edi
+	pushl	$0
+	pushl	$0
+	pushl	$-16743292
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_boxfill8
+	movl	16(%ebp), %eax
+	subl	$28, %eax
+	pushl	%eax
+	pushl	%edi
+	pushl	%eax
+	pushl	$0
+	pushl	$-3750202
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_boxfill8
+	movl	16(%ebp), %eax
+	addl	$56, %esp
+	subl	$27, %eax
+	pushl	%eax
+	pushl	%edi
+	pushl	%eax
+	pushl	$0
+	pushl	$-1
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_boxfill8
+	movl	16(%ebp), %eax
+	decl	%eax
+	pushl	%eax
+	movl	16(%ebp), %eax
+	pushl	%edi
+	subl	$26, %eax
+	pushl	%eax
+	pushl	$0
+	pushl	$-3750202
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_boxfill8
+	movl	16(%ebp), %esi
+	addl	$56, %esp
+	subl	$24, %esi
+	pushl	%esi
+	pushl	$59
+	pushl	%esi
+	pushl	$3
+	pushl	$-1
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_boxfill8
+	movl	16(%ebp), %eax
+	subl	$4, %eax
+	pushl	%eax
+	movl	%eax, -16(%ebp)
+	pushl	$2
+	pushl	%esi
+	pushl	$2
+	pushl	$-1
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_boxfill8
+	addl	$56, %esp
+	pushl	-16(%ebp)
+	pushl	$59
+	pushl	-16(%ebp)
+	pushl	$3
+	pushl	$-8092540
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_boxfill8
+	movl	16(%ebp), %eax
+	subl	$5, %eax
+	pushl	%eax
+	movl	16(%ebp), %eax
+	pushl	$59
+	subl	$23, %eax
+	pushl	%eax
+	movl	%eax, -20(%ebp)
+	pushl	$59
+	pushl	$-8092540
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_boxfill8
+	movl	16(%ebp), %eax
+	addl	$56, %esp
+	subl	$3, %eax
+	movl	%eax, -24(%ebp)
+	pushl	%eax
+	pushl	$59
+	pushl	%eax
+	pushl	$2
+	pushl	$-16777216
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_boxfill8
+	pushl	-24(%ebp)
+	pushl	$60
+	pushl	%esi
+	pushl	$60
+	pushl	$-16777216
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_boxfill8
+	movl	12(%ebp), %edi
+	addl	$56, %esp
+	movl	12(%ebp), %ebx
+	subl	$4, %ebx
+	subl	$47, %edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%esi
+	pushl	%edi
+	pushl	$-8092540
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_boxfill8
+	pushl	-16(%ebp)
+	pushl	%edi
+	pushl	-20(%ebp)
+	pushl	%edi
+	pushl	$-8092540
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_boxfill8
+	addl	$56, %esp
+	pushl	-24(%ebp)
+	pushl	%ebx
+	pushl	-24(%ebp)
+	pushl	%edi
+	pushl	$-1
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_boxfill8
+	movl	12(%ebp), %eax
+	pushl	-24(%ebp)
+	subl	$3, %eax
+	pushl	%eax
+	pushl	%esi
+	pushl	%eax
+	pushl	$-1
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_boxfill8
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+	.balign 2
+.globl _putfont8
+	.def	_putfont8;	.scl	2;	.type	32;	.endef
+_putfont8:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	xorl	%esi, %esi
+	pushl	%ebx
+	movl	28(%ebp), %edi
+	movl	24(%ebp), %ebx
+L65:
+	movl	20(%ebp), %eax
+	movl	8(%ebp), %edx
+	addl	%esi, %eax
+	imull	12(%ebp), %eax
+	addl	16(%ebp), %eax
+	leal	(%edx,%eax,4), %ecx
+	movb	(%esi,%edi), %dl
+	testb	%dl, %dl
+	jns	L57
+	movl	%ebx, (%ecx)
+L57:
+	movb	%dl, %al
+	andl	$64, %eax
+	testb	%al, %al
+	je	L58
+	movl	%ebx, 4(%ecx)
+L58:
+	movb	%dl, %al
+	andl	$32, %eax
+	testb	%al, %al
+	je	L59
+	movl	%ebx, 8(%ecx)
+L59:
+	movb	%dl, %al
+	andl	$16, %eax
+	testb	%al, %al
+	je	L60
+	movl	%ebx, 12(%ecx)
+L60:
+	movb	%dl, %al
+	andl	$8, %eax
+	testb	%al, %al
+	je	L61
+	movl	%ebx, 16(%ecx)
+L61:
+	movb	%dl, %al
+	andl	$4, %eax
+	testb	%al, %al
+	je	L62
+	movl	%ebx, 20(%ecx)
+L62:
+	movb	%dl, %al
+	andl	$2, %eax
+	testb	%al, %al
+	je	L63
+	movl	%ebx, 24(%ecx)
+L63:
+	andl	$1, %edx
+	testb	%dl, %dl
+	je	L55
+	movl	%ebx, 28(%ecx)
+L55:
+	incl	%esi
+	cmpl	$15, %esi
+	jle	L65
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+	.balign 2
+.globl _putfonts8_asc
+	.def	_putfonts8_asc;	.scl	2;	.type	32;	.endef
+_putfonts8_asc:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$12, %esp
+	movl	16(%ebp), %edi
+	movl	28(%ebp), %esi
+	call	_task_now
+	movl	%eax, -16(%ebp)
+	movl	4072, %eax
+	pushl	8(%ebp)
+	movl	%eax, -20(%ebp)
+	call	_dwm_sid_of
+	testl	%eax, %eax
+	popl	%edx
+	movl	%eax, -24(%ebp)
+	js	L69
+	cmpb	$0, (%esi)
+	jne	L85
+L68:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L85:
+	pushl	-24(%ebp)
+	pushl	$11
+	call	_dwm_newcmd
+	popl	%ebx
+	movl	%eax, %edx
+	popl	%eax
+	testl	%edx, %edx
+	je	L68
+	movl	20(%ebp), %eax
+	movl	%edi, 8(%edx)
+	movl	%eax, 12(%edx)
+	xorl	%ebx, %ebx
+	movl	24(%ebp), %eax
+	movl	%eax, 24(%edx)
+	movl	$-1, 28(%edx)
+	cmpb	$0, (%esi)
+	je	L75
+L78:
+	movb	(%ebx,%esi), %al
+	movb	%al, 52(%ebx,%edx)
+	incl	%ebx
+	cmpb	$0, (%ebx,%esi)
+	je	L75
+	cmpl	$58, %ebx
+	jle	L78
+L75:
+	movb	$0, 52(%ebx,%edx)
+	movl	%ebx, 32(%edx)
+	pushl	%edx
+	call	_dwm_commit
+	popl	%ecx
+	xorl	%edx, %edx
+	cmpl	%ebx, %edx
+	jge	L122
+L84:
+	cmpb	$-128, (%edx,%esi)
+	jbe	L82
+	leal	1(%edx), %eax
+	cmpl	%ebx, %eax
+	jge	L82
+	addl	$16, %edi
+	addl	$2, %edx
+L79:
+	cmpl	%ebx, %edx
+	jl	L84
+L122:
+	addl	%ebx, %esi
+	cmpb	$0, (%esi)
+	jne	L85
+	jmp	L68
+L82:
+	addl	$8, %edi
+	incl	%edx
+	jmp	L79
+L69:
+	movl	-16(%ebp), %edx
+	cmpb	$0, 188(%edx)
+	jne	L86
+	cmpb	$0, (%esi)
+	jne	L91
+L86:
+	movl	-16(%ebp), %eax
+	cmpb	$1, 188(%eax)
+	je	L126
+L92:
+	movl	-16(%ebp), %eax
+	cmpb	$2, 188(%eax)
+	jne	L68
+	cmpb	$0, (%esi)
+	je	L68
+L118:
+	movl	-16(%ebp), %edx
+	movb	189(%edx), %al
+	testb	%al, %al
+	jne	L114
+	movb	(%esi), %dl
+	leal	127(%edx), %eax
+	cmpb	$125, %al
+	ja	L115
+	movl	-16(%ebp), %eax
+	movb	%dl, 189(%eax)
+L117:
+	incl	%esi
+	addl	$8, %edi
+	cmpb	$0, (%esi)
+	jne	L118
+	jmp	L68
+L115:
+	movzbl	%dl, %eax
+	sall	$4, %eax
+	addl	-20(%ebp), %eax
+	pushl	%eax
+	pushl	24(%ebp)
+	pushl	20(%ebp)
+	pushl	%edi
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_putfont8
+	addl	$24, %esp
+	jmp	L117
+L114:
+	movzbl	%al, %ebx
+	imull	$94, %ebx, %ebx
+	movzbl	(%esi), %eax
+	movl	-16(%ebp), %edx
+	leal	-15295(%eax,%ebx), %ebx
+	movb	$0, 189(%edx)
+	sall	$5, %ebx
+	addl	-20(%ebp), %ebx
+	leal	4096(%ebx), %eax
+	addl	$4112, %ebx
+	pushl	%eax
+	leal	-8(%edi), %eax
+	pushl	24(%ebp)
+	pushl	20(%ebp)
+	pushl	%eax
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_putfont8
+	pushl	%ebx
+	pushl	24(%ebp)
+	pushl	20(%ebp)
+	pushl	%edi
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_putfont8
+	addl	$48, %esp
+	jmp	L117
+L126:
+	cmpb	$0, (%esi)
+	je	L92
+L108:
+	movl	-16(%ebp), %eax
+	movb	189(%eax), %dl
+	testb	%dl, %dl
+	jne	L97
+	movb	(%esi), %dl
+	leal	127(%edx), %eax
+	cmpb	$30, %al
+	jbe	L99
+	leal	32(%edx), %eax
+	cmpb	$28, %al
+	ja	L98
+L99:
+	movl	-16(%ebp), %eax
+	movb	%dl, 189(%eax)
+L101:
+	incl	%esi
+	addl	$8, %edi
+	cmpb	$0, (%esi)
+	jne	L108
+	jmp	L92
+L98:
+	movzbl	%dl, %eax
+	sall	$4, %eax
+	addl	-20(%ebp), %eax
+	pushl	%eax
+	pushl	24(%ebp)
+	pushl	20(%ebp)
+	pushl	%edi
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_putfont8
+	addl	$24, %esp
+	jmp	L101
+L97:
+	leal	127(%edx), %eax
+	cmpb	$30, %al
+	ja	L102
+	movzbl	%dl, %eax
+	leal	-258(%eax,%eax), %ecx
+L103:
+	movb	(%esi), %dl
+	leal	-64(%edx), %eax
+	cmpb	$62, %al
+	ja	L104
+	movzbl	%dl, %eax
+	subl	$64, %eax
+L105:
+	imull	$94, %ecx, %ebx
+	movl	-16(%ebp), %edx
+	addl	%eax, %ebx
+	sall	$5, %ebx
+	movb	$0, 189(%edx)
+	addl	-20(%ebp), %ebx
+	leal	4096(%ebx), %eax
+	addl	$4112, %ebx
+	pushl	%eax
+	leal	-8(%edi), %eax
+	pushl	24(%ebp)
+	pushl	20(%ebp)
+	pushl	%eax
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_putfont8
+	pushl	%ebx
+	pushl	24(%ebp)
+	pushl	20(%ebp)
+	pushl	%edi
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_putfont8
+	addl	$48, %esp
+	jmp	L101
+L104:
+	leal	-128(%edx), %eax
+	cmpb	$30, %al
+	ja	L106
+	movzbl	%dl, %eax
+	subl	$65, %eax
+	jmp	L105
+L106:
+	movzbl	%dl, %eax
+	subl	$159, %eax
+	incl	%ecx
+	jmp	L105
+L102:
+	movzbl	%dl, %eax
+	leal	-386(%eax,%eax), %ecx
+	jmp	L103
+L91:
+	movzbl	(%esi), %eax
+	sall	$4, %eax
+	incl	%esi
+	addl	$_hankaku, %eax
+	pushl	%eax
+	pushl	24(%ebp)
+	pushl	20(%ebp)
+	pushl	%edi
+	addl	$8, %edi
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_putfont8
+	addl	$24, %esp
+	cmpb	$0, (%esi)
+	jne	L91
+	jmp	L86
+	.data
+_cursor.2:
+	.ascii "**************.."
+	.ascii "*OOOOOOOOOOO*..."
+	.ascii "*OOOOOOOOOO*...."
+	.ascii "*OOOOOOOOO*....."
+	.ascii "*OOOOOOOO*......"
+	.ascii "*OOOOOOO*......."
+	.ascii "*OOOOOOO*......."
+	.ascii "*OOOOOOOO*......"
+	.ascii "*OOOO**OOO*....."
+	.ascii "*OOO*..*OOO*...."
+	.ascii "*OO*....*OOO*..."
+	.ascii "*O*......*OOO*.."
+	.ascii "**........*OOO*."
+	.ascii "*..........*OOO*"
+	.ascii "............*OO*"
+	.ascii ".............***"
+	.text
+	.balign 2
+.globl _init_mouse_cursor8
+	.def	_init_mouse_cursor8;	.scl	2;	.type	32;	.endef
+_init_mouse_cursor8:
+	pushl	%ebp
+	xorl	%ecx, %ecx
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	movl	12(%ebp), %edi
+	movl	8(%ebp), %esi
+	xorl	%ebx, %ebx
+L140:
+	xorl	%edx, %edx
+L139:
+	leal	(%edx,%ecx), %eax
+	cmpb	$42, _cursor.2(%eax)
+	je	L145
+L136:
+	cmpb	$79, _cursor.2(%eax)
+	je	L146
+L137:
+	cmpb	$46, _cursor.2(%eax)
+	je	L147
+L134:
+	incl	%edx
+	cmpl	$15, %edx
+	jle	L139
+	incl	%ebx
+	addl	$16, %ecx
+	cmpl	$15, %ebx
+	jle	L140
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L147:
+	movl	%edi, (%esi,%eax,4)
+	jmp	L134
+L146:
+	movl	$-1, (%esi,%eax,4)
+	jmp	L137
+L145:
+	movl	$-16777216, (%esi,%eax,4)
+	jmp	L136
+	.balign 2
+.globl _putblock8_8
+	.def	_putblock8_8;	.scl	2;	.type	32;	.endef
+_putblock8_8:
+	pushl	%ebp
+	xorl	%ecx, %ecx
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	cmpl	20(%ebp), %ecx
+	jge	L160
+	xorl	%esi, %esi
+L158:
+	movl	28(%ebp), %eax
+	movl	8(%ebp), %edx
+	addl	%ecx, %eax
+	imull	12(%ebp), %eax
+	addl	24(%ebp), %eax
+	leal	(%edx,%eax,4), %edi
+	xorl	%edx, %edx
+	movl	32(%ebp), %eax
+	cmpl	16(%ebp), %edx
+	leal	(%eax,%esi,4), %ebx
+	jge	L162
+L157:
+	movl	(%ebx,%edx,4), %eax
+	movl	%eax, (%edi,%edx,4)
+	incl	%edx
+	cmpl	16(%ebp), %edx
+	jl	L157
+L162:
+	incl	%ecx
+	addl	36(%ebp), %esi
+	cmpl	20(%ebp), %ecx
+	jl	L158
+L160:
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+	.def	_task_now;	.scl	2;	.type	32;	.endef
+	.def	_dbg_dec;	.scl	2;	.type	32;	.endef
+	.def	_dbg_hex;	.scl	2;	.type	32;	.endef
+	.def	_dbg_str;	.scl	2;	.type	32;	.endef
+	.def	_dwm_commit;	.scl	2;	.type	32;	.endef
+	.def	_dwm_newcmd;	.scl	2;	.type	32;	.endef
+	.def	_dwm_sid_of;	.scl	2;	.type	32;	.endef
+	.def	_io_store_eflags;	.scl	2;	.type	32;	.endef
+	.def	_io_out8;	.scl	2;	.type	32;	.endef
+	.def	_io_cli;	.scl	2;	.type	32;	.endef
+	.def	_io_load_eflags;	.scl	2;	.type	32;	.endef
+	.def	_set_palette;	.scl	2;	.type	32;	.endef

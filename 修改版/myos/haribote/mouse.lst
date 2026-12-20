@@ -1,0 +1,131 @@
+     1 00000000                                 [FORMAT "WCOFF"]
+     2 00000000                                 [INSTRSET "i486p"]
+     3 00000000                                 [OPTIMIZE 1]
+     4 00000000                                 [OPTION 1]
+     5 00000000                                 [BITS 32]
+     6 00000000                                 	EXTERN	_io_out8
+     7 00000000                                 	EXTERN	_io_in8
+     8 00000000                                 	EXTERN	_fifo32_put
+     9 00000000                                 	EXTERN	_wait_KBC_sendready
+    10 00000000                                 [FILE "mouse.c"]
+    11                                          [SECTION .text]
+    12 00000000                                 	GLOBAL	_inthandler2c
+    13 00000000                                 _inthandler2c:
+    14 00000000 55                              	PUSH	EBP
+    15 00000001 89 E5                           	MOV	EBP,ESP
+    16 00000003 6A 64                           	PUSH	100
+    17 00000005 68 000000A0                     	PUSH	160
+    18 0000000A E8 [00000000]                   	CALL	_io_out8
+    19 0000000F 6A 62                           	PUSH	98
+    20 00000011 6A 20                           	PUSH	32
+    21 00000013 E8 [00000000]                   	CALL	_io_out8
+    22 00000018 6A 60                           	PUSH	96
+    23 0000001A E8 [00000000]                   	CALL	_io_in8
+    24 0000001F 03 05 [00000004]                	ADD	EAX,DWORD [_mousedata0]
+    25 00000025 50                              	PUSH	EAX
+    26 00000026 FF 35 [00000000]                	PUSH	DWORD [_mousefifo]
+    27 0000002C E8 [00000000]                   	CALL	_fifo32_put
+    28 00000031 C9                              	LEAVE
+    29 00000032 C3                              	RET
+    30 00000033                                 	GLOBAL	_enable_mouse
+    31 00000033                                 _enable_mouse:
+    32 00000033 55                              	PUSH	EBP
+    33 00000034 89 E5                           	MOV	EBP,ESP
+    34 00000036 8B 45 08                        	MOV	EAX,DWORD [8+EBP]
+    35 00000039 A3 [00000000]                   	MOV	DWORD [_mousefifo],EAX
+    36 0000003E 8B 45 0C                        	MOV	EAX,DWORD [12+EBP]
+    37 00000041 A3 [00000004]                   	MOV	DWORD [_mousedata0],EAX
+    38 00000046 E8 [00000000]                   	CALL	_wait_KBC_sendready
+    39 0000004B 68 000000D4                     	PUSH	212
+    40 00000050 6A 64                           	PUSH	100
+    41 00000052 E8 [00000000]                   	CALL	_io_out8
+    42 00000057 E8 [00000000]                   	CALL	_wait_KBC_sendready
+    43 0000005C 68 000000F4                     	PUSH	244
+    44 00000061 6A 60                           	PUSH	96
+    45 00000063 E8 [00000000]                   	CALL	_io_out8
+    46 00000068 8B 45 10                        	MOV	EAX,DWORD [16+EBP]
+    47 0000006B C6 40 03 00                     	MOV	BYTE [3+EAX],0
+    48 0000006F C9                              	LEAVE
+    49 00000070 C3                              	RET
+    50 00000071                                 	GLOBAL	_mouse_decode
+    51 00000071                                 _mouse_decode:
+    52 00000071 55                              	PUSH	EBP
+    53 00000072 89 E5                           	MOV	EBP,ESP
+    54 00000074 56                              	PUSH	ESI
+    55 00000075 53                              	PUSH	EBX
+    56 00000076 8B 55 08                        	MOV	EDX,DWORD [8+EBP]
+    57 00000079 8B 5D 0C                        	MOV	EBX,DWORD [12+EBP]
+    58 0000007C 88 D9                           	MOV	CL,BL
+    59 0000007E 8A 42 03                        	MOV	AL,BYTE [3+EDX]
+    60 00000081 84 C0                           	TEST	AL,AL
+    61 00000083 75 21                           	JNE	L4
+    62 00000085 80 FB FA                        	CMP	BL,-6
+    63 00000088 74 16                           	JE	L17
+    64 0000008A                                 L16:
+    65 0000008A 83 E1 C8                        	AND	ECX,-56
+    66 0000008D 80 F9 08                        	CMP	CL,8
+    67 00000090 74 06                           	JE	L18
+    68 00000092                                 L14:
+    69 00000092 31 C0                           	XOR	EAX,EAX
+    70 00000094                                 L3:
+    71 00000094 5B                              	POP	EBX
+    72 00000095 5E                              	POP	ESI
+    73 00000096 5D                              	POP	EBP
+    74 00000097 C3                              	RET
+    75 00000098                                 L18:
+    76 00000098 88 1A                           	MOV	BYTE [EDX],BL
+    77 0000009A C6 42 03 02                     	MOV	BYTE [3+EDX],2
+    78 0000009E EB F2                           	JMP	L14
+    79 000000A0                                 L17:
+    80 000000A0 C6 42 03 01                     	MOV	BYTE [3+EDX],1
+    81 000000A4 EB EC                           	JMP	L14
+    82 000000A6                                 L4:
+    83 000000A6 3C 01                           	CMP	AL,1
+    84 000000A8 74 E0                           	JE	L16
+    85 000000AA 3C 02                           	CMP	AL,2
+    86 000000AC 74 54                           	JE	L19
+    87 000000AE 3C 03                           	CMP	AL,3
+    88 000000B0 74 05                           	JE	L20
+    89 000000B2 83 C8 FF                        	OR	EAX,-1
+    90 000000B5 EB DD                           	JMP	L3
+    91 000000B7                                 L20:
+    92 000000B7 0F B6 32                        	MOVZX	ESI,BYTE [EDX]
+    93 000000BA 89 F0                           	MOV	EAX,ESI
+    94 000000BC 88 5A 02                        	MOV	BYTE [2+EDX],BL
+    95 000000BF 83 E0 07                        	AND	EAX,7
+    96 000000C2 89 42 0C                        	MOV	DWORD [12+EDX],EAX
+    97 000000C5 0F B6 C1                        	MOVZX	EAX,CL
+    98 000000C8 89 42 08                        	MOV	DWORD [8+EDX],EAX
+    99 000000CB 89 F0                           	MOV	EAX,ESI
+   100 000000CD 0F B6 5A 01                     	MOVZX	EBX,BYTE [1+EDX]
+   101 000000D1 83 E0 10                        	AND	EAX,16
+   102 000000D4 89 5A 04                        	MOV	DWORD [4+EDX],EBX
+   103 000000D7 C6 42 03 01                     	MOV	BYTE [3+EDX],1
+   104 000000DB 84 C0                           	TEST	AL,AL
+   105 000000DD 74 09                           	JE	L12
+   106 000000DF 81 CB FFFFFF00                  	OR	EBX,-256
+   107 000000E5 89 5A 04                        	MOV	DWORD [4+EDX],EBX
+   108 000000E8                                 L12:
+   109 000000E8 83 E6 20                        	AND	ESI,32
+   110 000000EB 89 F0                           	MOV	EAX,ESI
+   111 000000ED 84 C0                           	TEST	AL,AL
+   112 000000EF 74 07                           	JE	L13
+   113 000000F1 81 4A 08 FFFFFF00               	OR	DWORD [8+EDX],-256
+   114 000000F8                                 L13:
+   115 000000F8 F7 5A 08                        	NEG	DWORD [8+EDX]
+   116 000000FB B8 00000001                     	MOV	EAX,1
+   117 00000100 EB 92                           	JMP	L3
+   118 00000102                                 L19:
+   119 00000102 88 5A 01                        	MOV	BYTE [1+EDX],BL
+   120 00000105 C6 42 03 03                     	MOV	BYTE [3+EDX],3
+   121 00000109 EB 87                           	JMP	L14
+   122 0000010B                                 	GLOBAL	_mousefifo
+   123                                          [SECTION .data]
+   124 00000000                                 	ALIGNB	4
+   125 00000000                                 _mousefifo:
+   126 00000000 00 00 00 00                     	RESB	4
+   127 00000004                                 	GLOBAL	_mousedata0
+   128                                          [SECTION .data]
+   129 00000004                                 	ALIGNB	4
+   130 00000004                                 _mousedata0:
+   131 00000004 00 00 00 00                     	RESB	4

@@ -167,6 +167,7 @@ struct SHEET {
 	int norm_w, norm_h;	/* 最大化前的尺寸 */
 	int norm_x, norm_y;	/* 最大化前的位置 */
 	int maxed;			/* 1 = 已最大化 */
+	int sid;			/* DWM 表面号，-1 = 内核自管缓冲 */
 };
 struct SHTCTL {
 	unsigned char *vram, *map;
@@ -343,6 +344,11 @@ struct FAT32ENT {
 	int attr;
 	unsigned int cluster;
 	unsigned int size;
+	unsigned int cdate;	/* 创建日期字（FAT32 0x10） */
+	unsigned int ctime;	/* 创建时间字（FAT32 0x0E） */
+	unsigned int adate;	/* 访问日期字（FAT32 0x12） */
+	unsigned int mdate;	/* 修改日期字（FAT32 0x18） */
+	unsigned int mtime;	/* 修改时间字（FAT32 0x16） */
 };
 int f32_mount(unsigned int part_lba);
 int f32_ready(void);
@@ -353,6 +359,7 @@ int f32_count_at(unsigned int dircl);
 unsigned int f32_cwd(void);
 int f32_chdir(unsigned int cl);
 struct FAT32ENT *f32_find(char *name);
+struct FAT32ENT *f32_search_path(char *base, struct FAT32ENT *out);
 unsigned char *f32_read(struct FAT32ENT *e, int *psize);
 unsigned char *f32_readname(char *name, int *psize);
 unsigned char *f32_read_at(unsigned int dircl, char *name, int *psize);
@@ -364,6 +371,9 @@ int f32_mkdir_path(char *path);
 int f32_create_path(char *path, char *data, unsigned int size);
 int f32_delete(char *name);
 int f32_delete_at(unsigned int dircl, char *name);
+int f32_rename_at(unsigned int dircl, char *oldname, char *newname);
+int f32_copy_entry(unsigned int src_parent, unsigned int dst_parent, char *name);
+int f32_set_attr_at(unsigned int dircl, char *name, int attr_mask, int attr_val);
 void f32_info(char *s);
 extern unsigned int f32_dbg[8];
 extern unsigned int f32_dbg_ata;
@@ -619,6 +629,7 @@ void ui_open_registry(void);
 /* sys.c */ void cpu_vendor(char *out);
 /* sys.c */ void cpu_brand(char *out);
 /* sys.c */ void cpu_id32(unsigned int leaf, unsigned int *out);
+/* sys.c */ void cpu_id32_sub(unsigned int leaf, unsigned int sub, unsigned int *out);
 /* sound.c */ int sound_init(struct MEMMAN *memman);
 /* sound.c */ int sound_ready(void);
 /* sound.c */ int sound_play_wav(unsigned char *w, int len, char *msg, int msz);
@@ -642,6 +653,7 @@ void reg_init(void);
 char *reg_get(char *key);
 int reg_geti(char *key, int def);
 int reg_set(char *key, char *val);
+void reg_expand(char *src, char *dst, int max);
 int reg_save(void);
 int reg_count(void);
 char *reg_key(int i);
@@ -705,8 +717,38 @@ void ui_open_recycle(void);
 /* wallpaper.c */
 extern struct SHEET *sht_back_g;
 extern int g_wall;
+extern int g_desk_built;
 int wall_load_bmp(char *name);
 void wall_apply(int repaint);
+/* dwm.c : 桌面窗口管理器（合成/GDI 由 dwm.exe 承担） */
+struct DWMCMD;
+int dwm_active(void);
+int dwm_state(void);
+struct TASK *dwm_start(void);
+void dwm_task_main(void);
+unsigned char *dwm_buf_alloc(int w, int h, int col_inv);
+void dwm_buf_free(unsigned char *buf, int size);
+int dwm_sid_of(unsigned char *buf);
+struct DWMCMD *dwm_newcmd(int op, int sid);
+int dwm_commit(struct DWMCMD *c);
+void dwm_sync(void);
+void dwm_present(int x0, int y0, int x1, int y1);
+void dwm_flush(void);
+int dwm_submit_count(void);
+void dwm_layer(struct SHEET *sht);
+void dwm_layer_all(struct SHTCTL *ctl);
+void dwm_sheet_bind(struct SHEET *sht);
+void dwm_fallback(char *why);
+void dwm_poll(void);
+void dwm_tick(void);
+void dwm_log(char *s);
+int dwm_api_attach(int heap_off, int heap_size);
+int dwm_api_wait(int ms);
+int dwm_api_getcmd(int dst, int max);
+int dwm_api_present(int src_off, int x, int y, int w, int h);
+int dwm_api_done(void);
+void dwm_dump_layers(void);
+void dwm_set_title(unsigned char *buf, char *title, int act);
 /* search.c */
 void ui_open_search(void);
 /* jpeg.c */
@@ -855,6 +897,7 @@ int font_text_width(char *s, int scale);
 void pci_scan(void);
 int pci_count(void);
 int pci_get(int i, unsigned int *id, unsigned int *cls, unsigned int *bsf);
+unsigned int pci_cfg_reg(int i, int off);
 void pci_hex(char *d, unsigned int v, int n);
 char *pci_classname(unsigned int cls);
 

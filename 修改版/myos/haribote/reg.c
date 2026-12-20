@@ -122,6 +122,35 @@ char *reg_val(int i)
 	return reg[i].val;
 }
 
+/* 展开值里的 %KEY% 占位：替换为注册表中 KEY 的当前值；未命中则保留原样 */
+void reg_expand(char *src, char *dst, int max)
+{
+	int i = 0, o = 0, j, k;
+	char key[REG_KL];
+	char *v;
+	if (dst == 0 || max <= 0) { return; }
+	while (src[i] != 0 && o < max - 1) {
+		if (src[i] == '%') {
+			k = i + 1; j = 0;
+			while (src[k] != 0 && src[k] != '%' && j < REG_KL - 1) {
+				key[j++] = src[k++];
+			}
+			key[j] = 0;
+			if (src[k] == '%' && j > 0) {
+				v = reg_get(key);
+				if (v != 0) {
+					while (*v != 0 && o < max - 1) { dst[o++] = *v++; }
+				}
+				i = k + 1;
+				continue;
+			}
+		}
+		dst[o++] = src[i++];
+	}
+	dst[o] = 0;
+	return;
+}
+
 /* 整张表写成 REG.DAT */
 int reg_save(void)
 {
@@ -209,6 +238,8 @@ void reg_init(void)
 	if (reg_get("SYS.RES") == 0) reg_set("SYS.RES", "1024x768");
 	if (reg_get("SYS.VER") == 0) reg_set("SYS.VER", "8.0");
 	if (reg_get("SYS.BUILD") == 0) reg_set("SYS.BUILD", "2026-12-18");
+	/* 全局变量：控制台 PATH 搜索目录（对应 c:\system，含其子目录） */
+	if (reg_get("systempath") == 0) reg_set("systempath", "SYSTEM");
 
 	/* 启动次数 +1 */
 	i = reg_geti("SYS.BOOT", 0) + 1;

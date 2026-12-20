@@ -53,7 +53,8 @@ ROOT_FILES = [
     ("DAIGO.MML",    "mmldata/daigo.mml"),
     ("DAIKU.MML",    "mmldata/daiku.mml"),
     ("FUJISAN.JPG",  "pictdata/fujisan.jpg"),
-    ("NIGHT.BMP",    "pictdata/night.bmp"),
+    ("NIGHT.BMP",    "pictdata/night_.bmp"),
+    ("GVIEW.EXE",    "gview/gview.exe"),
 ]
 
 # 子目录文件：{目录路径: [(8.3 名, 相对路径)]}
@@ -62,6 +63,7 @@ DIR_FILES = {
         ("HELLO.EXE",  "exe/hello.exe"),
         ("IMPORT.EXE", "exe/import.exe"),
         ("MYDLL.DLL",  "exe/mydll.dll"),
+        ("DWM.EXE",    "dwm/dwm.exe"),
     ],
     "USERFOLDER/ADMIN/DESKTOP": [
         ("A.EXE",        "a/a.exe"),
@@ -262,7 +264,8 @@ def build(gpt_mode=False):
     # 内核：连续存放，供引导扇区直接按扇区读
     kern = open(os.path.join(ROOT, "haribote", "SystemKernel.exe"), "rb").read()
     kern_sectors = (len(kern) + SECTOR - 1) // SECTOR
-    if kern_sectors > 900:
+    if kern_sectors > 1100:
+        # 引导扇区把内核流式读到 0x10000 起，1100 扇区 ≈ 550KB，终点 0x99800，仍在 EBDA(0x9FC00) 之下
         raise RuntimeError("kernel too big: %d sectors" % kern_sectors)
     kern_cluster = img.alloc(kern_sectors)
     kern_lba = img.cluster_lba(kern_cluster)
@@ -287,6 +290,11 @@ def build(gpt_mode=False):
     for path, files in DIR_FILES.items():
         for name, rel in files:
             mount(name, rel, path)
+
+    # #52 目录规约：内核文件 / 图片 / 控制面板项（.cpl）分目录存放
+    img.ensure_dir("SYSTEM/KERNEL")
+    img.ensure_dir("SYSTEM/IMAGE")
+    img.ensure_dir("SYSTEM/CONTROL")
 
     # README 挂根目录
     data = README.encode("ascii")
@@ -387,7 +395,8 @@ def build(gpt_mode=False):
     # 各目录项（含 '.' / '..'），写回各自目录簇
     def make_entry(nm11, attr, cl, size):
         e = bytearray(32)
-        e[0:11] = nm11
+        # 名字必须正好 11 字节：整段赋值长度不等会把 entry 撑长，导致后续目录项错位
+        e[0:11] = (nm11 + b"           ")[:11]
         e[11] = attr
         struct.pack_into("<H", e, 20, (cl >> 16) & 0xFFFF)
         struct.pack_into("<H", e, 26, cl & 0xFFFF)

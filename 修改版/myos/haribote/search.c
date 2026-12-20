@@ -209,7 +209,7 @@ static void sr_draw(struct SR *d)
 					i == d->sel ? COL8_000080 : COL8_ffffff, sb, sr_slen(sb));
 		}
 	}
-	boxfill8(sht->buf, sht->bxsize, COL8_c6c6c6, 0, 0, sht->bxsize - 1, 24);
+	boxfill8(sht->buf, sht->bxsize, COL8_c6c6c6, 0, 22, sht->bxsize - 1, 24);
 	/* 底部统计 */
 	{
 		char s[40];

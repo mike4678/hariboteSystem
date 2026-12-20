@@ -1,6 +1,7 @@
 /* �O���t�B�b�N�����֌W */
 
 #include "bootpack.h"
+#include "dwm_proto.h"
 
 void init_palette(void)
 {
@@ -57,7 +58,21 @@ void set_palette(int start, int end, unsigned char *rgb)
 void boxfill8(unsigned char *vram, int xsize, int c, int x0, int y0, int x1, int y1)
 {
 	int x, y;
+	int sid;
+	struct DWMCMD *cmd;
 	static int guard_n = 0;
+
+	/* DWM 模式：矩形填充作为一条 GDI 命令交给 dwm.exe 栅格化 */
+	sid = dwm_sid_of(vram);
+	if (sid >= 0) {
+		cmd = dwm_newcmd(DWMC_FILL, sid);
+		if (cmd != 0) {
+			cmd->x0 = x0; cmd->y0 = y0; cmd->x1 = x1; cmd->y1 = y1;
+			cmd->c0 = c;
+			dwm_commit(cmd);
+			return;
+		}
+	}
 
 	/* 越界自检：所有合法图层缓冲都在 1MB 以上；坐标不可能 >= 4096
 	   一旦命中就拒绝绘制并打串口日志，避免刷坏 GDT / 任务栈 */
@@ -132,8 +147,49 @@ void putfonts8_asc(char *vram, int xsize, int x, int y, int c, unsigned char *s)
 	extern char hankaku[4096];
 	struct TASK *task = task_now();
 	char *nihongo = (char *) *((int *) 0x0fe8), *font;
-	int k, t;
+	int k, t, sid, n;
+	struct DWMCMD *cmd;
 
+	/* DWM 模式：整串文本作为 GDI 命令交给 dwm.exe（GBK 解码也在那边）
+	 * 注意：不看 langmode，中英混排一律走命令，否则直接写表面会被
+	 * 尚在队列里的填充命令按顺序倒挂覆盖（控制台文字会整片消失） */
+	{
+		sid = dwm_sid_of((unsigned char *) vram);
+		if (sid >= 0) {
+			while (*s != 0x00) {
+				cmd = dwm_newcmd(DWMC_TEXT, sid);
+				if (cmd == 0) {
+					return;
+				}
+				cmd->x0 = x;
+				cmd->y0 = y;
+				cmd->c0 = c;
+				cmd->c1 = -1;
+				n = 0;
+				while (s[n] != 0x00 && n < DWM_TEXTMAX - 1) {
+					cmd->text[n] = s[n];
+					n++;
+				}
+				cmd->text[n] = 0;
+				cmd->n = n;
+				dwm_commit(cmd);
+				{	/* 按真实字宽推进：GBK 前导字节 16，半角 8 */
+					int j = 0;
+					while (j < n) {
+						if (s[j] >= 0x81 && j + 1 < n) {
+							x += 16;
+							j += 2;
+						} else {
+							x += 8;
+							j++;
+						}
+					}
+				}
+				s += n;
+			}
+			return;
+		}
+	}
 	if (task->langmode == 0) {
 		for (; *s != 0x00; s++) {
 			putfont8(vram, xsize, x, y, c, hankaku + *s * 16);

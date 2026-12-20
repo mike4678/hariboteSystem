@@ -1,0 +1,2335 @@
+	.file	"gdi.c"
+	.text
+	.balign 2
+.globl _gdi_rgb
+	.def	_gdi_rgb;	.scl	2;	.type	32;	.endef
+_gdi_rgb:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	movl	12(%ebp), %edx
+	movl	16(%ebp), %ecx
+	testl	%eax, %eax
+	js	L8
+L2:
+	cmpl	$255, %eax
+	jle	L3
+	movl	$255, %eax
+L3:
+	testl	%edx, %edx
+	js	L9
+L4:
+	cmpl	$255, %edx
+	jle	L5
+	movl	$255, %edx
+L5:
+	testl	%ecx, %ecx
+	js	L10
+L6:
+	cmpl	$255, %ecx
+	jle	L7
+	movl	$255, %ecx
+L7:
+	sall	$16, %eax
+	popl	%ebp
+	sall	$8, %edx
+	orl	%edx, %eax
+	orl	%ecx, %eax
+	orl	$-16777216, %eax
+	ret
+L10:
+	xorl	%ecx, %ecx
+	jmp	L6
+L9:
+	xorl	%edx, %edx
+	jmp	L4
+L8:
+	xorl	%eax, %eax
+	jmp	L2
+	.balign 2
+	.def	_gdi_unrgb;	.scl	3;	.type	32;	.endef
+_gdi_unrgb:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	12(%ebp), %eax
+	movl	8(%ebp), %edx
+	movzbl	10(%ebp), %ecx
+	movl	%ecx, (%eax)
+	movl	16(%ebp), %eax
+	movzbl	%dh, %ecx
+	movl	%ecx, (%eax)
+	andl	$255, %edx
+	movl	20(%ebp), %eax
+	movl	%edx, (%eax)
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_gdi_dirty;	.scl	3;	.type	32;	.endef
+_gdi_dirty:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	movl	8(%ebp), %edx
+	pushl	%ebx
+	movl	12(%ebp), %ecx
+	movl	20(%ebp), %esi
+	movl	12(%edx), %eax
+	movl	16(%ebp), %ebx
+	movl	24(%ebp), %edi
+	cmpl	%eax, %ecx
+	jge	L13
+	movl	%eax, %ecx
+L13:
+	movl	16(%edx), %eax
+	cmpl	%eax, %ebx
+	jge	L14
+	movl	%eax, %ebx
+L14:
+	movl	20(%edx), %eax
+	cmpl	%eax, %esi
+	jle	L15
+	movl	%eax, %esi
+L15:
+	movl	24(%edx), %eax
+	cmpl	%eax, %edi
+	jle	L16
+	movl	%eax, %edi
+L16:
+	cmpl	%esi, %ecx
+	jg	L12
+	cmpl	%edi, %ebx
+	jg	L12
+	cmpl	52(%edx), %ecx
+	jge	L19
+	movl	%ecx, 52(%edx)
+L19:
+	cmpl	56(%edx), %ebx
+	jge	L20
+	movl	%ebx, 56(%edx)
+L20:
+	cmpl	60(%edx), %esi
+	jle	L21
+	movl	%esi, 60(%edx)
+L21:
+	cmpl	64(%edx), %edi
+	jle	L12
+	movl	%edi, 64(%edx)
+L12:
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_dwm_dc;	.scl	3;	.type	32;	.endef
+_dwm_dc:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	movl	12(%ebp), %esi
+	testl	%esi, %esi
+	je	L25
+	movl	(%esi), %eax
+	testl	%eax, %eax
+	jne	L24
+L25:
+	xorl	%eax, %eax
+L23:
+	leal	-8(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+L24:
+	pushl	(%eax)
+	call	_dwm_sid_of
+	movl	%eax, %ebx
+	popl	%eax
+	xorl	%eax, %eax
+	testl	%ebx, %ebx
+	js	L23
+	pushl	%ebx
+	pushl	8(%ebp)
+	call	_dwm_newcmd
+	movl	%eax, %edx
+	popl	%eax
+	popl	%ecx
+	xorl	%eax, %eax
+	testl	%edx, %edx
+	je	L23
+	movl	16(%ebp), %eax
+	movl	%ebx, (%eax)
+	movl	12(%esi), %eax
+	movl	%eax, 36(%edx)
+	movl	16(%esi), %eax
+	movl	%eax, 40(%edx)
+	movl	20(%esi), %eax
+	movl	%eax, 44(%edx)
+	movl	24(%esi), %eax
+	movl	%eax, 48(%edx)
+	movl	%edx, %eax
+	jmp	L23
+	.balign 2
+.globl _gdi_init
+	.def	_gdi_init;	.scl	2;	.type	32;	.endef
+_gdi_init:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	movl	16(%ebp), %ecx
+	movl	24(%ebp), %eax
+	movl	8(%ebp), %ebx
+	movl	20(%ebp), %edx
+	movl	12(%ebp), %esi
+	movl	%ecx, 4(%ebx)
+	movl	%ecx, 12(%ebx)
+	leal	-1(%eax,%ecx), %ecx
+	movl	%edx, 8(%ebx)
+	movl	28(%ebp), %eax
+	movl	%edx, 16(%ebx)
+	movl	%ecx, 20(%ebx)
+	movl	%esi, (%ebx)
+	leal	-1(%eax,%edx), %edx
+	movl	%edx, 24(%ebx)
+	movl	4(%esi), %eax
+	decl	%eax
+	cmpl	%eax, %ecx
+	jle	L29
+	movl	%eax, 20(%ebx)
+L29:
+	movl	8(%esi), %eax
+	decl	%eax
+	cmpl	%eax, 24(%ebx)
+	jle	L30
+	movl	%eax, 24(%ebx)
+L30:
+	movl	$-16777216, 28(%ebx)
+	movl	$-1, 32(%ebx)
+	movl	$1, 36(%ebx)
+	movl	$0, 40(%ebx)
+	movl	$0, 44(%ebx)
+	movl	$0, 48(%ebx)
+	movl	$2147483647, 52(%ebx)
+	movl	$2147483647, 56(%ebx)
+	movl	$-1, 60(%ebx)
+	movl	$-1, 64(%ebx)
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+	.balign 2
+.globl _gdi_pen
+	.def	_gdi_pen;	.scl	2;	.type	32;	.endef
+_gdi_pen:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	movl	12(%ebp), %edx
+	movl	%edx, 28(%eax)
+	popl	%ebp
+	ret
+	.balign 2
+.globl _gdi_brush
+	.def	_gdi_brush;	.scl	2;	.type	32;	.endef
+_gdi_brush:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	movl	12(%ebp), %edx
+	movl	%edx, 32(%eax)
+	popl	%ebp
+	ret
+	.balign 2
+.globl _gdi_penw
+	.def	_gdi_penw;	.scl	2;	.type	32;	.endef
+_gdi_penw:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	12(%ebp), %edx
+	testl	%edx, %edx
+	jle	L36
+L34:
+	cmpl	$8, %edx
+	jle	L35
+	movl	$8, %edx
+L35:
+	movl	8(%ebp), %eax
+	movl	%edx, 36(%eax)
+	popl	%ebp
+	ret
+L36:
+	movl	$1, %edx
+	jmp	L34
+	.balign 2
+.globl _gdi_xor
+	.def	_gdi_xor;	.scl	2;	.type	32;	.endef
+_gdi_xor:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	movl	12(%ebp), %edx
+	movl	%edx, 40(%eax)
+	popl	%ebp
+	ret
+	.balign 2
+.globl _gdi_moveto
+	.def	_gdi_moveto;	.scl	2;	.type	32;	.endef
+_gdi_moveto:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	movl	12(%ebp), %edx
+	movl	%edx, 44(%eax)
+	movl	16(%ebp), %edx
+	movl	%edx, 48(%eax)
+	popl	%ebp
+	ret
+	.balign 2
+.globl _gdi_pset
+	.def	_gdi_pset;	.scl	2;	.type	32;	.endef
+_gdi_pset:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%eax
+	leal	-16(%ebp), %eax
+	movl	8(%ebp), %edi
+	movl	4(%edi), %esi
+	movl	8(%edi), %ebx
+	pushl	%eax
+	addl	12(%ebp), %esi
+	pushl	%edi
+	pushl	$2
+	addl	16(%ebp), %ebx
+	call	_dwm_dc
+	movl	%eax, %edx
+	addl	$12, %esp
+	testl	%eax, %eax
+	je	L40
+	movl	%esi, 8(%eax)
+	movl	%ebx, 12(%eax)
+	movl	28(%edi), %eax
+	movl	%eax, 24(%edx)
+	movl	40(%edi), %eax
+	movl	%eax, 32(%edx)
+	pushl	%edx
+	call	_dwm_commit
+L44:
+	pushl	%ebx
+	pushl	%esi
+	pushl	%ebx
+	pushl	%esi
+	pushl	%edi
+	call	_gdi_dirty
+L39:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L40:
+	cmpl	12(%edi), %esi
+	jl	L39
+	cmpl	%esi, 20(%edi)
+	jl	L39
+	cmpl	16(%edi), %ebx
+	jl	L39
+	cmpl	%ebx, 24(%edi)
+	jl	L39
+	movl	(%edi), %edx
+	cmpl	$0, 40(%edi)
+	je	L43
+	movl	%ebx, %eax
+	movl	(%edx), %ecx
+	imull	4(%edx), %eax
+	addl	%esi, %eax
+	movl	28(%edi), %edx
+	xorl	%edx, (%ecx,%eax,4)
+	jmp	L44
+L43:
+	movl	%ebx, %eax
+	movl	(%edx), %ecx
+	imull	4(%edx), %eax
+	addl	%esi, %eax
+	movl	28(%edi), %edx
+	movl	%edx, (%ecx,%eax,4)
+	jmp	L44
+	.balign 2
+.globl _gdi_hline
+	.def	_gdi_hline;	.scl	2;	.type	32;	.endef
+_gdi_hline:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$12, %esp
+	movl	16(%ebp), %eax
+	movl	8(%ebp), %esi
+	movl	20(%ebp), %edi
+	cmpl	%eax, 12(%ebp)
+	jle	L46
+	movl	12(%ebp), %ebx
+	movl	%eax, 12(%ebp)
+	movl	%ebx, 16(%ebp)
+L46:
+	leal	-16(%ebp), %eax
+	pushl	%eax
+	pushl	%esi
+	pushl	$3
+	call	_dwm_dc
+	addl	$12, %esp
+	movl	%eax, %edx
+	testl	%eax, %eax
+	je	L47
+	movl	12(%ebp), %eax
+	addl	4(%esi), %eax
+	movl	%eax, 8(%edx)
+	movl	16(%ebp), %eax
+	addl	4(%esi), %eax
+	movl	%eax, 16(%edx)
+	movl	%edi, %eax
+	addl	8(%esi), %eax
+	movl	%eax, 12(%edx)
+	movl	28(%esi), %eax
+	movl	%eax, 24(%edx)
+	pushl	%edx
+	call	_dwm_commit
+	movl	16(%ebp), %edx
+	movl	%edi, %ecx
+	addl	8(%esi), %ecx
+	pushl	%ecx
+	movl	4(%esi), %eax
+	addl	%eax, %edx
+	pushl	%edx
+	pushl	%ecx
+L62:
+	addl	12(%ebp), %eax
+	pushl	%eax
+	pushl	%esi
+	call	_gdi_dirty
+L45:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L47:
+	addl	8(%esi), %edi
+	movl	%edi, -24(%ebp)
+	cmpl	16(%esi), %edi
+	jl	L45
+	cmpl	%edi, 24(%esi)
+	jl	L45
+	movl	4(%esi), %edx
+	movl	12(%ebp), %eax
+	addl	%edx, %eax
+	movl	12(%esi), %ecx
+	cmpl	%ecx, %eax
+	jge	L50
+	subl	%edx, %ecx
+	movl	%ecx, 12(%ebp)
+L50:
+	movl	16(%ebp), %eax
+	movl	20(%esi), %ecx
+	addl	%edx, %eax
+	cmpl	%ecx, %eax
+	jle	L51
+	subl	%edx, %ecx
+	movl	%ecx, 16(%ebp)
+L51:
+	movl	16(%ebp), %eax
+	cmpl	%eax, 12(%ebp)
+	jg	L45
+	addl	12(%ebp), %edx
+	movl	(%esi), %edi
+	movl	12(%ebp), %ebx
+	movl	%edx, -20(%ebp)
+L59:
+	cmpl	$0, 40(%esi)
+	je	L57
+	movl	-24(%ebp), %eax
+	movl	(%edi), %ecx
+	imull	4(%edi), %eax
+	addl	-20(%ebp), %eax
+	movl	28(%esi), %edx
+	xorl	%edx, (%ecx,%eax,4)
+L58:
+	incl	%ebx
+	incl	-20(%ebp)
+	cmpl	16(%ebp), %ebx
+	jle	L59
+	pushl	-24(%ebp)
+	movl	4(%esi), %eax
+	movl	16(%ebp), %edx
+	addl	%eax, %edx
+	pushl	%edx
+	pushl	-24(%ebp)
+	jmp	L62
+L57:
+	movl	-24(%ebp), %eax
+	movl	(%edi), %ecx
+	imull	4(%edi), %eax
+	addl	-20(%ebp), %eax
+	movl	28(%esi), %edx
+	movl	%edx, (%ecx,%eax,4)
+	jmp	L58
+	.balign 2
+	.def	_gdi_vline;	.scl	3;	.type	32;	.endef
+_gdi_vline:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	movl	16(%ebp), %esi
+	movl	12(%ebp), %ebx
+	movl	20(%ebp), %edi
+	cmpl	%esi, %ebx
+	jle	L68
+L70:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L68:
+	pushl	%ebx
+	incl	%ebx
+	pushl	%edi
+	pushl	8(%ebp)
+	call	_gdi_pset
+	addl	$12, %esp
+	cmpl	%esi, %ebx
+	jle	L68
+	jmp	L70
+	.balign 2
+	.def	_gdi_penblock;	.scl	3;	.type	32;	.endef
+_gdi_penblock:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$16, %esp
+	movl	8(%ebp), %edi
+	movl	12(%ebp), %eax
+	movl	16(%ebp), %ecx
+	movl	%eax, -16(%ebp)
+	movl	36(%edi), %ebx
+	movl	%ecx, -20(%ebp)
+	decl	%ebx
+	testl	%ebx, %ebx
+	jle	L87
+	movl	$0, -24(%ebp)
+	cmpl	%ebx, -24(%ebp)
+	jg	L84
+L82:
+	xorl	%esi, %esi
+	cmpl	%ebx, %esi
+	jle	L81
+L86:
+	incl	-24(%ebp)
+	cmpl	%ebx, -24(%ebp)
+	jle	L82
+L84:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L81:
+	movl	$2, %edx
+	movl	%ebx, %eax
+	movl	%edx, %ecx
+	cltd
+	idivl	%ecx
+	movl	%eax, -28(%ebp)
+	movl	-20(%ebp), %eax
+	subl	-28(%ebp), %eax
+	addl	-24(%ebp), %eax
+	pushl	%eax
+	movl	-16(%ebp), %eax
+	subl	-28(%ebp), %eax
+	addl	%esi, %eax
+	incl	%esi
+	pushl	%eax
+	pushl	%edi
+	call	_gdi_pset
+	addl	$12, %esp
+	cmpl	%ebx, %esi
+	jle	L81
+	jmp	L86
+L87:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	jmp	_gdi_pset
+	.balign 2
+.globl _gdi_line
+	.def	_gdi_line;	.scl	2;	.type	32;	.endef
+_gdi_line:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	leal	-16(%ebp), %eax
+	subl	$20, %esp
+	movl	12(%ebp), %edi
+	movl	16(%ebp), %esi
+	pushl	%eax
+	pushl	8(%ebp)
+	pushl	$4
+	call	_dwm_dc
+	addl	$12, %esp
+	movl	%eax, %edx
+	testl	%eax, %eax
+	je	L89
+	movl	8(%ebp), %ecx
+	movl	%edi, %eax
+	addl	4(%ecx), %eax
+	movl	%eax, 8(%edx)
+	movl	%esi, %eax
+	addl	8(%ecx), %eax
+	movl	%eax, 12(%edx)
+	movl	20(%ebp), %eax
+	addl	4(%ecx), %eax
+	movl	%eax, 16(%edx)
+	movl	24(%ebp), %eax
+	addl	8(%ecx), %eax
+	movl	%eax, 20(%edx)
+	movl	28(%ecx), %eax
+	movl	%eax, 24(%edx)
+	movl	36(%ecx), %eax
+	movl	%eax, 32(%edx)
+	pushl	%edx
+	call	_dwm_commit
+	movl	24(%ebp), %eax
+	cmpl	%esi, %eax
+	jge	L94
+	movl	%esi, %eax
+L94:
+	movl	8(%ebp), %ebx
+	movl	8(%ebx), %ecx
+	addl	%ecx, %eax
+	pushl	%eax
+	movl	20(%ebp), %eax
+	cmpl	%edi, %eax
+	jge	L95
+	movl	%edi, %eax
+L95:
+	movl	8(%ebp), %ebx
+	movl	4(%ebx), %edx
+	addl	%edx, %eax
+	pushl	%eax
+	movl	24(%ebp), %eax
+	cmpl	%esi, %eax
+	jle	L96
+	movl	%esi, %eax
+L96:
+	addl	%ecx, %eax
+	pushl	%eax
+	movl	20(%ebp), %eax
+	cmpl	%edi, %eax
+	jle	L97
+	movl	%edi, %eax
+L97:
+	addl	%edx, %eax
+	pushl	%eax
+	pushl	8(%ebp)
+	call	_gdi_dirty
+L88:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L89:
+	cmpl	%edi, 20(%ebp)
+	jle	L98
+	movl	20(%ebp), %eax
+	subl	%edi, %eax
+	movl	%eax, -20(%ebp)
+L99:
+	cmpl	%esi, 24(%ebp)
+	jle	L100
+	movl	24(%ebp), %ecx
+	subl	%esi, %ecx
+	movl	%ecx, -24(%ebp)
+L101:
+	xorl	%eax, %eax
+	movl	-20(%ebp), %ebx
+	cmpl	20(%ebp), %edi
+	setl	%al
+	leal	-1(%eax,%eax), %eax
+	movl	%eax, -28(%ebp)
+	xorl	%eax, %eax
+	cmpl	24(%ebp), %esi
+	setl	%al
+	subl	-24(%ebp), %ebx
+	leal	-1(%eax,%eax), %edx
+	movl	%edx, -32(%ebp)
+L106:
+	pushl	%esi
+	pushl	%edi
+	pushl	8(%ebp)
+	call	_gdi_penblock
+	addl	$12, %esp
+	cmpl	20(%ebp), %edi
+	je	L112
+L109:
+	movl	-24(%ebp), %eax
+	leal	(%ebx,%ebx), %edx
+	negl	%eax
+	cmpl	%eax, %edx
+	jle	L110
+	subl	-24(%ebp), %ebx
+	addl	-28(%ebp), %edi
+L110:
+	cmpl	-20(%ebp), %edx
+	jge	L106
+	addl	-20(%ebp), %ebx
+	addl	-32(%ebp), %esi
+	jmp	L106
+L112:
+	cmpl	24(%ebp), %esi
+	jne	L109
+	jmp	L88
+L100:
+	movl	%esi, %ebx
+	subl	24(%ebp), %ebx
+	movl	%ebx, -24(%ebp)
+	jmp	L101
+L98:
+	movl	%edi, %edx
+	subl	20(%ebp), %edx
+	movl	%edx, -20(%ebp)
+	jmp	L99
+	.balign 2
+.globl _gdi_lineto
+	.def	_gdi_lineto;	.scl	2;	.type	32;	.endef
+_gdi_lineto:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	movl	16(%ebp), %edi
+	movl	8(%ebp), %ebx
+	pushl	%edi
+	movl	12(%ebp), %esi
+	pushl	%esi
+	pushl	48(%ebx)
+	pushl	44(%ebx)
+	pushl	%ebx
+	call	_gdi_line
+	movl	%edi, 48(%ebx)
+	movl	%esi, 44(%ebx)
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+	.balign 2
+.globl _gdi_fillrect
+	.def	_gdi_fillrect;	.scl	2;	.type	32;	.endef
+_gdi_fillrect:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%eax
+	pushl	%eax
+	leal	-16(%ebp), %eax
+	pushl	%eax
+	movl	8(%ebp), %esi
+	pushl	%esi
+	movl	16(%ebp), %ebx
+	pushl	$1
+	movl	24(%ebp), %edi
+	call	_dwm_dc
+	addl	$12, %esp
+	movl	%eax, %edx
+	testl	%eax, %eax
+	je	L115
+	movl	12(%ebp), %eax
+	addl	4(%esi), %eax
+	movl	%eax, 8(%edx)
+	movl	%ebx, %eax
+	addl	8(%esi), %eax
+	movl	%eax, 12(%edx)
+	movl	20(%ebp), %eax
+	addl	4(%esi), %eax
+	movl	%eax, 16(%edx)
+	movl	%edi, %eax
+	addl	8(%esi), %eax
+	movl	%eax, 20(%edx)
+	movl	32(%esi), %eax
+	movl	%eax, 24(%edx)
+	pushl	%edx
+	call	_dwm_commit
+	movl	8(%esi), %ecx
+	leal	(%ecx,%edi), %eax
+	leal	(%ecx,%ebx), %ecx
+	pushl	%eax
+	movl	20(%ebp), %eax
+	movl	4(%esi), %edx
+	addl	%edx, %eax
+	addl	12(%ebp), %edx
+	pushl	%eax
+	pushl	%ecx
+	pushl	%edx
+	pushl	%esi
+	call	_gdi_dirty
+L114:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L115:
+	movl	28(%esi), %eax
+	cmpl	%edi, %ebx
+	movl	%eax, -20(%ebp)
+	movl	32(%esi), %eax
+	movl	%eax, 28(%esi)
+	jle	L120
+L122:
+	movl	-20(%ebp), %eax
+	movl	%eax, 28(%esi)
+	jmp	L114
+L120:
+	pushl	%ebx
+	incl	%ebx
+	pushl	20(%ebp)
+	pushl	12(%ebp)
+	pushl	%esi
+	call	_gdi_hline
+	addl	$16, %esp
+	cmpl	%edi, %ebx
+	jle	L120
+	jmp	L122
+	.balign 2
+.globl _gdi_rect
+	.def	_gdi_rect;	.scl	2;	.type	32;	.endef
+_gdi_rect:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%eax
+	leal	-16(%ebp), %eax
+	pushl	%eax
+	movl	8(%ebp), %ebx
+	pushl	%ebx
+	movl	20(%ebp), %edi
+	pushl	$5
+	movl	24(%ebp), %esi
+	call	_dwm_dc
+	addl	$12, %esp
+	movl	%eax, %edx
+	testl	%eax, %eax
+	je	L124
+	movl	12(%ebp), %eax
+	addl	4(%ebx), %eax
+	movl	%eax, 8(%edx)
+	movl	16(%ebp), %eax
+	addl	8(%ebx), %eax
+	movl	%eax, 12(%edx)
+	movl	%edi, %eax
+	addl	4(%ebx), %eax
+	movl	%eax, 16(%edx)
+	movl	%esi, %eax
+	addl	8(%ebx), %eax
+	movl	%eax, 20(%edx)
+	movl	28(%ebx), %eax
+	movl	%eax, 24(%edx)
+	movl	36(%ebx), %eax
+	movl	%eax, 32(%edx)
+	pushl	%edx
+	call	_dwm_commit
+	movl	8(%ebx), %ecx
+	leal	(%ecx,%esi), %eax
+	addl	16(%ebp), %ecx
+	pushl	%eax
+	movl	4(%ebx), %edx
+	leal	(%edx,%edi), %eax
+	addl	12(%ebp), %edx
+	pushl	%eax
+	pushl	%ecx
+	pushl	%edx
+	pushl	%ebx
+	call	_gdi_dirty
+L123:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L124:
+	pushl	16(%ebp)
+	pushl	%edi
+	pushl	12(%ebp)
+	pushl	%ebx
+	call	_gdi_hline
+	pushl	%esi
+	pushl	%edi
+	pushl	12(%ebp)
+	pushl	%ebx
+	call	_gdi_hline
+	addl	$32, %esp
+	pushl	12(%ebp)
+	pushl	%esi
+	pushl	16(%ebp)
+	pushl	%ebx
+	call	_gdi_vline
+	pushl	%edi
+	pushl	%esi
+	pushl	16(%ebp)
+	pushl	%ebx
+	call	_gdi_vline
+	jmp	L123
+	.balign 2
+.globl _gdi_roundrect
+	.def	_gdi_roundrect;	.scl	2;	.type	32;	.endef
+_gdi_roundrect:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	leal	-16(%ebp), %eax
+	subl	$12, %esp
+	movl	12(%ebp), %ebx
+	movl	24(%ebp), %esi
+	pushl	%eax
+	movl	28(%ebp), %edi
+	pushl	8(%ebp)
+	pushl	$6
+	call	_dwm_dc
+	addl	$12, %esp
+	movl	%eax, %edx
+	testl	%eax, %eax
+	je	L126
+	movl	8(%ebp), %ecx
+	movl	%ebx, %eax
+	addl	4(%ecx), %eax
+	movl	%eax, 8(%edx)
+	movl	16(%ebp), %eax
+	addl	8(%ecx), %eax
+	movl	%eax, 12(%edx)
+	movl	20(%ebp), %eax
+	addl	4(%ecx), %eax
+	movl	%eax, 16(%edx)
+	movl	%esi, %eax
+	addl	8(%ecx), %eax
+	cmpl	$1, %edi
+	movl	%eax, 20(%edx)
+	movl	28(%ecx), %eax
+	movl	%eax, 24(%edx)
+	movl	%edi, %eax
+	jl	L129
+L127:
+	movl	%eax, 32(%edx)
+	pushl	%edx
+	call	_dwm_commit
+	movl	8(%ebp), %eax
+	movl	8(%eax), %ecx
+	leal	(%ecx,%esi), %eax
+	addl	16(%ebp), %ecx
+	pushl	%eax
+	movl	8(%ebp), %eax
+	movl	4(%eax), %edx
+	movl	20(%ebp), %eax
+	addl	%edx, %eax
+	pushl	%eax
+	leal	(%edx,%ebx), %edx
+	pushl	%ecx
+	pushl	%edx
+	pushl	8(%ebp)
+	call	_gdi_dirty
+L125:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L129:
+	movl	$1, %eax
+	jmp	L127
+L126:
+	testl	%edi, %edi
+	jne	L128
+	movl	$1, %edi
+L128:
+	movl	20(%ebp), %ecx
+	leal	(%edi,%ebx), %eax
+	pushl	16(%ebp)
+	subl	%edi, %ecx
+	movl	%eax, -24(%ebp)
+	pushl	%ecx
+	movl	%ecx, -20(%ebp)
+	pushl	%eax
+	pushl	8(%ebp)
+	call	_gdi_hline
+	pushl	%esi
+	pushl	-20(%ebp)
+	pushl	-24(%ebp)
+	pushl	8(%ebp)
+	subl	%edi, %esi
+	call	_gdi_hline
+	addl	$32, %esp
+	pushl	%ebx
+	movl	16(%ebp), %ebx
+	pushl	%esi
+	addl	%edi, %ebx
+	pushl	%ebx
+	pushl	8(%ebp)
+	call	_gdi_vline
+	pushl	20(%ebp)
+	pushl	%esi
+	pushl	%ebx
+	pushl	8(%ebp)
+	call	_gdi_vline
+	addl	$32, %esp
+	pushl	$1
+	pushl	%edi
+	pushl	%ebx
+	pushl	-24(%ebp)
+	pushl	8(%ebp)
+	call	_gdi_arc4
+	pushl	$2
+	pushl	%edi
+	pushl	%ebx
+	pushl	-20(%ebp)
+	pushl	8(%ebp)
+	call	_gdi_arc4
+	addl	$40, %esp
+	pushl	$3
+	pushl	%edi
+	pushl	%esi
+	pushl	-24(%ebp)
+	pushl	8(%ebp)
+	call	_gdi_arc4
+	pushl	$4
+	pushl	%edi
+	pushl	%esi
+	pushl	-20(%ebp)
+	pushl	8(%ebp)
+	call	_gdi_arc4
+	jmp	L125
+	.balign 2
+.globl _gdi_arc4
+	.def	_gdi_arc4;	.scl	2;	.type	32;	.endef
+_gdi_arc4:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	xorl	%esi, %esi
+	pushl	%ebx
+	pushl	%eax
+	movl	20(%ebp), %ebx
+	movl	16(%ebp), %edi
+	movl	$3, -16(%ebp)
+	leal	(%ebx,%ebx), %eax
+	subl	%eax, -16(%ebp)
+	cmpl	%ebx, %esi
+	jg	L144
+L142:
+	cmpl	$1, 24(%ebp)
+	je	L148
+	cmpl	$2, 24(%ebp)
+	je	L149
+	cmpl	$3, 24(%ebp)
+	je	L150
+	leal	(%esi,%edi), %eax
+	pushl	%eax
+	movl	12(%ebp), %eax
+	addl	%ebx, %eax
+	pushl	%eax
+	pushl	8(%ebp)
+	call	_gdi_pset
+	leal	(%ebx,%edi), %eax
+L147:
+	pushl	%eax
+	movl	12(%ebp), %eax
+	addl	%esi, %eax
+L145:
+	pushl	%eax
+	pushl	8(%ebp)
+	call	_gdi_pset
+	addl	$24, %esp
+	cmpl	$0, -16(%ebp)
+	js	L151
+	movl	%esi, %eax
+	movl	-16(%ebp), %edx
+	subl	%ebx, %eax
+	decl	%ebx
+	leal	10(%edx,%eax,4), %edx
+	movl	%edx, -16(%ebp)
+L141:
+	incl	%esi
+	cmpl	%ebx, %esi
+	jle	L142
+L144:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L151:
+	movl	-16(%ebp), %eax
+	leal	6(%eax,%esi,4), %eax
+	movl	%eax, -16(%ebp)
+	jmp	L141
+L150:
+	leal	(%esi,%edi), %eax
+	pushl	%eax
+	movl	12(%ebp), %eax
+	subl	%ebx, %eax
+	pushl	%eax
+	pushl	8(%ebp)
+	call	_gdi_pset
+	leal	(%ebx,%edi), %eax
+L146:
+	pushl	%eax
+	movl	12(%ebp), %eax
+	subl	%esi, %eax
+	jmp	L145
+L149:
+	movl	%edi, %eax
+	subl	%esi, %eax
+	pushl	%eax
+	movl	12(%ebp), %eax
+	addl	%ebx, %eax
+	pushl	%eax
+	pushl	8(%ebp)
+	call	_gdi_pset
+	movl	%edi, %eax
+	subl	%ebx, %eax
+	jmp	L147
+L148:
+	movl	%edi, %eax
+	subl	%esi, %eax
+	pushl	%eax
+	movl	12(%ebp), %eax
+	subl	%ebx, %eax
+	pushl	%eax
+	pushl	8(%ebp)
+	call	_gdi_pset
+	movl	%edi, %eax
+	subl	%ebx, %eax
+	jmp	L146
+	.balign 2
+.globl _gdi_circle
+	.def	_gdi_circle;	.scl	2;	.type	32;	.endef
+_gdi_circle:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$20, %esp
+	movl	20(%ebp), %ebx
+	movl	24(%ebp), %esi
+	testl	%ebx, %ebx
+	jle	L152
+	leal	-16(%ebp), %eax
+	pushl	%eax
+	pushl	8(%ebp)
+	pushl	$7
+	call	_dwm_dc
+	addl	$12, %esp
+	movl	%eax, %edx
+	testl	%eax, %eax
+	je	L154
+	movl	8(%ebp), %ecx
+	movl	12(%ebp), %eax
+	addl	4(%ecx), %eax
+	movl	%eax, 8(%edx)
+	movl	16(%ebp), %eax
+	addl	8(%ecx), %eax
+	movl	%esi, 16(%edx)
+	movl	%ebx, 32(%edx)
+	movl	%eax, 12(%edx)
+	movl	28(%ecx), %eax
+	movl	%eax, 24(%edx)
+	movl	32(%ecx), %eax
+	movl	%eax, 28(%edx)
+	pushl	%edx
+	call	_dwm_commit
+	movl	8(%ebp), %esi
+	movl	16(%ebp), %eax
+	movl	8(%esi), %ecx
+	addl	%ebx, %eax
+	addl	%ecx, %eax
+	pushl	%eax
+	movl	12(%ebp), %eax
+	movl	4(%esi), %edx
+	addl	%ebx, %eax
+	subl	%ebx, 16(%ebp)
+	subl	%ebx, 12(%ebp)
+	addl	%edx, %eax
+	addl	16(%ebp), %ecx
+	pushl	%eax
+	addl	12(%ebp), %edx
+	pushl	%ecx
+	pushl	%edx
+	pushl	%esi
+	call	_gdi_dirty
+L152:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L154:
+	testl	%esi, %esi
+	je	L155
+	movl	8(%ebp), %eax
+	movl	8(%ebp), %edx
+	movl	%ebx, %ecx
+	movl	28(%eax), %esi
+	movl	32(%eax), %eax
+	negl	%ecx
+	movl	%eax, 28(%edx)
+	movl	%ecx, -24(%ebp)
+	cmpl	%ebx, %ecx
+	jg	L172
+L164:
+	movl	-24(%ebp), %ecx
+	movl	%ebx, %edx
+	imull	%ecx, %ecx
+	imull	%ebx, %edx
+	leal	1(%ecx), %eax
+	movl	$0, -20(%ebp)
+	cmpl	%edx, %eax
+	jg	L174
+L163:
+	incl	-20(%ebp)
+	movl	-20(%ebp), %eax
+	incl	%eax
+	imull	%eax, %eax
+	addl	%ecx, %eax
+	cmpl	%edx, %eax
+	jle	L163
+L174:
+	movl	16(%ebp), %eax
+	addl	-24(%ebp), %eax
+	pushl	%eax
+	movl	12(%ebp), %eax
+	addl	-20(%ebp), %eax
+	pushl	%eax
+	movl	12(%ebp), %eax
+	subl	-20(%ebp), %eax
+	pushl	%eax
+	pushl	8(%ebp)
+	call	_gdi_hline
+	incl	-24(%ebp)
+	addl	$16, %esp
+	cmpl	%ebx, -24(%ebp)
+	jle	L164
+L172:
+	movl	8(%ebp), %eax
+	movl	%esi, 28(%eax)
+L155:
+	movl	%ebx, %eax
+	movl	%ebx, -24(%ebp)
+	addl	%eax, %eax
+	movl	$0, -20(%ebp)
+	movl	$3, -28(%ebp)
+	subl	%eax, -28(%ebp)
+	cmpl	%ebx, -20(%ebp)
+	jg	L152
+	movl	$0, -32(%ebp)
+L170:
+	movl	16(%ebp), %ebx
+	movl	12(%ebp), %esi
+	addl	-24(%ebp), %ebx
+	addl	-20(%ebp), %esi
+	pushl	%ebx
+	pushl	%esi
+	pushl	8(%ebp)
+	call	_gdi_pset
+	movl	12(%ebp), %edi
+	subl	-20(%ebp), %edi
+	pushl	%ebx
+	pushl	%edi
+	pushl	8(%ebp)
+	call	_gdi_pset
+	movl	16(%ebp), %ebx
+	subl	-24(%ebp), %ebx
+	pushl	%ebx
+	pushl	%esi
+	pushl	8(%ebp)
+	call	_gdi_pset
+	addl	$36, %esp
+	pushl	%ebx
+	pushl	%edi
+	pushl	8(%ebp)
+	call	_gdi_pset
+	movl	12(%ebp), %edi
+	movl	16(%ebp), %ebx
+	addl	-24(%ebp), %edi
+	addl	-20(%ebp), %ebx
+	pushl	%ebx
+	pushl	%edi
+	pushl	8(%ebp)
+	call	_gdi_pset
+	movl	12(%ebp), %esi
+	subl	-24(%ebp), %esi
+	pushl	%ebx
+	pushl	%esi
+	pushl	8(%ebp)
+	call	_gdi_pset
+	movl	16(%ebp), %ebx
+	addl	$36, %esp
+	subl	-20(%ebp), %ebx
+	pushl	%ebx
+	pushl	%edi
+	pushl	8(%ebp)
+	call	_gdi_pset
+	pushl	%ebx
+	pushl	%esi
+	pushl	8(%ebp)
+	call	_gdi_pset
+	addl	$24, %esp
+	cmpl	$0, -28(%ebp)
+	js	L176
+	movl	-20(%ebp), %eax
+	movl	-28(%ebp), %edx
+	subl	-24(%ebp), %eax
+	decl	-24(%ebp)
+	leal	10(%edx,%eax,4), %eax
+	movl	%eax, -28(%ebp)
+L169:
+	movl	-24(%ebp), %ecx
+	incl	-20(%ebp)
+	addl	$4, -32(%ebp)
+	cmpl	%ecx, -20(%ebp)
+	jle	L170
+	jmp	L152
+L176:
+	movl	-28(%ebp), %ecx
+	movl	-32(%ebp), %esi
+	leal	6(%esi,%ecx), %ecx
+	movl	%ecx, -28(%ebp)
+	jmp	L169
+	.balign 2
+	.def	_ell_in;	.scl	3;	.type	32;	.endef
+_ell_in:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%ebx
+	sall	$10, 8(%ebp)
+	movl	8(%ebp), %eax
+	cltd
+	idivl	16(%ebp)
+	sall	$10, 12(%ebp)
+	movl	%eax, %ecx
+	movl	12(%ebp), %eax
+	cltd
+	idivl	20(%ebp)
+	movl	%eax, %ebx
+	imull	%eax, %ebx
+	imull	%ecx, %ecx
+	leal	(%ebx,%ecx), %eax
+	popl	%ebx
+	cmpl	$1048576, %eax
+	popl	%ebp
+	setle	%al
+	movzbl	%al, %eax
+	ret
+	.balign 2
+.globl _gdi_ellipse
+	.def	_gdi_ellipse;	.scl	2;	.type	32;	.endef
+_gdi_ellipse:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$24, %esp
+	movl	28(%ebp), %ebx
+	cmpl	$0, 20(%ebp)
+	jle	L178
+	cmpl	$0, 24(%ebp)
+	jle	L178
+	leal	-16(%ebp), %eax
+	pushl	%eax
+	pushl	8(%ebp)
+	pushl	$8
+	call	_dwm_dc
+	addl	$12, %esp
+	movl	%eax, %edx
+	testl	%eax, %eax
+	je	L181
+	movl	8(%ebp), %ecx
+	movl	12(%ebp), %eax
+	addl	4(%ecx), %eax
+	movl	%eax, 8(%edx)
+	movl	16(%ebp), %eax
+	addl	8(%ecx), %eax
+	movl	24(%ebp), %ecx
+	movl	%eax, 12(%edx)
+	movl	20(%ebp), %eax
+	movl	%ebx, 32(%edx)
+	movl	%eax, 16(%edx)
+	movl	8(%ebp), %ebx
+	movl	%ecx, 20(%edx)
+	movl	28(%ebx), %eax
+	movl	%eax, 24(%edx)
+	movl	32(%ebx), %eax
+	movl	%eax, 28(%edx)
+	pushl	%edx
+	call	_dwm_commit
+	movl	8(%ebx), %ecx
+	movl	16(%ebp), %eax
+	addl	24(%ebp), %eax
+	addl	%ecx, %eax
+	pushl	%eax
+	movl	12(%ebp), %eax
+	addl	20(%ebp), %eax
+	movl	4(%ebx), %edx
+	addl	%edx, %eax
+	pushl	%eax
+	movl	24(%ebp), %eax
+	subl	%eax, 16(%ebp)
+	addl	16(%ebp), %ecx
+	pushl	%ecx
+	movl	20(%ebp), %ecx
+	subl	%ecx, 12(%ebp)
+	addl	12(%ebp), %edx
+	pushl	%edx
+	pushl	%ebx
+	call	_gdi_dirty
+L178:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L181:
+	testl	%ebx, %ebx
+	je	L182
+	movl	8(%ebp), %edx
+	movl	8(%ebp), %ebx
+	movl	24(%ebp), %edi
+	movl	28(%ebx), %ebx
+	movl	32(%edx), %eax
+	negl	%edi
+	movl	%ebx, -24(%ebp)
+	movl	%eax, 28(%edx)
+	cmpl	24(%ebp), %edi
+	jg	L210
+L194:
+	movl	$0, -20(%ebp)
+	movl	20(%ebp), %ebx
+	movl	$-1, -28(%ebp)
+	cmpl	%ebx, -20(%ebp)
+	jg	L212
+L192:
+	movl	-20(%ebp), %edx
+	movl	$2, %ecx
+	addl	%ebx, %edx
+	movl	%edx, %eax
+	cltd
+	idivl	%ecx
+	pushl	24(%ebp)
+	pushl	20(%ebp)
+	pushl	%edi
+	movl	%eax, %esi
+	pushl	%eax
+	call	_ell_in
+	addl	$16, %esp
+	testl	%eax, %eax
+	je	L190
+	movl	%esi, %edx
+	movl	%esi, -28(%ebp)
+	incl	%edx
+	movl	%edx, -20(%ebp)
+L187:
+	cmpl	%ebx, -20(%ebp)
+	jle	L192
+L212:
+	cmpl	$0, -28(%ebp)
+	js	L185
+	movl	16(%ebp), %eax
+	addl	%edi, %eax
+	pushl	%eax
+	movl	12(%ebp), %eax
+	addl	-28(%ebp), %eax
+	pushl	%eax
+	movl	12(%ebp), %eax
+	subl	-28(%ebp), %eax
+	pushl	%eax
+	pushl	8(%ebp)
+	call	_gdi_hline
+	addl	$16, %esp
+L185:
+	incl	%edi
+	cmpl	24(%ebp), %edi
+	jle	L194
+L210:
+	movl	8(%ebp), %ecx
+	movl	-24(%ebp), %ebx
+	movl	%ebx, 28(%ecx)
+L182:
+	movl	24(%ebp), %edi
+	negl	%edi
+	movl	$-1, -32(%ebp)
+	cmpl	24(%ebp), %edi
+	jg	L178
+	movl	16(%ebp), %eax
+	addl	%edi, %eax
+	movl	%eax, -36(%ebp)
+L208:
+	movl	$0, -20(%ebp)
+	movl	20(%ebp), %ebx
+	movl	$-1, -28(%ebp)
+	cmpl	%ebx, -20(%ebp)
+	jg	L215
+L204:
+	movl	-20(%ebp), %edx
+	movl	$2, %ecx
+	addl	%ebx, %edx
+	movl	%edx, %eax
+	cltd
+	idivl	%ecx
+	pushl	24(%ebp)
+	pushl	20(%ebp)
+	pushl	%edi
+	movl	%eax, %esi
+	pushl	%eax
+	call	_ell_in
+	addl	$16, %esp
+	testl	%eax, %eax
+	je	L202
+	movl	%esi, %edx
+	movl	%esi, -28(%ebp)
+	incl	%edx
+	movl	%edx, -20(%ebp)
+L199:
+	cmpl	%ebx, -20(%ebp)
+	jle	L204
+L215:
+	cmpl	$0, -28(%ebp)
+	js	L197
+	cmpl	$0, -32(%ebp)
+	js	L206
+	movl	12(%ebp), %eax
+	subl	-32(%ebp), %eax
+	pushl	-36(%ebp)
+	pushl	%eax
+	movl	12(%ebp), %eax
+	subl	-28(%ebp), %eax
+	pushl	%eax
+	pushl	8(%ebp)
+	call	_gdi_hline
+	movl	12(%ebp), %eax
+	addl	-28(%ebp), %eax
+	pushl	-36(%ebp)
+	pushl	%eax
+	movl	12(%ebp), %eax
+	addl	-32(%ebp), %eax
+	pushl	%eax
+	pushl	8(%ebp)
+	call	_gdi_hline
+	addl	$32, %esp
+L207:
+	movl	-28(%ebp), %ecx
+	movl	%ecx, -32(%ebp)
+L197:
+	incl	%edi
+	incl	-36(%ebp)
+	cmpl	24(%ebp), %edi
+	jle	L208
+	jmp	L178
+L206:
+	movl	12(%ebp), %eax
+	subl	-28(%ebp), %eax
+	pushl	-36(%ebp)
+	pushl	%eax
+	pushl	8(%ebp)
+	call	_gdi_pset
+	movl	12(%ebp), %eax
+	addl	-28(%ebp), %eax
+	pushl	-36(%ebp)
+	pushl	%eax
+	pushl	8(%ebp)
+	call	_gdi_pset
+	addl	$24, %esp
+	jmp	L207
+L202:
+	leal	-1(%esi), %ebx
+	jmp	L199
+L190:
+	leal	-1(%esi), %ebx
+	jmp	L187
+	.balign 2
+.globl _gdi_poly
+	.def	_gdi_poly;	.scl	2;	.type	32;	.endef
+_gdi_poly:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$172, %esp
+	cmpl	$1, 16(%ebp)
+	jg	L288
+L216:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L288:
+	leal	-144(%ebp), %eax
+	pushl	%eax
+	pushl	8(%ebp)
+	pushl	$9
+	call	_dwm_dc
+	addl	$12, %esp
+	movl	%eax, %edx
+	testl	%eax, %eax
+	je	L218
+	cmpl	$15, 16(%ebp)
+	jg	L218
+	leal	52(%eax), %eax
+	xorl	%esi, %esi
+	movl	%eax, -172(%ebp)
+	movl	$-2147483647, %edi
+	movl	$2147483647, -164(%ebp)
+	movl	$2147483647, %ebx
+	cmpl	16(%ebp), %esi
+	movl	$-2147483647, -152(%ebp)
+	jge	L274
+L227:
+	movl	8(%ebp), %ecx
+	movl	12(%ebp), %eax
+	movw	4(%ecx), %cx
+	movw	(%eax,%esi,8), %ax
+	addl	%eax, %ecx
+	movl	-172(%ebp), %eax
+	movw	%cx, (%eax,%esi,4)
+	movl	12(%ebp), %eax
+	movl	8(%ebp), %ecx
+	movw	4(%eax,%esi,8), %ax
+	movw	8(%ecx), %cx
+	addl	%eax, %ecx
+	movl	-172(%ebp), %eax
+	movw	%cx, 2(%eax,%esi,4)
+	movl	12(%ebp), %ecx
+	movl	(%ecx,%esi,8), %eax
+	cmpl	-164(%ebp), %eax
+	jge	L223
+	movl	%eax, -164(%ebp)
+L223:
+	cmpl	%edi, %eax
+	jle	L224
+	movl	%eax, %edi
+L224:
+	movl	12(%ebp), %ecx
+	movl	4(%ecx,%esi,8), %eax
+	cmpl	%ebx, %eax
+	jge	L225
+	movl	%eax, %ebx
+L225:
+	cmpl	-152(%ebp), %eax
+	jle	L221
+	movl	%eax, -152(%ebp)
+L221:
+	incl	%esi
+	cmpl	16(%ebp), %esi
+	jl	L227
+L274:
+	movl	20(%ebp), %ecx
+	movl	16(%ebp), %eax
+	movl	%ecx, 8(%edx)
+	movl	%eax, 32(%edx)
+	movl	8(%ebp), %ecx
+	movl	28(%ecx), %eax
+	movl	%eax, 24(%edx)
+	movl	32(%ecx), %eax
+	movl	%eax, 28(%edx)
+	pushl	%edx
+	call	_dwm_commit
+	movl	8(%ebp), %eax
+	movl	8(%eax), %ecx
+	movl	-152(%ebp), %eax
+	addl	%ecx, %eax
+	pushl	%eax
+	leal	(%ecx,%ebx), %ecx
+	movl	8(%ebp), %eax
+	movl	4(%eax), %edx
+	leal	(%edx,%edi), %eax
+	addl	-164(%ebp), %edx
+	pushl	%eax
+	pushl	%ecx
+	pushl	%edx
+	pushl	8(%ebp)
+	call	_gdi_dirty
+	jmp	L216
+L218:
+	movl	12(%ebp), %edx
+	cmpl	$0, 20(%ebp)
+	movl	4(%edx), %ebx
+	je	L228
+	cmpl	$32, 16(%ebp)
+	jg	L228
+	movl	$1, %esi
+	movl	%ebx, -152(%ebp)
+	cmpl	16(%ebp), %esi
+	jge	L276
+L235:
+	movl	12(%ebp), %ecx
+	movl	4(%ecx,%esi,8), %eax
+	cmpl	%ebx, %eax
+	jge	L233
+	movl	%eax, %ebx
+L233:
+	cmpl	-152(%ebp), %eax
+	jle	L231
+	movl	%eax, -152(%ebp)
+L231:
+	incl	%esi
+	cmpl	16(%ebp), %esi
+	jl	L235
+L276:
+	movl	8(%ebp), %eax
+	movl	8(%ebp), %edx
+	movl	-152(%ebp), %ecx
+	movl	%ebx, -148(%ebp)
+	movl	28(%eax), %eax
+	cmpl	%ecx, %ebx
+	movl	%eax, -160(%ebp)
+	movl	32(%edx), %eax
+	movl	%eax, 28(%edx)
+	jg	L278
+L266:
+	xorl	%esi, %esi
+	movl	$0, -156(%ebp)
+	cmpl	16(%ebp), %esi
+	jge	L280
+L249:
+	leal	1(%esi), %ebx
+	cmpl	16(%ebp), %ebx
+	jl	L244
+	xorl	%ebx, %ebx
+L244:
+	movl	12(%ebp), %eax
+	movl	4(%eax,%esi,8), %edi
+	cmpl	-148(%ebp), %edi
+	jg	L247
+	movl	-148(%ebp), %edx
+	cmpl	4(%eax,%ebx,8), %edx
+	jl	L246
+L247:
+	movl	12(%ebp), %ecx
+	movl	-148(%ebp), %eax
+	cmpl	%eax, 4(%ecx,%ebx,8)
+	jg	L242
+	cmpl	%edi, %eax
+	jge	L242
+L246:
+	cmpl	$31, -156(%ebp)
+	jg	L242
+	movl	12(%ebp), %edx
+	movl	12(%ebp), %eax
+	movl	-148(%ebp), %ecx
+	movl	(%eax,%esi,8), %eax
+	movl	(%edx,%ebx,8), %edx
+	subl	%eax, %edx
+	subl	%edi, %ecx
+	imull	%edx, %ecx
+	movl	12(%ebp), %edx
+	movl	%eax, -184(%ebp)
+	movl	%ecx, %eax
+	movl	-156(%ebp), %ecx
+	movl	4(%edx,%ebx,8), %ebx
+	subl	%edi, %ebx
+	cltd
+	idivl	%ebx
+	movl	-184(%ebp), %edx
+	addl	%eax, %edx
+	movl	%edx, -140(%ebp,%ecx,4)
+	incl	%ecx
+	movl	%ecx, -156(%ebp)
+L242:
+	incl	%esi
+	cmpl	16(%ebp), %esi
+	jl	L249
+L280:
+	xorl	%esi, %esi
+	cmpl	-156(%ebp), %esi
+	jge	L282
+L260:
+	leal	1(%esi), %ebx
+	cmpl	-156(%ebp), %ebx
+	jge	L284
+L259:
+	movl	-140(%ebp,%ebx,4), %eax
+	movl	-140(%ebp,%esi,4), %edx
+	cmpl	%edx, %eax
+	jge	L256
+	movl	%eax, -140(%ebp,%esi,4)
+	movl	%edx, -140(%ebp,%ebx,4)
+L256:
+	incl	%ebx
+	cmpl	-156(%ebp), %ebx
+	jl	L259
+L284:
+	incl	%esi
+	cmpl	-156(%ebp), %esi
+	jl	L260
+L282:
+	xorl	%esi, %esi
+	cmpl	$1, -156(%ebp)
+	jg	L265
+L286:
+	movl	-152(%ebp), %eax
+	incl	-148(%ebp)
+	cmpl	%eax, -148(%ebp)
+	jle	L266
+L278:
+	movl	8(%ebp), %edx
+	movl	-160(%ebp), %ecx
+	movl	%ecx, 28(%edx)
+L228:
+	xorl	%esi, %esi
+	cmpl	16(%ebp), %esi
+	jge	L216
+L272:
+	leal	1(%esi), %ebx
+	cmpl	16(%ebp), %ebx
+	jl	L271
+	xorl	%ebx, %ebx
+L271:
+	movl	12(%ebp), %eax
+	pushl	4(%eax,%ebx,8)
+	pushl	(%eax,%ebx,8)
+	pushl	4(%eax,%esi,8)
+	pushl	(%eax,%esi,8)
+	pushl	8(%ebp)
+	incl	%esi
+	call	_gdi_line
+	addl	$20, %esp
+	cmpl	16(%ebp), %esi
+	jl	L272
+	jmp	L216
+L265:
+	pushl	-148(%ebp)
+	pushl	-136(%ebp,%esi,4)
+	pushl	-140(%ebp,%esi,4)
+	addl	$2, %esi
+	pushl	8(%ebp)
+	call	_gdi_hline
+	leal	1(%esi), %eax
+	addl	$16, %esp
+	cmpl	-156(%ebp), %eax
+	jl	L265
+	jmp	L286
+	.balign 2
+.globl _gdi_text
+	.def	_gdi_text;	.scl	2;	.type	32;	.endef
+_gdi_text:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$16, %esp
+	pushl	28(%ebp)
+	call	_cn_strwidth
+	popl	%ecx
+	testl	%eax, %eax
+	movl	%eax, -20(%ebp)
+	jle	L329
+L290:
+	movl	8(%ebp), %edx
+	movl	12(%ebp), %eax
+	leal	-16(%ebp), %ebx
+	addl	4(%edx), %eax
+	movl	%eax, -24(%ebp)
+	movl	16(%ebp), %eax
+	movl	%eax, %edi
+	addl	8(%edx), %edi
+	pushl	%ebx
+	pushl	%edx
+	pushl	$0
+	call	_dwm_dc
+	addl	$12, %esp
+	testl	%eax, %eax
+	je	L291
+	cmpl	$0, 24(%ebp)
+	js	L292
+	pushl	%ebx
+	pushl	8(%ebp)
+	pushl	$1
+	call	_dwm_dc
+	addl	$12, %esp
+	movl	%eax, %edx
+	testl	%eax, %eax
+	je	L292
+	movl	-24(%ebp), %ecx
+	movl	-20(%ebp), %ebx
+	movl	%ecx, 8(%eax)
+	movl	%edi, 12(%eax)
+	leal	-1(%ebx,%ecx), %eax
+	movl	%eax, 16(%edx)
+	leal	15(%edi), %eax
+	movl	%eax, 20(%edx)
+	movl	24(%ebp), %eax
+	movl	%eax, 24(%edx)
+	pushl	%edx
+	call	_dwm_commit
+	popl	%edx
+L292:
+	movl	28(%ebp), %esi
+	movl	$0, -28(%ebp)
+	cmpb	$0, (%esi)
+	je	L295
+L318:
+	xorl	%ebx, %ebx
+	cmpb	$0, (%esi)
+	je	L298
+L304:
+	cmpb	$-128, (%ebx,%esi)
+	jbe	L301
+	cmpb	$0, 1(%ebx,%esi)
+	je	L301
+	leal	2(%ebx), %eax
+	cmpl	$59, %eax
+	jg	L298
+	movl	%eax, %ebx
+L297:
+	cmpb	$0, (%ebx,%esi)
+	je	L298
+	cmpl	$57, %ebx
+	jle	L304
+L298:
+	leal	-16(%ebp), %eax
+	pushl	%eax
+	pushl	8(%ebp)
+	pushl	$11
+	call	_dwm_dc
+	addl	$12, %esp
+	movl	%eax, %edx
+	testl	%eax, %eax
+	je	L295
+	xorl	%ecx, %ecx
+	cmpl	%ebx, %ecx
+	jge	L325
+L310:
+	movb	(%ecx,%esi), %al
+	movb	%al, 52(%ecx,%edx)
+	incl	%ecx
+	cmpl	%ebx, %ecx
+	jl	L310
+L325:
+	movb	$0, 52(%ebx,%edx)
+	movl	-24(%ebp), %eax
+	movl	20(%ebp), %ecx
+	addl	-28(%ebp), %eax
+	movl	%ecx, 24(%edx)
+	movl	%ebx, 32(%edx)
+	movl	%eax, 8(%edx)
+	movl	%edi, 12(%edx)
+	movl	$-1, 28(%edx)
+	pushl	%edx
+	call	_dwm_commit
+	popl	%eax
+	xorl	%ecx, %ecx
+	cmpl	%ebx, %ecx
+	jge	L327
+L316:
+	cmpb	$-128, (%ecx,%esi)
+	jbe	L314
+	leal	1(%ecx), %eax
+	cmpl	%ebx, %eax
+	jge	L314
+	addl	$16, -28(%ebp)
+	addl	$2, %ecx
+L311:
+	cmpl	%ebx, %ecx
+	jl	L316
+L327:
+	addl	%ebx, %esi
+	testl	%ebx, %ebx
+	je	L295
+	cmpb	$0, (%esi)
+	jne	L318
+L295:
+	movl	-24(%ebp), %ebx
+	movl	-20(%ebp), %edx
+	leal	15(%edi), %eax
+	pushl	%eax
+	leal	-1(%edx,%ebx), %eax
+	pushl	%eax
+	pushl	%edi
+	pushl	%ebx
+L328:
+	pushl	8(%ebp)
+	call	_gdi_dirty
+L289:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L314:
+	addl	$8, -28(%ebp)
+	incl	%ecx
+	jmp	L311
+L301:
+	incl	%ebx
+	jmp	L297
+L291:
+	movl	8(%ebp), %ebx
+	movl	-24(%ebp), %ecx
+	cmpl	12(%ebx), %ecx
+	jl	L289
+	cmpl	16(%ebx), %edi
+	jl	L289
+	movl	-20(%ebp), %eax
+	leal	-1(%eax,%ecx), %esi
+	cmpl	20(%ebx), %esi
+	jg	L289
+	movl	8(%ebp), %edx
+	leal	15(%edi), %ebx
+	cmpl	24(%edx), %ebx
+	jg	L289
+	cmpl	$0, 24(%ebp)
+	js	L321
+	pushl	%ebx
+	pushl	%esi
+	pushl	%edi
+	pushl	%ecx
+	pushl	24(%ebp)
+	movl	(%edx), %eax
+	pushl	4(%eax)
+	pushl	(%eax)
+	call	_boxfill8
+	addl	$28, %esp
+L321:
+	pushl	28(%ebp)
+	pushl	20(%ebp)
+	pushl	%edi
+	movl	8(%ebp), %ecx
+	pushl	-24(%ebp)
+	movl	(%ecx), %eax
+	pushl	4(%eax)
+	pushl	(%eax)
+	call	_putcn8_asc
+	pushl	%ebx
+	pushl	%esi
+	pushl	%edi
+	pushl	-24(%ebp)
+	jmp	L328
+L329:
+	movl	$8, -20(%ebp)
+	jmp	L290
+	.balign 2
+.globl _gdi_gradv
+	.def	_gdi_gradv;	.scl	2;	.type	32;	.endef
+_gdi_gradv:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$40, %esp
+	movl	16(%ebp), %eax
+	movl	28(%ebp), %ebx
+	movl	32(%ebp), %esi
+	cmpl	%eax, 24(%ebp)
+	jge	L341
+L330:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L341:
+	leal	-16(%ebp), %eax
+	pushl	%eax
+	pushl	8(%ebp)
+	pushl	$10
+	call	_dwm_dc
+	addl	$12, %esp
+	movl	%eax, %edx
+	testl	%eax, %eax
+	je	L332
+	movl	8(%ebp), %ecx
+	movl	12(%ebp), %eax
+	addl	4(%ecx), %eax
+	movl	%eax, 8(%edx)
+	movl	16(%ebp), %eax
+	addl	8(%ecx), %eax
+	movl	%eax, 12(%edx)
+	movl	20(%ebp), %eax
+	addl	4(%ecx), %eax
+	movl	%eax, 16(%edx)
+	movl	24(%ebp), %eax
+	addl	8(%ecx), %eax
+	movl	%esi, 28(%edx)
+	movl	%ebx, 24(%edx)
+	movl	%eax, 20(%edx)
+	pushl	%edx
+	call	_dwm_commit
+	movl	8(%ebp), %eax
+	movl	8(%eax), %ecx
+	movl	24(%ebp), %eax
+	addl	%ecx, %eax
+	addl	16(%ebp), %ecx
+	pushl	%eax
+	movl	8(%ebp), %eax
+	movl	4(%eax), %edx
+	movl	20(%ebp), %eax
+	addl	%edx, %eax
+	addl	12(%ebp), %edx
+	pushl	%eax
+	pushl	%ecx
+	pushl	%edx
+	pushl	8(%ebp)
+	call	_gdi_dirty
+	jmp	L330
+L332:
+	leal	-20(%ebp), %eax
+	pushl	%eax
+	leal	-24(%ebp), %eax
+	pushl	%eax
+	leal	-28(%ebp), %eax
+	pushl	%eax
+	pushl	%ebx
+	call	_gdi_unrgb
+	leal	-32(%ebp), %eax
+	pushl	%eax
+	leal	-36(%ebp), %eax
+	pushl	%eax
+	leal	-40(%ebp), %eax
+	pushl	%eax
+	pushl	%esi
+	call	_gdi_unrgb
+	addl	$32, %esp
+	movl	24(%ebp), %edi
+	subl	16(%ebp), %edi
+	testl	%edi, %edi
+	jle	L342
+L333:
+	movl	8(%ebp), %edx
+	movl	16(%ebp), %esi
+	cmpl	24(%ebp), %esi
+	movl	28(%edx), %edx
+	movl	%edx, -48(%ebp)
+	jle	L338
+L340:
+	movl	8(%ebp), %eax
+	movl	-48(%ebp), %edx
+	movl	%edx, 28(%eax)
+	jmp	L330
+L338:
+	movl	%esi, %ebx
+	movl	-28(%ebp), %ecx
+	subl	16(%ebp), %ebx
+	movl	-40(%ebp), %eax
+	subl	%ecx, %eax
+	imull	%ebx, %eax
+	cltd
+	idivl	%edi
+	addl	%eax, %ecx
+	movl	-36(%ebp), %eax
+	movl	%ecx, -44(%ebp)
+	movl	-24(%ebp), %ecx
+	subl	%ecx, %eax
+	imull	%ebx, %eax
+	cltd
+	idivl	%edi
+	addl	%eax, %ecx
+	movl	-32(%ebp), %eax
+	subl	-20(%ebp), %eax
+	imull	%ebx, %eax
+	cltd
+	idivl	%edi
+	movl	-20(%ebp), %edx
+	addl	%eax, %edx
+	pushl	%edx
+	pushl	%ecx
+	pushl	-44(%ebp)
+	call	_gdi_rgb
+	movl	8(%ebp), %ecx
+	movl	%eax, 28(%ecx)
+	pushl	%esi
+	pushl	20(%ebp)
+	pushl	12(%ebp)
+	pushl	%ecx
+	incl	%esi
+	call	_gdi_hline
+	addl	$28, %esp
+	cmpl	24(%ebp), %esi
+	jle	L338
+	jmp	L340
+L342:
+	movl	$1, %edi
+	jmp	L333
+	.balign 2
+.globl _gdi_blit
+	.def	_gdi_blit;	.scl	2;	.type	32;	.endef
+_gdi_blit:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	xorl	%edi, %edi
+	pushl	%ebx
+	pushl	%ebx
+	cmpl	28(%ebp), %edi
+	jge	L356
+	movl	$0, -16(%ebp)
+L354:
+	xorl	%esi, %esi
+	cmpl	24(%ebp), %esi
+	jge	L358
+	movl	-16(%ebp), %eax
+	movl	20(%ebp), %edx
+	leal	(%edx,%eax,4), %ebx
+L353:
+	movl	(%ebx), %eax
+	cmpl	$0, 32(%ebp)
+	js	L352
+	cmpl	32(%ebp), %eax
+	je	L350
+L352:
+	movl	8(%ebp), %edx
+	movl	%eax, 28(%edx)
+	movl	16(%ebp), %eax
+	addl	%edi, %eax
+	pushl	%eax
+	movl	12(%ebp), %eax
+	addl	%esi, %eax
+	pushl	%eax
+	pushl	%edx
+	call	_gdi_pset
+	addl	$12, %esp
+L350:
+	incl	%esi
+	addl	$4, %ebx
+	cmpl	24(%ebp), %esi
+	jl	L353
+L358:
+	movl	24(%ebp), %eax
+	incl	%edi
+	addl	%eax, -16(%ebp)
+	cmpl	28(%ebp), %edi
+	jl	L354
+L356:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+	.balign 2
+.globl _gdi_flush
+	.def	_gdi_flush;	.scl	2;	.type	32;	.endef
+_gdi_flush:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	movl	8(%ebp), %ebx
+	movl	60(%ebx), %ecx
+	movl	52(%ebx), %esi
+	cmpl	%esi, %ecx
+	jl	L359
+	movl	64(%ebx), %eax
+	movl	56(%ebx), %edx
+	cmpl	%edx, %eax
+	jge	L362
+L359:
+	leal	-8(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+L362:
+	incl	%eax
+	pushl	%eax
+	leal	1(%ecx), %eax
+	pushl	%eax
+	pushl	%edx
+	pushl	%esi
+	pushl	(%ebx)
+	call	_sheet_refresh
+	movl	$2147483647, 52(%ebx)
+	movl	$2147483647, 56(%ebx)
+	movl	$-1, 60(%ebx)
+	movl	$-1, 64(%ebx)
+	jmp	L359
+	.balign 2
+.globl _gdi_clear
+	.def	_gdi_clear;	.scl	2;	.type	32;	.endef
+_gdi_clear:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	movl	8(%ebp), %ebx
+	movl	8(%ebx), %ecx
+	movl	24(%ebx), %eax
+	subl	%ecx, %eax
+	movl	32(%ebx), %esi
+	pushl	%eax
+	movl	4(%ebx), %edx
+	movl	20(%ebx), %eax
+	subl	%edx, %eax
+	pushl	%eax
+	movl	16(%ebx), %eax
+	subl	%ecx, %eax
+	pushl	%eax
+	movl	12(%ebx), %eax
+	subl	%edx, %eax
+	pushl	%eax
+	pushl	%ebx
+	call	_gdi_fillrect
+	movl	%esi, 32(%ebx)
+	leal	-8(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+	.def	_sheet_refresh;	.scl	2;	.type	32;	.endef
+	.def	_putcn8_asc;	.scl	2;	.type	32;	.endef
+	.def	_boxfill8;	.scl	2;	.type	32;	.endef
+	.def	_cn_strwidth;	.scl	2;	.type	32;	.endef
+	.def	_gdi_arc4;	.scl	2;	.type	32;	.endef
+	.def	_dwm_commit;	.scl	2;	.type	32;	.endef
+	.def	_dwm_newcmd;	.scl	2;	.type	32;	.endef
+	.def	_dwm_sid_of;	.scl	2;	.type	32;	.endef

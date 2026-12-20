@@ -1,0 +1,19 @@
+     1 00000000                                 [FORMAT "WCOFF"]
+     2 00000000                                 [INSTRSET "i486p"]
+     3 00000000                                 [BITS 32]
+     4 00000000                                 [FILE "api033.nas"]
+     5 00000000                                 
+     6 00000000                                 		GLOBAL	_api_dwm_attach
+     7 00000000                                 
+     8                                          [SECTION .text]
+     9 00000000                                 
+    10 00000000                                 _api_dwm_attach:	; int api_dwm_attach(int heap_off, int heap_size);
+    11 00000000 53                              		PUSH	EBX
+    12 00000001 51                              		PUSH	ECX
+    13 00000002 BA 00000021                     		MOV		EDX,33
+    14 00000007 8B 5C 24 0C                     		MOV		EBX,[ESP+12]		; heap_off
+    15 0000000B 8B 4C 24 10                     		MOV		ECX,[ESP+16]		; heap_size
+    16 0000000F CD 40                           		INT		0x40
+    17 00000011 59                              		POP		ECX
+    18 00000012 5B                              		POP		EBX
+    19 00000013 C3                              		RET

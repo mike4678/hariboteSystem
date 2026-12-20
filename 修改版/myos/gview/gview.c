@@ -8,7 +8,7 @@ struct RGB {
 	unsigned char b, g, r, t;
 };
 
-/* bmp.nasm */
+/* bmp.c */
 int info_BMP(struct DLL_STRPICENV *env, int *info, int size, char *fp);
 int decode0_BMP(struct DLL_STRPICENV *env, int size, char *fp, int b_type, char *buf, int skip);
 
@@ -27,12 +27,12 @@ void HariMain(void)
 	int win, i, j, fsize, xsize, info[8];
 	struct RGB picbuf[1024 * 768], *q;
 
-	/* ƒRƒ}ƒ“ƒhƒ‰ƒCƒ“‰ðÍ */
+	/* ï¿½Rï¿½}ï¿½ï¿½ï¿½hï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½ */
 	api_cmdline(s, 30);
-	for (p = s; *p > ' '; p++) { }	/* ƒXƒy[ƒX‚ª—ˆ‚é‚Ü‚Å“Ç‚Ý”ò‚Î‚· */
-	for (; *p == ' '; p++) { }	/* ƒXƒy[ƒX‚ð“Ç‚Ý”ò‚Î‚· */
+	for (p = s; *p > ' '; p++) { }	/* ï¿½Xï¿½yï¿½[ï¿½Xï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ü‚Å“Ç‚Ý”ï¿½Î‚ï¿½ */
+	for (; *p == ' '; p++) { }	/* ï¿½Xï¿½yï¿½[ï¿½Xï¿½ï¿½Ç‚Ý”ï¿½Î‚ï¿½ */
 
-	/* ƒtƒ@ƒCƒ‹“Ç‚Ýž‚Ý */
+	/* ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½Ç‚Ýï¿½ï¿½ï¿½ */
 	i = api_fopen(p); if (i == 0) { error("file not found.\n"); }
 	fsize = api_fsize(i, 0);
 	if (fsize > 512 * 1024) {
@@ -41,18 +41,18 @@ void HariMain(void)
 	api_fread(filebuf, fsize, i);
 	api_fclose(i);
 
-	/* ƒtƒ@ƒCƒ‹ƒ^ƒCƒvƒ`ƒFƒbƒN */
+	/* ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½^ï¿½Cï¿½vï¿½`ï¿½Fï¿½bï¿½N */
 	if (info_BMP(&env, info, fsize, filebuf) == 0) {
-		/* BMP‚Å‚Í‚È‚©‚Á‚½ */
+		/* BMPï¿½Å‚Í‚È‚ï¿½ï¿½ï¿½ï¿½ï¿½ */
 		if (info_JPEG(&env, info, fsize, filebuf) == 0) {
-			/* JPEG‚Å‚à‚È‚©‚Á‚½ */
+			/* JPEGï¿½Å‚ï¿½ï¿½È‚ï¿½ï¿½ï¿½ï¿½ï¿½ */
 			api_putstr0("file type unknown.\n");
 			api_end();
 		}
 	}
-	/* ‚Ç‚¿‚ç‚©‚ÌinfoŠÖ”‚ª¬Œ÷‚·‚é‚ÆAˆÈ‰º‚Ìî•ñ‚ªinfo‚É“ü‚Á‚Ä‚¢‚é */
-	/*	info[0] : ƒtƒ@ƒCƒ‹ƒ^ƒCƒv (1:BMP, 2:JPEG) */
-	/*	info[1] : ƒJƒ‰[î•ñ */
+	/* ï¿½Ç‚ï¿½ï¿½ç‚©ï¿½ï¿½infoï¿½Öï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÆAï¿½È‰ï¿½ï¿½Ìï¿½ï¿½infoï¿½É“ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½ */
+	/*	info[0] : ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½^ï¿½Cï¿½v (1:BMP, 2:JPEG) */
+	/*	info[1] : ï¿½Jï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ */
 	/*	info[2] : xsize */
 	/*	info[3] : ysize */
 
@@ -60,26 +60,26 @@ void HariMain(void)
 		error("picture too large.\n");
 	}
 
-	/* ƒEƒBƒ“ƒhƒE‚Ì€”õ */
+	/* ï¿½Eï¿½Bï¿½ï¿½ï¿½hï¿½Eï¿½Ìï¿½ï¿½ï¿½ */
 	xsize = info[2] + 16;
 	if (xsize < 136) {
 		xsize = 136;
 	}
 	win = api_openwin(winbuf, xsize, info[3] + 37, -1, "gview");
 
-	/* ƒtƒ@ƒCƒ‹“à—e‚ð‰æ‘œƒf[ƒ^‚É•ÏŠ· */
+	/* ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½eï¿½ï¿½ï¿½æ‘œï¿½fï¿½[ï¿½^ï¿½É•ÏŠï¿½ */
 	if (info[0] == 1) {
 		i = decode0_BMP (&env, fsize, filebuf, 4, (char *) picbuf, 0);
 	} else {
 		i = decode0_JPEG(&env, fsize, filebuf, 4, (char *) picbuf, 0);
 	}
-	/* b_type = 4 ‚ÍA struct RGB Œ`Ž®‚ðˆÓ–¡‚·‚é */
-	/* skip‚Í0‚É‚µ‚Ä‚¨‚¯‚Î‚æ‚¢ */
+	/* b_type = 4 ï¿½ÍA struct RGB ï¿½`ï¿½ï¿½ï¿½ï¿½ï¿½Ó–ï¿½ï¿½ï¿½ï¿½ï¿½ */
+	/* skipï¿½ï¿½0ï¿½É‚ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½ï¿½Î‚æ‚¢ */
 	if (i != 0) {
 		error("decode error.\n");
 	}
 
-	/* •\Ž¦ */
+	/* ï¿½\ï¿½ï¿½ */
 	for (i = 0; i < info[3]; i++) {
 		p = winbuf + (i + 29) * xsize + (xsize - info[2]) / 2;
 		q = picbuf + i * info[2];
@@ -89,7 +89,7 @@ void HariMain(void)
 	}
 	api_refreshwin(win, (xsize - info[2]) / 2, 29, (xsize - info[2]) / 2 + info[2], 29 + info[3]);
 
-	/* I—¹‘Ò‚¿ */
+	/* ï¿½Iï¿½ï¿½ï¿½Ò‚ï¿½ */
 	for (;;) {
 		i = api_getkey(1);
 		if (i == 'Q' || i == 'q') {
@@ -102,13 +102,13 @@ unsigned char rgb2pal(int r, int g, int b, int x, int y)
 {
 	static int table[4] = { 3, 1, 0, 2 };
 	int i;
-	x &= 1; /* ‹ô”‚©Šï”‚© */
+	x &= 1; /* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï”ï¿½ï¿½ */
 	y &= 1;
-	i = table[x + y * 2];	/* ’†ŠÔF‚ðì‚é‚½‚ß‚Ì’è” */
-	r = (r * 21) / 256;	/* ‚±‚ê‚Å 0`20 ‚É‚È‚é */
+	i = table[x + y * 2];	/* ï¿½ï¿½ï¿½ÔFï¿½ï¿½ï¿½ï¿½é‚½ï¿½ß‚Ì’è” */
+	r = (r * 21) / 256;	/* ï¿½ï¿½ï¿½ï¿½ï¿½ 0ï¿½`20 ï¿½É‚È‚ï¿½ */
 	g = (g * 21) / 256;
 	b = (b * 21) / 256;
-	r = (r + i) / 4;	/* ‚±‚ê‚Å 0`5 ‚É‚È‚é */
+	r = (r + i) / 4;	/* ï¿½ï¿½ï¿½ï¿½ï¿½ 0ï¿½`5 ï¿½É‚È‚ï¿½ */
 	g = (g + i) / 4;
 	b = (b + i) / 4;
 	return 16 + r + g * 6 + b * 36;

@@ -1,5 +1,5 @@
 APP      = gview
-STACK    = 4480k
+STACK    = 8192k
 MALLOC   = 0k
 
 TOOLPATH = ../../z_tools/
@@ -23,27 +23,27 @@ GOLIB    = $(TOOLPATH)golib00.exe
 COPY     = copy
 DEL      = del
 
-# ƒfƒtƒHƒ‹ƒg“®ì
+# ï¿½fï¿½tï¿½Hï¿½ï¿½ï¿½gï¿½ï¿½ï¿½ï¿½
 
 default :
-	$(MAKE) $(APP).hrb
+	$(MAKE) $(APP).exe
 
-# ƒtƒ@ƒCƒ‹¶¬‹K‘¥
+# ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Kï¿½ï¿½
 
 $(APP).bim : $(APP).obj bmp.obj jpeg.obj $(APILIBPATH)apilib.lib Makefile
 	$(OBJ2BIM) @$(RULEFILE) out:$(APP).bim map:$(APP).map stack:$(STACK) \
 		$(APP).obj jpeg.obj bmp.obj $(APILIBPATH)apilib.lib
 
-haribote.img : ../haribote/ipl20.bin ../haribote/haribote.sys $(APP).hrb \
+haribote.img : ../haribote/ipl20.bin ../haribote/haribote.sys $(APP).exe \
 		Makefile
 	$(EDIMG)   imgin:../../z_tools/fdimg0at.tek \
 		wbinimg src:../haribote/ipl20.bin len:512 from:0 to:0 \
 		copy from:../haribote/haribote.sys to:@: \
-		copy from:$(APP).hrb to:@: \
+		copy from:$(APP).exe to:@: \
 		copy from:../nihongo/nihongo.fnt to:@: \
 		imgout:haribote.img
 
-# ˆê”Ê‹K‘¥
+# ï¿½ï¿½Ê‹Kï¿½ï¿½
 
 %.gas : %.c ../apilib.h Makefile
 	$(CC1) -o $*.gas $*.c
@@ -57,10 +57,10 @@ haribote.img : ../haribote/ipl20.bin ../haribote/haribote.sys $(APP).hrb \
 %.org : %.bim Makefile
 	$(BIM2HRB) $*.bim $*.org $(MALLOC)
 
-%.hrb : %.org Makefile
-	$(BIM2BIN) -osacmp in:$*.org out:$*.hrb
+%.exe : %.org Makefile
+	$(BIM2BIN) -osacmp in:$*.org out:$*.exe
 
-# ƒRƒ}ƒ“ƒh
+# ï¿½Rï¿½}ï¿½ï¿½ï¿½h
 
 run :
 	$(MAKE) haribote.img
@@ -69,7 +69,7 @@ run :
 
 full :
 	$(MAKE) -C $(APILIBPATH)
-	$(MAKE) $(APP).hrb
+	$(MAKE) $(APP).exe
 
 run_full :
 	$(MAKE) -C $(APILIBPATH)
@@ -87,4 +87,4 @@ clean :
 
 src_only :
 	$(MAKE) clean
-	-$(DEL) $(APP).hrb
+	-$(DEL) $(APP).exe

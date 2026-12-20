@@ -1,0 +1,40 @@
+text size :   9088(0x02380)
+data size :  13984(0x036A0)
+bss  size :      0(0x00000)
+
+0x00000024 : (.text)
+0x00002162 : _HariMain
+0x00002326 : _api_end
+0x00002326 : (.text)
+0x0000232D : _api_dwm_attach
+0x0000232D : (.text)
+0x00002341 : _api_dwm_wait
+0x00002341 : (.text)
+0x0000234F : _api_dwm_getcmd
+0x0000234F : (.text)
+0x00002363 : _api_dwm_present
+0x00002363 : (.text)
+0x00002387 : _api_dwm_done
+0x00002387 : (.text)
+0x0000238F : _api_dwm_log
+0x0000238F : (.text)
+0x0000239B : (.text)
+0x0000239B : _HariStartup
+0x00000000 : (.data)
+0x00000000 : (.data)
+0x00000000 : (.data)
+0x00000000 : (.data)
+0x00000000 : (.data)
+0x00000000 : (.data)
+0x00000000 : (.data)
+0x00000000 : (.data)
+0x00080000 : (.data)
+0x00000000 : (.bss)
+0x00000000 : (.bss)
+0x00000000 : (.bss)
+0x00000000 : (.bss)
+0x00000000 : (.bss)
+0x00000000 : (.bss)
+0x00000000 : (.bss)
+0x00000000 : (.bss)
+0x00000000 : (.bss)

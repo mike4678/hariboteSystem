@@ -1,0 +1,432 @@
+     1 00000000                                 [FORMAT "WCOFF"]
+     2 00000000                                 [INSTRSET "i486p"]
+     3 00000000                                 [OPTIMIZE 1]
+     4 00000000                                 [OPTION 1]
+     5 00000000                                 [BITS 32]
+     6 00000000                                 	EXTERN	_mn_w
+     7 00000000                                 	EXTERN	_mn_h
+     8 00000000                                 	EXTERN	_mn_buf
+     9 00000000                                 	EXTERN	_boxfill8
+    10 00000000                                 	EXTERN	_mn_n
+    11 00000000                                 	EXTERN	_putcn8_asc
+    12 00000000                                 	EXTERN	_mn_sht
+    13 00000000                                 	EXTERN	_mn_owner
+    14 00000000                                 	EXTERN	_mn_vis
+    15 00000000                                 	EXTERN	_sheet_setbuf
+    16 00000000                                 	EXTERN	_sheet_slide
+    17 00000000                                 	EXTERN	_sheet_updown
+    18 00000000                                 	EXTERN	_cn_strwidth
+    19 00000000                                 	EXTERN	_sheet_alloc
+    20 00000000                                 	EXTERN	_dwm_buf_alloc
+    21 00000000                                 	EXTERN	_io_cli
+    22 00000000                                 	EXTERN	_fifo32_put
+    23 00000000                                 	EXTERN	_io_sti
+    24 00000000                                 	EXTERN	_desktop_menu_action
+    25 00000000                                 [FILE "menu.c"]
+    26                                          [SECTION .data]
+    27 00000000                                 	ALIGNB	4
+    28 00000000                                 _mn_sht:
+    29 00000000 00000000                        	DD	0
+    30 00000004                                 	ALIGNB	4
+    31 00000004                                 _mn_buf:
+    32 00000004 00000000                        	DD	0
+    33 00000008                                 	ALIGNB	4
+    34 00000008                                 _mn_vis:
+    35 00000008 00000000                        	DD	0
+    36 0000000C                                 	ALIGNB	4
+    37 0000000C                                 _mn_n:
+    38 0000000C 00000000                        	DD	0
+    39 00000010                                 	ALIGNB	4
+    40 00000010                                 _mn_owner:
+    41 00000010 00000000                        	DD	0
+    42 00000014                                 	ALIGNB	4
+    43 00000014                                 _mn_w:
+    44 00000014 00000078                        	DD	120
+    45 00000018                                 	ALIGNB	4
+    46 00000018                                 _mn_h:
+    47 00000018 00000028                        	DD	40
+    48                                          [SECTION .text]
+    49 00000000                                 _mn_draw:
+    50 00000000 55                              	PUSH	EBP
+    51 00000001 8B 15 [00000014]                	MOV	EDX,DWORD [_mn_w]
+    52 00000007 89 E5                           	MOV	EBP,ESP
+    53 00000009 A1 [00000018]                   	MOV	EAX,DWORD [_mn_h]
+    54 0000000E 57                              	PUSH	EDI
+    55 0000000F 48                              	DEC	EAX
+    56 00000010 56                              	PUSH	ESI
+    57 00000011 31 FF                           	XOR	EDI,EDI
+    58 00000013 53                              	PUSH	EBX
+    59 00000014 8B 1D [00000004]                	MOV	EBX,DWORD [_mn_buf]
+    60 0000001A 50                              	PUSH	EAX
+    61 0000001B 8D 42 FF                        	LEA	EAX,DWORD [-1+EDX]
+    62 0000001E 50                              	PUSH	EAX
+    63 0000001F 6A 00                           	PUSH	0
+    64 00000021 6A 00                           	PUSH	0
+    65 00000023 6A FF                           	PUSH	-1
+    66 00000025 52                              	PUSH	EDX
+    67 00000026 53                              	PUSH	EBX
+    68 00000027 E8 [00000000]                   	CALL	_boxfill8
+    69 0000002C 8B 15 [00000014]                	MOV	EDX,DWORD [_mn_w]
+    70 00000032 6A 00                           	PUSH	0
+    71 00000034 8D 42 FF                        	LEA	EAX,DWORD [-1+EDX]
+    72 00000037 50                              	PUSH	EAX
+    73 00000038 6A 00                           	PUSH	0
+    74 0000003A 6A 00                           	PUSH	0
+    75 0000003C 68 FF848484                     	PUSH	-8092540
+    76 00000041 52                              	PUSH	EDX
+    77 00000042 53                              	PUSH	EBX
+    78 00000043 E8 [00000000]                   	CALL	_boxfill8
+    79 00000048 A1 [00000018]                   	MOV	EAX,DWORD [_mn_h]
+    80 0000004D 83 C4 38                        	ADD	ESP,56
+    81 00000050 48                              	DEC	EAX
+    82 00000051 50                              	PUSH	EAX
+    83 00000052 6A 00                           	PUSH	0
+    84 00000054 6A 00                           	PUSH	0
+    85 00000056 6A 00                           	PUSH	0
+    86 00000058 68 FF848484                     	PUSH	-8092540
+    87 0000005D FF 35 [00000014]                	PUSH	DWORD [_mn_w]
+    88 00000063 53                              	PUSH	EBX
+    89 00000064 E8 [00000000]                   	CALL	_boxfill8
+    90 00000069 8B 15 [00000014]                	MOV	EDX,DWORD [_mn_w]
+    91 0000006F A1 [00000018]                   	MOV	EAX,DWORD [_mn_h]
+    92 00000074 48                              	DEC	EAX
+    93 00000075 50                              	PUSH	EAX
+    94 00000076 8D 42 FF                        	LEA	EAX,DWORD [-1+EDX]
+    95 00000079 50                              	PUSH	EAX
+    96 0000007A 6A 00                           	PUSH	0
+    97 0000007C 50                              	PUSH	EAX
+    98 0000007D 68 FF000000                     	PUSH	-16777216
+    99 00000082 52                              	PUSH	EDX
+   100 00000083 53                              	PUSH	EBX
+   101 00000084 E8 [00000000]                   	CALL	_boxfill8
+   102 00000089 8B 0D [00000014]                	MOV	ECX,DWORD [_mn_w]
+   103 0000008F 83 C4 38                        	ADD	ESP,56
+   104 00000092 8B 15 [00000018]                	MOV	EDX,DWORD [_mn_h]
+   105 00000098 4A                              	DEC	EDX
+   106 00000099 8D 41 FF                        	LEA	EAX,DWORD [-1+ECX]
+   107 0000009C 52                              	PUSH	EDX
+   108 0000009D 50                              	PUSH	EAX
+   109 0000009E 52                              	PUSH	EDX
+   110 0000009F 6A 00                           	PUSH	0
+   111 000000A1 68 FF000000                     	PUSH	-16777216
+   112 000000A6 51                              	PUSH	ECX
+   113 000000A7 53                              	PUSH	EBX
+   114 000000A8 E8 [00000000]                   	CALL	_boxfill8
+   115 000000AD 83 C4 1C                        	ADD	ESP,28
+   116 000000B0 3B 3D [0000000C]                	CMP	EDI,DWORD [_mn_n]
+   117 000000B6 0F 8D 000000B4                  	JGE	L9
+   118 000000BC 31 F6                           	XOR	ESI,ESI
+   119 000000BE                                 L7:
+   120 000000BE 8D 46 13                        	LEA	EAX,DWORD [19+ESI]
+   121 000000C1 50                              	PUSH	EAX
+   122 000000C2 8D 46 08                        	LEA	EAX,DWORD [8+ESI]
+   123 000000C5 6A 11                           	PUSH	17
+   124 000000C7 50                              	PUSH	EAX
+   125 000000C8 6A 06                           	PUSH	6
+   126 000000CA 68 FFCCCCCC                     	PUSH	-3355444
+   127 000000CF FF 35 [00000014]                	PUSH	DWORD [_mn_w]
+   128 000000D5 53                              	PUSH	EBX
+   129 000000D6 E8 [00000000]                   	CALL	_boxfill8
+   130 000000DB 8D 46 12                        	LEA	EAX,DWORD [18+ESI]
+   131 000000DE 50                              	PUSH	EAX
+   132 000000DF 8D 46 09                        	LEA	EAX,DWORD [9+ESI]
+   133 000000E2 6A 10                           	PUSH	16
+   134 000000E4 50                              	PUSH	EAX
+   135 000000E5 6A 07                           	PUSH	7
+   136 000000E7 6A FF                           	PUSH	-1
+   137 000000E9 FF 35 [00000014]                	PUSH	DWORD [_mn_w]
+   138 000000EF 53                              	PUSH	EBX
+   139 000000F0 E8 [00000000]                   	CALL	_boxfill8
+   140 000000F5 8D 46 10                        	LEA	EAX,DWORD [16+ESI]
+   141 000000F8 83 C4 38                        	ADD	ESP,56
+   142 000000FB 50                              	PUSH	EAX
+   143 000000FC 8D 46 0B                        	LEA	EAX,DWORD [11+ESI]
+   144 000000FF 6A 0E                           	PUSH	14
+   145 00000101 50                              	PUSH	EAX
+   146 00000102 6A 09                           	PUSH	9
+   147 00000104 68 FF0099FF                     	PUSH	-16737793
+   148 00000109 FF 35 [00000014]                	PUSH	DWORD [_mn_w]
+   149 0000010F 53                              	PUSH	EBX
+   150 00000110 E8 [00000000]                   	CALL	_boxfill8
+   151 00000115 8D 46 06                        	LEA	EAX,DWORD [6+ESI]
+   152 00000118 FF 34 BD [00000020]             	PUSH	DWORD [_mn_item+EDI*4]
+   153 0000011F 68 FF000000                     	PUSH	-16777216
+   154 00000124 50                              	PUSH	EAX
+   155 00000125 6A 18                           	PUSH	24
+   156 00000127 FF 35 [00000014]                	PUSH	DWORD [_mn_w]
+   157 0000012D 53                              	PUSH	EBX
+   158 0000012E E8 [00000000]                   	CALL	_putcn8_asc
+   159 00000133 83 C4 34                        	ADD	ESP,52
+   160 00000136 A1 [0000000C]                   	MOV	EAX,DWORD [_mn_n]
+   161 0000013B 48                              	DEC	EAX
+   162 0000013C 39 C7                           	CMP	EDI,EAX
+   163 0000013E 74 20                           	JE	L4
+   164 00000140 8B 0D [00000014]                	MOV	ECX,DWORD [_mn_w]
+   165 00000146 8D 46 18                        	LEA	EAX,DWORD [24+ESI]
+   166 00000149 50                              	PUSH	EAX
+   167 0000014A 8D 51 F9                        	LEA	EDX,DWORD [-7+ECX]
+   168 0000014D 52                              	PUSH	EDX
+   169 0000014E 50                              	PUSH	EAX
+   170 0000014F 6A 06                           	PUSH	6
+   171 00000151 68 FFCCCCCC                     	PUSH	-3355444
+   172 00000156 51                              	PUSH	ECX
+   173 00000157 53                              	PUSH	EBX
+   174 00000158 E8 [00000000]                   	CALL	_boxfill8
+   175 0000015D 83 C4 1C                        	ADD	ESP,28
+   176 00000160                                 L4:
+   177 00000160 47                              	INC	EDI
+   178 00000161 83 C6 16                        	ADD	ESI,22
+   179 00000164 3B 3D [0000000C]                	CMP	EDI,DWORD [_mn_n]
+   180 0000016A 0F 8C FFFFFF4E                  	JL	L7
+   181 00000170                                 L9:
+   182 00000170 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
+   183 00000173 5B                              	POP	EBX
+   184 00000174 5E                              	POP	ESI
+   185 00000175 5F                              	POP	EDI
+   186 00000176 5D                              	POP	EBP
+   187 00000177 C3                              	RET
+   188 00000178                                 	GLOBAL	_menu_pop
+   189 00000178                                 _menu_pop:
+   190 00000178 55                              	PUSH	EBP
+   191 00000179 89 E5                           	MOV	EBP,ESP
+   192 0000017B 57                              	PUSH	EDI
+   193 0000017C 56                              	PUSH	ESI
+   194 0000017D 53                              	PUSH	EBX
+   195 0000017E 56                              	PUSH	ESI
+   196 0000017F BE 0000006E                     	MOV	ESI,110
+   197 00000184 A1 00000FE4                     	MOV	EAX,DWORD [4068]
+   198 00000189 8B 7D 0C                        	MOV	EDI,DWORD [12+EBP]
+   199 0000018C 89 45 F0                        	MOV	DWORD [-16+EBP],EAX
+   200 0000018F 83 3D [00000000] 00             	CMP	DWORD [_mn_sht],0
+   201 00000196 0F 84 00000138                  	JE	L29
+   202 0000019C                                 L11:
+   203 0000019C 8B 45 18                        	MOV	EAX,DWORD [24+EBP]
+   204 0000019F 83 F8 0A                        	CMP	EAX,10
+   205 000001A2 7E 05                           	JLE	L14
+   206 000001A4 B8 0000000A                     	MOV	EAX,10
+   207 000001A9                                 L14:
+   208 000001A9 31 DB                           	XOR	EBX,EBX
+   209 000001AB A3 [0000000C]                   	MOV	DWORD [_mn_n],EAX
+   210 000001B0 39 C3                           	CMP	EBX,EAX
+   211 000001B2 0F 8C 000000DF                  	JL	L20
+   212 000001B8                                 L28:
+   213 000001B8 81 FE 000000F0                  	CMP	ESI,240
+   214 000001BE 7E 05                           	JLE	L21
+   215 000001C0 BE 000000F0                     	MOV	ESI,240
+   216 000001C5                                 L21:
+   217 000001C5 6B 05 [0000000C] 16             	IMUL	EAX,DWORD [_mn_n],22
+   218 000001CC 0F BF 15 00000FF4               	MOVSX	EDX,WORD [4084]
+   219 000001D3 8D 48 08                        	LEA	ECX,DWORD [8+EAX]
+   220 000001D6 89 35 [00000014]                	MOV	DWORD [_mn_w],ESI
+   221 000001DC 8B 45 1C                        	MOV	EAX,DWORD [28+EBP]
+   222 000001DF 89 0D [00000018]                	MOV	DWORD [_mn_h],ECX
+   223 000001E5 A3 [00000010]                   	MOV	DWORD [_mn_owner],EAX
+   224 000001EA 8B 45 08                        	MOV	EAX,DWORD [8+EBP]
+   225 000001ED 01 F0                           	ADD	EAX,ESI
+   226 000001EF 39 D0                           	CMP	EAX,EDX
+   227 000001F1 7E 05                           	JLE	L22
+   228 000001F3 29 F2                           	SUB	EDX,ESI
+   229 000001F5 89 55 08                        	MOV	DWORD [8+EBP],EDX
+   230 000001F8                                 L22:
+   231 000001F8 8D 04 39                        	LEA	EAX,DWORD [ECX+EDI*1]
+   232 000001FB 0F BF 15 00000FF6               	MOVSX	EDX,WORD [4086]
+   233 00000202 39 D0                           	CMP	EAX,EDX
+   234 00000204 7E 04                           	JLE	L23
+   235 00000206 89 D7                           	MOV	EDI,EDX
+   236 00000208 29 CF                           	SUB	EDI,ECX
+   237 0000020A                                 L23:
+   238 0000020A 83 7D 08 00                     	CMP	DWORD [8+EBP],0
+   239 0000020E 78 7B                           	JS	L30
+   240 00000210                                 L24:
+   241 00000210 85 FF                           	TEST	EDI,EDI
+   242 00000212 78 73                           	JS	L31
+   243 00000214                                 L25:
+   244 00000214 83 3D [00000008] 00             	CMP	DWORD [_mn_vis],0
+   245 0000021B 75 59                           	JNE	L32
+   246 0000021D                                 L26:
+   247 0000021D 6A FF                           	PUSH	-1
+   248 0000021F FF 35 [00000018]                	PUSH	DWORD [_mn_h]
+   249 00000225 FF 35 [00000014]                	PUSH	DWORD [_mn_w]
+   250 0000022B FF 35 [00000004]                	PUSH	DWORD [_mn_buf]
+   251 00000231 FF 35 [00000000]                	PUSH	DWORD [_mn_sht]
+   252 00000237 E8 [00000000]                   	CALL	_sheet_setbuf
+   253 0000023C E8 FFFFFDBF                     	CALL	_mn_draw
+   254 00000241 57                              	PUSH	EDI
+   255 00000242 FF 75 08                        	PUSH	DWORD [8+EBP]
+   256 00000245 FF 35 [00000000]                	PUSH	DWORD [_mn_sht]
+   257 0000024B E8 [00000000]                   	CALL	_sheet_slide
+   258 00000250 8B 55 F0                        	MOV	EDX,DWORD [-16+EBP]
+   259 00000253 83 C4 20                        	ADD	ESP,32
+   260 00000256 FF 72 10                        	PUSH	DWORD [16+EDX]
+   261 00000259 FF 35 [00000000]                	PUSH	DWORD [_mn_sht]
+   262 0000025F E8 [00000000]                   	CALL	_sheet_updown
+   263 00000264 C7 05 [00000008] 00000001       	MOV	DWORD [_mn_vis],1
+   264 0000026E                                 L10:
+   265 0000026E 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
+   266 00000271 5B                              	POP	EBX
+   267 00000272 5E                              	POP	ESI
+   268 00000273 5F                              	POP	EDI
+   269 00000274 5D                              	POP	EBP
+   270 00000275 C3                              	RET
+   271 00000276                                 L32:
+   272 00000276 6A FF                           	PUSH	-1
+   273 00000278 FF 35 [00000000]                	PUSH	DWORD [_mn_sht]
+   274 0000027E E8 [00000000]                   	CALL	_sheet_updown
+   275 00000283 58                              	POP	EAX
+   276 00000284 5A                              	POP	EDX
+   277 00000285 EB 96                           	JMP	L26
+   278 00000287                                 L31:
+   279 00000287 31 FF                           	XOR	EDI,EDI
+   280 00000289 EB 89                           	JMP	L25
+   281 0000028B                                 L30:
+   282 0000028B C7 45 08 00000000               	MOV	DWORD [8+EBP],0
+   283 00000292 E9 FFFFFF79                     	JMP	L24
+   284 00000297                                 L20:
+   285 00000297 8B 55 10                        	MOV	EDX,DWORD [16+EBP]
+   286 0000029A 8B 04 9A                        	MOV	EAX,DWORD [EDX+EBX*4]
+   287 0000029D 8B 55 14                        	MOV	EDX,DWORD [20+EBP]
+   288 000002A0 89 04 9D [00000020]             	MOV	DWORD [_mn_item+EBX*4],EAX
+   289 000002A7 8B 04 9A                        	MOV	EAX,DWORD [EDX+EBX*4]
+   290 000002AA 89 04 9D [00000050]             	MOV	DWORD [_mn_id+EBX*4],EAX
+   291 000002B1 8B 45 10                        	MOV	EAX,DWORD [16+EBP]
+   292 000002B4 FF 34 98                        	PUSH	DWORD [EAX+EBX*4]
+   293 000002B7 E8 [00000000]                   	CALL	_cn_strwidth
+   294 000002BC 59                              	POP	ECX
+   295 000002BD 83 C0 2E                        	ADD	EAX,46
+   296 000002C0 39 F0                           	CMP	EAX,ESI
+   297 000002C2 7E 02                           	JLE	L17
+   298 000002C4 89 C6                           	MOV	ESI,EAX
+   299 000002C6                                 L17:
+   300 000002C6 43                              	INC	EBX
+   301 000002C7 3B 1D [0000000C]                	CMP	EBX,DWORD [_mn_n]
+   302 000002CD 7C C8                           	JL	L20
+   303 000002CF E9 FFFFFEE4                     	JMP	L28
+   304 000002D4                                 L29:
+   305 000002D4 50                              	PUSH	EAX
+   306 000002D5 E8 [00000000]                   	CALL	_sheet_alloc
+   307 000002DA 5B                              	POP	EBX
+   308 000002DB A3 [00000000]                   	MOV	DWORD [_mn_sht],EAX
+   309 000002E0 85 C0                           	TEST	EAX,EAX
+   310 000002E2 74 8A                           	JE	L10
+   311 000002E4 6A FF                           	PUSH	-1
+   312 000002E6 68 000000E4                     	PUSH	228
+   313 000002EB 68 000000F0                     	PUSH	240
+   314 000002F0 E8 [00000000]                   	CALL	_dwm_buf_alloc
+   315 000002F5 83 C4 0C                        	ADD	ESP,12
+   316 000002F8 A3 [00000004]                   	MOV	DWORD [_mn_buf],EAX
+   317 000002FD 85 C0                           	TEST	EAX,EAX
+   318 000002FF 0F 85 FFFFFE97                  	JNE	L11
+   319 00000305 E9 FFFFFF64                     	JMP	L10
+   320 0000030A                                 	GLOBAL	_menu_close
+   321 0000030A                                 _menu_close:
+   322 0000030A 55                              	PUSH	EBP
+   323 0000030B 89 E5                           	MOV	EBP,ESP
+   324 0000030D 83 3D [00000008] 00             	CMP	DWORD [_mn_vis],0
+   325 00000314 75 02                           	JNE	L35
+   326 00000316                                 L33:
+   327 00000316 C9                              	LEAVE
+   328 00000317 C3                              	RET
+   329 00000318                                 L35:
+   330 00000318 6A FF                           	PUSH	-1
+   331 0000031A FF 35 [00000000]                	PUSH	DWORD [_mn_sht]
+   332 00000320 E8 [00000000]                   	CALL	_sheet_updown
+   333 00000325 C7 05 [00000008] 00000000       	MOV	DWORD [_mn_vis],0
+   334 0000032F EB E5                           	JMP	L33
+   335 00000331                                 	GLOBAL	_menu_visible
+   336 00000331                                 _menu_visible:
+   337 00000331 55                              	PUSH	EBP
+   338 00000332 A1 [00000008]                   	MOV	EAX,DWORD [_mn_vis]
+   339 00000337 89 E5                           	MOV	EBP,ESP
+   340 00000339 5D                              	POP	EBP
+   341 0000033A C3                              	RET
+   342 0000033B                                 	GLOBAL	_menu_pick
+   343 0000033B                                 _menu_pick:
+   344 0000033B 55                              	PUSH	EBP
+   345 0000033C 89 E5                           	MOV	EBP,ESP
+   346 0000033E 56                              	PUSH	ESI
+   347 0000033F 53                              	PUSH	EBX
+   348 00000340 8B 4D 08                        	MOV	ECX,DWORD [8+EBP]
+   349 00000343 83 3D [00000008] 00             	CMP	DWORD [_mn_vis],0
+   350 0000034A 74 29                           	JE	L46
+   351 0000034C A1 [00000000]                   	MOV	EAX,DWORD [_mn_sht]
+   352 00000351 8B 55 0C                        	MOV	EDX,DWORD [12+EBP]
+   353 00000354 2B 50 10                        	SUB	EDX,DWORD [16+EAX]
+   354 00000357 2B 48 0C                        	SUB	ECX,DWORD [12+EAX]
+   355 0000035A 78 14                           	JS	L40
+   356 0000035C 3B 0D [00000014]                	CMP	ECX,DWORD [_mn_w]
+   357 00000362 7D 0C                           	JGE	L40
+   358 00000364 85 D2                           	TEST	EDX,EDX
+   359 00000366 78 08                           	JS	L40
+   360 00000368 3B 15 [00000018]                	CMP	EDX,DWORD [_mn_h]
+   361 0000036E 7C 0E                           	JL	L39
+   362 00000370                                 L40:
+   363 00000370 E8 FFFFFF95                     	CALL	_menu_close
+   364 00000375                                 L46:
+   365 00000375 31 C0                           	XOR	EAX,EAX
+   366 00000377                                 L37:
+   367 00000377 8D 65 F8                        	LEA	ESP,DWORD [-8+EBP]
+   368 0000037A 5B                              	POP	EBX
+   369 0000037B 5E                              	POP	ESI
+   370 0000037C 5D                              	POP	EBP
+   371 0000037D C3                              	RET
+   372 0000037E                                 L39:
+   373 0000037E 8D 42 FC                        	LEA	EAX,DWORD [-4+EDX]
+   374 00000381 31 F6                           	XOR	ESI,ESI
+   375 00000383 BA 00000016                     	MOV	EDX,22
+   376 00000388 89 D1                           	MOV	ECX,EDX
+   377 0000038A 99                              	CDQ
+   378 0000038B F7 F9                           	IDIV	ECX
+   379 0000038D 85 C0                           	TEST	EAX,EAX
+   380 0000038F 78 0F                           	JS	L41
+   381 00000391 3B 05 [0000000C]                	CMP	EAX,DWORD [_mn_n]
+   382 00000397 7D 07                           	JGE	L41
+   383 00000399 8B 34 85 [00000050]             	MOV	ESI,DWORD [_mn_id+EAX*4]
+   384 000003A0                                 L41:
+   385 000003A0 8B 1D [00000010]                	MOV	EBX,DWORD [_mn_owner]
+   386 000003A6 E8 FFFFFF5F                     	CALL	_menu_close
+   387 000003AB B8 00000001                     	MOV	EAX,1
+   388 000003B0 85 F6                           	TEST	ESI,ESI
+   389 000003B2 74 C3                           	JE	L37
+   390 000003B4 85 DB                           	TEST	EBX,EBX
+   391 000003B6 74 40                           	JE	L47
+   392 000003B8 83 7B 1C 00                     	CMP	DWORD [28+EBX],0
+   393 000003BC 74 06                           	JE	L44
+   394 000003BE 83 7B 24 00                     	CMP	DWORD [36+EBX],0
+   395 000003C2 75 07                           	JNE	L48
+   396 000003C4                                 L44:
+   397 000003C4 B8 00000001                     	MOV	EAX,1
+   398 000003C9 EB AC                           	JMP	L37
+   399 000003CB                                 L48:
+   400 000003CB E8 [00000000]                   	CALL	_io_cli
+   401 000003D0 68 00002005                     	PUSH	8197
+   402 000003D5 8B 43 24                        	MOV	EAX,DWORD [36+EBX]
+   403 000003D8 83 C0 10                        	ADD	EAX,16
+   404 000003DB 50                              	PUSH	EAX
+   405 000003DC E8 [00000000]                   	CALL	_fifo32_put
+   406 000003E1 56                              	PUSH	ESI
+   407 000003E2 8B 43 24                        	MOV	EAX,DWORD [36+EBX]
+   408 000003E5 83 C0 10                        	ADD	EAX,16
+   409 000003E8 50                              	PUSH	EAX
+   410 000003E9 E8 [00000000]                   	CALL	_fifo32_put
+   411 000003EE E8 [00000000]                   	CALL	_io_sti
+   412 000003F3 83 C4 10                        	ADD	ESP,16
+   413 000003F6 EB CC                           	JMP	L44
+   414 000003F8                                 L47:
+   415 000003F8 56                              	PUSH	ESI
+   416 000003F9 E8 [00000000]                   	CALL	_desktop_menu_action
+   417 000003FE 58                              	POP	EAX
+   418 000003FF EB C3                           	JMP	L44
+   419                                          [SECTION .data]
+   420 0000001C 00 00 00 00                     	ALIGNB	16
+   421 00000020                                 _mn_item:
+   422 00000020 00 00 00 00 00 00 00 00 00 00   	RESB	40
+       0000002A 00 00 00 00 00 00 00 00 00 00 
+       00000034 00 00 00 00 00 00 00 00 00 00 
+       0000003E 00 00 00 00 00 00 00 00 00 00 
+   423                                          [SECTION .data]
+   424 00000048 00 00 00 00 00 00 00 00         	ALIGNB	16
+   425 00000050                                 _mn_id:
+   426 00000050 00 00 00 00 00 00 00 00 00 00   	RESB	40
+       0000005A 00 00 00 00 00 00 00 00 00 00 
+       00000064 00 00 00 00 00 00 00 00 00 00 
+       0000006E 00 00 00 00 00 00 00 00 00 00 

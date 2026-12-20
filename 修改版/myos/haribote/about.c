@@ -80,7 +80,7 @@ static void ab_draw_main(struct SHEET *sht)
 	int W = sht->bxsize;
 	char guid[40];
 
-	boxfill8(sht->buf, W, COL8_c6c6c6, 0, 0, W - 1, sht->bysize - 1);
+	boxfill8(sht->buf, W, COL8_c6c6c6, 0, 22, W - 1, sht->bysize - 1);
 	boxfill8(sht->buf, W, COL8_ffffff, 3, 24, W - 4, 152);
 
 	/* 左侧四色窗格标志 64x64 */
@@ -91,7 +91,7 @@ static void ab_draw_main(struct SHEET *sht)
 
 	/* 右侧文字 */
 	ab_put(sht, 92, 40, COL8_000000, "MyOS 2026");
-	ab_put(sht, 92, 62, COL8_3c3c3c, "Alpha 1.25");
+	ab_put(sht, 92, 62, COL8_3c3c3c, "Alpha 1.34");
 	ab_put(sht, 92, 86, COL8_3c3c3c, "FAT32 / NTFS / MBR+GPT / PE");
 	ab_put(sht, 92, 108, COL8_3c3c3c, "32-bit protected mode kernel");
 	ab_guid(guid);
@@ -101,13 +101,13 @@ static void ab_draw_main(struct SHEET *sht)
 	boxfill8(sht->buf, W, COL8_848484, 3, 154, W - 4, 154);
 	boxfill8(sht->buf, W, COL8_ffffff, 3, 155, W - 4, 155);
 
-	/* 版权原文（#38） */
+	/* 版权原文（#38）：长句拆两行，避免右侧溢出 */
 	ab_put(sht, 12, 166, COL8_000000,
 		"\xB4\xCB\xCF\xB5\xCD\xB3\xB0\xE6\xC8\xA8\xD3\xC9\xB6\xB9\xB0\xFC"
 		"\xA1\xA2\x33\x30\xCC\xEC\xD7\xD4\xD6\xC6\xB2\xD9\xD7\xF7\xCF\xB5"
-		"\xCD\xB3\xD7\xF7\xD5\xDF\xA1\xA2\x53\x6F\x75\x72\x63\x65\x20\xB0"
-		"\xE6\xC8\xA8\xCB\xF9\xD3\xD0");
-	ab_put(sht, 12, 186, COL8_3c3c3c, "(c) 2026 MyOS Project.  All rights reserved.");
+		"\xCD\xB3\xD7\xF7\xD5\xDF");
+	ab_put(sht, 12, 186, COL8_3c3c3c, "Source \xB0\xE6\xC8\xA8\xCB\xF9\xD3\xD0");
+	ab_put(sht, 12, 206, COL8_3c3c3c, "(c) 2026 MyOS Project.  All rights reserved.");
 
 	/* 按钮：授权许可（左）/ 确定（右） */
 	ab_btn(sht, 12, AB_H - 34, 116, 24,
@@ -123,7 +123,7 @@ static void ab_draw_lic(struct SHEET *sht)
 	int W = sht->bxsize, x;
 	char guid[40];
 
-	boxfill8(sht->buf, W, COL8_c6c6c6, 0, 0, W - 1, sht->bysize - 1);
+	boxfill8(sht->buf, W, COL8_c6c6c6, 0, 22, W - 1, sht->bysize - 1);
 	boxfill8(sht->buf, W, COL8_ffffff, 3, 24, W - 4, 200);
 
 	ab_put(sht, 12, 34, COL8_000000, "\xCA\xDA\xC8\xA8\xD0\xED\xBF\xC9"); /* 授权许可 */
