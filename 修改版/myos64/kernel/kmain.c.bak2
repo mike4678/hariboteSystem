@@ -1,0 +1,330 @@
+#include "types.h"
+#include "console.h"
+#include "vga.h"
+#include "serial.h"
+#include "idt.h"
+#include "asm64.h"
+#include "mm.h"
+#include "acpi.h"
+#include "smp.h"
+#include "sched.h"
+#include "fb.h"
+#include "kstring.h"
+
+#define OS_VERSION "Alpha 1.65"
+
+void cpu_cpuid(u32 leaf, u32 out[4]);
+
+static void cpuid(u32 leaf, u32 *a, u32 *b, u32 *c, u32 *d)
+{
+    u32 o[4];
+    cpu_cpuid(leaf, o);
+    *a = o[0];
+    *b = o[1];
+    *c = o[2];
+    *d = o[3];
+}
+
+/* Kernel thread A: runs on the BSP run queue, proves a real round trip
+   (switch away and back) instead of printing without yielding. */
+static void worker_thread(void)
+{
+    static u32 wcount = 0;
+    for (;;) {
+        wcount++;
+        if (wcount <= 5) {
+            kprintf("worker tick %u cpu=%u\n", wcount, sched_cpu_of_self());
+        }
+        sched_yield();
+    }
+}
+
+/* Kernel thread B: created on the BSP, then migrated to an AP while still
+   queued; it reports the APIC id of the core it actually runs on. */
+static void migrated_thread(void)
+{
+    static u32 mcount = 0;
+    for (;;) {
+        mcount++;
+        if (mcount <= 5) {
+            kprintf("xcore  tick %u cpu=%u\n", mcount, sched_cpu_of_self());
+        }
+        sched_yield();
+    }
+}
+
+/* Kernel thread C: created straight onto a second AP. */
+static void ap_thread(void)
+{
+    static u32 acount = 0;
+    for (;;) {
+        acount++;
+        if (acount <= 5) {
+            kprintf("apwork tick %u cpu=%u\n", acount, sched_cpu_of_self());
+        }
+        sched_yield();
+    }
+}
+
+/* Remap the 8259 PIC away from 0x08-0x0F (where CPU exceptions live),
+   then mask everything until drivers start using IRQs. */
+static void pic_init(void)
+{
+    io_outb(0x20, 0x11); io_wait();
+    io_outb(0xA0, 0x11); io_wait();
+    io_outb(0x21, 0x20); io_wait();
+    io_outb(0xA1, 0x28); io_wait();
+    io_outb(0x21, 0x04); io_wait();
+    io_outb(0xA1, 0x02); io_wait();
+    io_outb(0x21, 0x01); io_wait();
+    io_outb(0xA1, 0x01); io_wait();
+    io_outb(0x21, 0xFF);
+    io_outb(0xA1, 0xFF);
+}
+
+static void topology_report(void)
+{
+    u32 i;
+
+    kprintf("Topology        : %s\n", acpi_topo_source_name());
+    kprintf("  shifts        : smt=%u core=%u pkg=%u  hybrid=%u\n",
+            acpi_smt_shift(), acpi_core_shift(), acpi_pkg_shift(), acpi_hybrid());
+    for (i = 0; i < acpi_cpu_count(); i++) {
+        u8 sib = acpi_smt_sibling(acpi_cpu_apic_id(i));
+        kprintf("  cpu%u apic=%u acpi=%u pkg=%u core=%u smt=%u %s sibling=%u\n",
+                i, acpi_cpu_apic_id(i), acpi_cpu_acpi_id(i),
+                acpi_cpu_package(i), acpi_cpu_core(i), acpi_cpu_smt(i),
+                acpi_cpu_is_ecore(i) ? "E-core" : "P-core",
+                sib == 0xFF ? 0xFF : sib);
+    }
+}
+
+static void cpu_stats_report(void)
+{
+    u32 i;
+    for (i = 0; i < acpi_cpu_count(); i++) {
+        u8 id = acpi_cpu_apic_id(i);
+        struct task *cur = sched_current(id);
+        kprintf("  cpu=%u online=%u cur=%u/%u runq=%u ipi=%u tlb=%u need=%u tick=%u\n",
+                id, smp_cpu_online(id),
+                cur ? cur->tid : 0, cur ? (u32)cur->state : 0,
+                sched_runnable_count(id),
+                smp_ipi_count(id), smp_tlb_batches(id), smp_need_resched(id),
+                (u32)smp_ticks(id));
+    }
+    smp_dump_irq_frame();
+}
+
+void kmain(void)
+{
+    u32 a, b, c, d;
+    u32 i;
+
+    serial_init();
+    vga_init();
+    vga_clear();
+    vga_setcolor(0x0F);
+
+    kprintf("=============================================\n");
+    kprintf("   MyOS 64   --   true x86-64 kernel   %s\n", OS_VERSION);
+    kprintf("   long mode / 64-bit paging / 64-bit IDT\n");
+    kprintf("=============================================\n\n");
+
+    fb_init();
+    kprintf("Framebuffer : %s  %dx%d bpp=%d pitch=%d lfb=%p\n",
+            fb.ok ? "VBE" : "none (text mode)",
+            fb.w, fb.h, fb.bpp, fb.pitch, (void *)fb.lfb);
+
+    /* --- long mode proof --- */
+    u64 efer = msr_read(0xC0000080);
+    kprintf("EFER            : 0x%x   LMA=%u LME=%u NXE=%u\n",
+            (u32)efer,
+            (u32)((efer >> 10) & 1),
+            (u32)((efer >> 8) & 1),
+            (u32)((efer >> 11) & 1));
+    kprintf("CS selector     : 0x%x\n", (u32)read_cs());
+    kprintf("RFLAGS          : 0x%x\n", (u32)read_eflags());
+
+    /* --- cpu identity --- */
+    cpuid(0, &a, &b, &c, &d);
+    char vendor[13];
+    *(u32 *)&vendor[0] = b;
+    *(u32 *)&vendor[4] = d;
+    *(u32 *)&vendor[8] = c;
+    vendor[12] = 0;
+    kprintf("CPU vendor      : %s\n", vendor);
+    kprintf("CPUID max leaf  : 0x%x\n", a);
+
+    u32 maxext = 0;
+    cpuid(0x80000000, &maxext, &b, &c, &d);
+    if (maxext >= 0x80000004) {
+        static char brand[49];
+        u32 *bp = (u32 *)brand;
+        for (i = 0; i < 3; i++) {
+            cpuid(0x80000002 + i, &a, &b, &c, &d);
+            bp[i * 4 + 0] = a;
+            bp[i * 4 + 1] = b;
+            bp[i * 4 + 2] = c;
+            bp[i * 4 + 3] = d;
+        }
+        brand[48] = 0;
+        char *p = brand;
+        while (*p == ' ') { p++; }
+        kprintf("CPU brand       : %s\n", p);
+    }
+
+    cpuid(0x80000001, &a, &b, &c, &d);
+    kprintf("Long mode       : %u   NX bit=%u\n",
+            (u32)((d >> 29) & 1), (u32)((d >> 20) & 1));
+
+    /* --- subsystems --- */
+    fpu_init();
+    kprintf("FPU / SSE       : initialized (CR0.MP/NE, CR4.OSFXSR)\n");
+
+    idt_init();
+    kprintf("IDT             : 256 vectors, 64-bit interrupt gates\n");
+
+    mm_init();
+    kprintf("Memory          : total %u frames (%u MiB), used %u frames\n",
+            (u32) mm_total_frames(),
+            (u32) (mm_total_frames() * MM_PAGE_SIZE / (1024 * 1024)),
+            (u32) mm_used_frames());
+    {
+        u64 hb; u32 hu, hf;
+        mm_heap_stats(&hb, &hu, &hf);
+        kprintf("Heap            : alloc %u bytes, used %u blocks, free %u blocks\n",
+                 (u32) hb, hu, hf);
+    }
+
+    acpi_init();
+    kprintf("ACPI            : CPUs=%u  LAPIC=%p  IOAPIC=%u\n",
+            (u32) acpi_cpu_count(),
+            (void *) acpi_lapic_base(),
+            (u32) acpi_ioapic_count());
+    topology_report();
+
+    pic_init();
+    kprintf("PIC             : remapped to 0x20-0x2F, all IRQs masked\n");
+
+    /* Run queues must exist before the APs come online: each AP binds a
+       bootstrap context and starts draining its own queue on wake. */
+    sched_init();
+    smp_init();
+
+    /* Every core now has its own periodic LAPIC timer; with interrupts on,
+       the BSP stops being a polling loop and becomes a real idle core. */
+    cpu_sti();
+    {
+        u64 hb; u32 hu, hf;
+        mm_heap_stats(&hb, &hu, &hf);
+        kprintf("Heap (post-SMP) : alloc %u bytes, used %u blocks, free %u blocks\n",
+                 (u32) hb, hu, hf);
+    }
+
+    kprintf("Sched           : %u cpus, per-CPU run queues + idle tasks registered\n",
+            acpi_cpu_count());
+    kprintf("  placement     : high-prio core=%u  normal-prio core=%u\n",
+            sched_pick_cpu_for(PRIO_HIGH), sched_pick_cpu_for(PRIO_NORMAL));
+
+    kprintf("Kernel base     : 0x20000 (loaded by our own MBR)\n");
+    kprintf("Stack           : 0x200000\n");
+    kprintf("Page tables     : PML4@0x1000 PDPT@0x2000, 1GB huge pages, 0-4GB identity\n\n");
+
+    vga_setcolor(0x0A);
+    kprintf("kernel alive.\n");
+    vga_setcolor(0x0F);
+
+    /* --- Bind the BSP main task and spawn kernel threads --- */
+    {
+        struct task *main = kmalloc(sizeof(struct task));
+        u8 ids[MAX_CPU];
+        u32 nap = 0;
+
+        if (main != 0) {
+            kmemset(main, 0, sizeof(struct task));
+            main->tid      = 0;
+            main->state    = TASK_RUNNING;
+            main->cpu      = 0;
+            main->priority = PRIO_NORMAL;
+            main->last_cpu = 0;
+            sched_bind_current(main, 0);
+        }
+
+        for (i = 0; i < acpi_cpu_count(); i++) {
+            u8 id = acpi_cpu_apic_id(i);
+            if (id != 0 && id != 0xFF && smp_cpu_online(id)) {
+                ids[nap++] = id;
+            }
+        }
+
+        sched_create_task(worker_thread, 0);
+
+        if (nap >= 1) {
+            struct task *mv = sched_create_task(migrated_thread, 0);
+            if (mv != 0) {
+                int rc = sched_migrate(mv, ids[0]);
+                kprintf("Migrate         : tid=%u -> cpu=%u rc=%d (0 = dispatched)\n",
+                        mv->tid, ids[0], rc);
+            }
+        }
+        if (nap >= 2) {
+            struct task *at = sched_create_task_on(ap_thread, ids[1], PRIO_NORMAL);
+            if (at != 0) {
+                kprintf("AP task         : tid=%u pinned to cpu=%u\n", at->tid, ids[1]);
+            }
+        }
+
+        kprintf("Tasks           : worker(BSP) + migrated + apwork created\n\n");
+        udelay_us(400000);
+
+        /* Timer self-test: every online core must have taken ticks from its own
+           LAPIC timer while nobody was sending it IPIs. 400 ms at 100 Hz is
+           ~40 ticks; 10 is the floor that still proves the path is live. */
+        {
+            u32 ok = 0, need = 0;
+            kprintf("Timer ticks     : hz=%u\n", smp_timer_hz());
+            for (i = 0; i < acpi_cpu_count(); i++) {
+                u8 id = acpi_cpu_apic_id(i);
+                if (id == 0xFF || !smp_cpu_online(id)) {
+                    continue;
+                }
+                need++;
+                if (smp_ticks(id) >= 10) {
+                    ok++;
+                }
+                kprintf("  cpu=%u ticks=%u\n", id, (u32)smp_ticks(id));
+            }
+            kprintf("Timer           : %s (%u/%u cores ticked)\n",
+                    (need != 0 && ok == need) ? "PASS" : "FAILED", ok, need);
+        }
+
+        kprintf("CPU stats       : (after 400 ms of cross-core scheduling)\n");
+        cpu_stats_report();
+        kprintf("\n");
+    }
+
+    /* BSP main loop: keep ourselves schedulable, hand the core to the best
+       other task, and halt when nothing else is runnable. The LAPIC timer is
+       running on this core, so hlt never parks the system: every tick either
+       wakes us to re-check the run queue or services a reschedule IPI. */
+    for (;;) {
+        struct task *self = sched_current(0);
+        struct task *next;
+
+        if (self != 0) {
+            sched_enqueue(self);
+            next = sched_pick_next_except(0, self);
+        } else {
+            next = sched_pick_next(0);
+        }
+        if (next != 0) {
+            sched_switch_to(next);
+            continue;
+        }
+        if (self != 0) {
+            sched_cancel(self);
+            self->state = TASK_RUNNING;
+        }
+        cpu_idle();
+    }
+}

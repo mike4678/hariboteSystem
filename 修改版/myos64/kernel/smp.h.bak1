@@ -1,0 +1,55 @@
+#ifndef MYOS_SMP_H
+#define MYOS_SMP_H
+#include "types.h"
+
+/* 64-bit Task State Segment (Intel SDM Vol1 8.7). RSP0/RSP1/RSP2 are kernel
+   stacks used on ring transitions; IST1..IST7 switch stacks on fault vectors. */
+#pragma pack(push, 1)
+struct tss64 {
+    u32  reserved0;
+    u64  rsp0;
+    u64  rsp1;
+    u64  rsp2;
+    u32  reserved1;
+    u64  ist1;
+    u64  ist2;
+    u64  ist3;
+    u64  ist4;
+    u64  ist5;
+    u64  ist6;
+    u64  ist7;
+    u32  reserved2;
+    u16  iomap_base;
+    u8   pad;
+};
+#pragma pack(pop)
+
+/* Per-core private area, indexed by initial APIC id. %gs base points to the
+   current core's slot (IA32_GS_BASE MSR 0xC0000101). */
+struct percpu {
+    u32  apic_id;
+    u32  online;
+    volatile u32 lock;      /* held 1 / free 0 */
+    volatile u32 ipi_count; /* IPIs serviced on this core */
+    u64  idle_ticks;
+    struct tss64 tss;       /* this core's 64-bit TSS */
+};
+
+void smp_init(void);   /* called on the BSP: enumerate and bring up APs */
+void ap_entry(void);   /* trampoline lands here on each AP */
+
+struct percpu *this_cpu(void);
+
+void smp_lock(volatile u32 *lock);
+void smp_unlock(volatile u32 *lock);
+
+void gdt_reload(void);       /* lgdt the C-side GDT (must run per core) */
+u16  tss_selector(u32 id);   /* selector for core `id`'s TSS descriptor */
+
+/* APIC interrupt dispatch (vectors >= 0x80). Called from the ISR stub. */
+void apic_irq_handler(u64 vector);
+
+/* Send a reschedule IPI to every online AP (not self). Scheduler hook. */
+void smp_broadcast_resched(void);
+
+#endif

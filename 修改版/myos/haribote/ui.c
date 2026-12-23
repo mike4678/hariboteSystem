@@ -115,12 +115,18 @@ struct SHEET *gui_open(int eip, char *title, int w, int h, int arg1, char *arg2,
 	struct SHEET *sht = sheet_alloc(shtctl);
 	unsigned char *buf = dwm_buf_alloc(w, h, -1);
 	struct TASK *task = task_alloc();
+	struct TASK *father = task_now();
 	int *gfifo = (int *) memman_alloc_4k(memman, 128 * 4);
 	if (sht == 0 || buf == 0 || task == 0 || gfifo == 0) {
 		kernel_panic("0x0000001A", "MEMORY MANAGEMENT");
 	}
 
+	task->parent = father;
+	task->parent_pid = father ? (int)(father - taskctl->tasks0) : -1;
+
 	sheet_setbuf(sht, buf, w, h, -1);
+	dwm_batch_begin();		/* 建窗 + 任务栏加按钮期间整块提交，避免中途刷屏闪任务栏 */
+	dwm_sync();
 	boxfill8(buf, w, COL8_C6C6C6, 0, 0, w - 1, h - 1); /* 清空回收堆缓冲，避免未绘制区域残留旧像素 */
 	make_window8(buf, w, h, title, 0);
 	sht->task = task;
@@ -152,11 +158,13 @@ struct SHEET *gui_open(int eip, char *title, int w, int h, int arg1, char *arg2,
 	fifo32_init(&task->fifo, 128, gfifo, task);
 	task_run(task, 2, 2);
 	setname(task->name, "app");
+	task_set_cmdline(task, (arg2 != 0 && arg2[0] != 0) ? arg2 : title);
 	sheet_slide(sht, 100, 60);
 	sheet_updown(sht, shtctl->top + 1);
 	taskbar_draw();
 	fifo32_put((struct FIFO32 *) *((int *) 0x0fec), 5000 + (int) (sht - shtctl->sheets0));
 	*ptask = task;
+	dwm_batch_end();
 	return sht;
 }
 
@@ -165,6 +173,7 @@ void gui_close_self(struct SHEET *sht)
 {
 	struct SHTCTL *shtctl = (struct SHTCTL *) *((int *) 0x0fe4);
 	struct FIFO32 *sysfifo = (struct FIFO32 *) *((int *) 0x0fec);
+	sht->flags |= 0x800;	/* close pending: main loop reclaims */
 	fifo32_put(sysfifo, 3000 + (int) (sht - shtctl->sheets0));
 	/* 任务不能 return：asm_end_app 会恢复到已失效的栈并跑飞。
 	   这里原地挂起，由主循环 close_guiwin() 回收（task_sleep + 释放资源）。 */
@@ -206,6 +215,8 @@ static unsigned int clip_cl = 0;
 static char clip_name[64] = "";
 static int clip_isdir = 0;
 static int clip_valid = 0;
+static int clip_iso = 0;
+static char clip_path[96] = "";
 
 struct FMPATH {
 	char name[13];
@@ -226,6 +237,9 @@ struct FMDATA {
 	int elen;
 	char oldname[64];	/* 重命名前的原始文件名 */
 	char msg[48];
+	int vol;
+	char isopath[96];
+	int nodisc;
 	int sb_drag;	/* 1=正在拖拽滚动条滑块 */
 	int sb_off;		/* 按下点相对滑块顶部的 y 偏移 */
 };
@@ -309,6 +323,61 @@ static void fm_icon(unsigned char *buf, int xs, int x, int y, int attr, char *na
 	return;
 }
 
+static void pr_big_icon(unsigned char *buf, int xs, int x, int y, int attr, char *name)
+{
+	if ((attr & 0x10) != 0) {		/* folder 32px */
+		boxfill8(buf, xs, COL8_ffff00, x, y + 5, x + 31, y + 28);
+		boxfill8(buf, xs, COL8_ffff00, x + 2, y + 1, x + 15, y + 5);
+		boxfill8(buf, xs, COL8_848484, x, y + 28, x + 31, y + 28);
+		boxfill8(buf, xs, COL8_848484, x + 31, y + 5, x + 31, y + 28);
+		boxfill8(buf, xs, COL8_ffffff, x + 4, y + 11, x + 27, y + 11);
+		return;
+	}
+	if (uiext(name, ".exe") != 0) {
+		boxfill8(buf, xs, COL8_000000, x, y + 2, x + 31, y + 30);
+		boxfill8(buf, xs, COL8_0080ff, x + 1, y + 3, x + 30, y + 29);
+		boxfill8(buf, xs, COL8_ffffff, x + 1, y + 3, x + 30, y + 9);
+		boxfill8(buf, xs, COL8_000000, x + 1, y + 13, x + 30, y + 13);
+		return;
+	}
+	if (uiext(name, ".sys") != 0) {
+		boxfill8(buf, xs, COL8_848484, x + 1, y + 2, x + 30, y + 30);
+		boxfill8(buf, xs, COL8_c6c6c6, x + 5, y + 6, x + 26, y + 26);
+		boxfill8(buf, xs, COL8_000000, x + 12, y + 12, x + 19, y + 19);
+		return;
+	}
+	if (uiext(name, ".dll") != 0) {
+		boxfill8(buf, xs, COL8_000000, x, y + 2, x + 31, y + 30);
+		boxfill8(buf, xs, COL8_008484, x + 1, y + 3, x + 30, y + 29);
+		boxfill8(buf, xs, COL8_ffffff, x + 6, y + 8, x + 25, y + 14);
+		boxfill8(buf, xs, COL8_ffffff, x + 6, y + 18, x + 25, y + 24);
+		return;
+	}
+	if (uiext(name, ".jpg") != 0 || uiext(name, ".png") != 0 || uiext(name, ".bmp") != 0) {
+		boxfill8(buf, xs, COL8_848484, x + 1, y + 2, x + 30, y + 30);
+		boxfill8(buf, xs, COL8_ffff00, x + 3, y + 4, x + 15, y + 15);
+		boxfill8(buf, xs, COL8_0080ff, x + 17, y + 4, x + 28, y + 15);
+		boxfill8(buf, xs, COL8_ff0000, x + 3, y + 17, x + 15, y + 28);
+		boxfill8(buf, xs, COL8_00ff00, x + 17, y + 17, x + 28, y + 28);
+		return;
+	}
+	if (uiext(name, ".wav") != 0) {
+		boxfill8(buf, xs, COL8_848484, x + 1, y + 2, x + 30, y + 30);
+		boxfill8(buf, xs, COL8_c6c6c6, x + 5, y + 6, x + 26, y + 26);
+		boxfill8(buf, xs, COL8_000000, x + 13, y + 8, x + 15, y + 24);
+		boxfill8(buf, xs, COL8_000000, x + 16, y + 10, x + 23, y + 12);
+		return;
+	}
+	/* text document 32px */
+	boxfill8(buf, xs, COL8_848484, x + 2, y + 2, x + 26, y + 30);
+	boxfill8(buf, xs, COL8_ffffff, x + 3, y + 3, x + 25, y + 29);
+	boxfill8(buf, xs, COL8_ffffff, x + 26, y + 2, x + 30, y + 8);
+	boxfill8(buf, xs, COL8_000000, x + 7, y + 9, x + 21, y + 9);
+	boxfill8(buf, xs, COL8_000000, x + 7, y + 15, x + 21, y + 15);
+	boxfill8(buf, xs, COL8_000000, x + 7, y + 21, x + 17, y + 21);
+	return;
+}
+
 static void fm_button(struct SHEET *sht, int x0, int y0, int w, int h, char *label)
 {
 	boxfill8(sht->buf, sht->bxsize, COL8_c6c6c6, x0, y0, x0 + w - 1, y0 + h - 1);
@@ -379,10 +448,76 @@ static int fm_rowent(struct FMDATA *d, int i, struct FAT32ENT *out)
 }
 
 /* 地址栏里的路径 */
+static void fm_cd_letter(char *s)
+{
+	char cl[4];
+	drv_cd_letter(cl);
+	s[0] = cl[0];
+	s[1] = ':';
+	s[2] = 0;
+	return;
+}
+
+static void fm_iso_full(struct FMDATA *d, char *s, int max)
+{
+	int i = 0, j = 0;
+	char cl[4];
+
+	drv_cd_letter(cl);
+	s[j++] = cl[0];
+	if (j < max - 1) { s[j++] = ':'; }
+	if (j < max - 1) { s[j++] = 0x5c; }
+	while (d->isopath[i] != 0 && j < max - 1) {
+		s[j++] = d->isopath[i++];
+	}
+	s[j] = 0;
+	return;
+}
+
+/* text clipped to maxw pixels (a CJK glyph is 16px) so a long Joliet name
+   never runs into the size column */
+static void fm_text_w(struct SHEET *sht, int x, int y, int c, int b, char *s, int maxw)
+{
+	char t[88];
+	int i = 0, k = 0, w = 0, cw, uc;
+
+	while (s[i] != 0 && k < 84) {
+		uc = (unsigned char) s[i];
+		cw = (uc >= 0x81) ? 16 : 8;
+		if (w + cw > maxw) {
+			break;
+		}
+		if (cw == 16) {
+			if (s[i + 1] == 0) {
+				break;
+			}
+			t[k++] = s[i];
+			t[k++] = s[i + 1];
+			i += 2;
+		} else {
+			t[k++] = s[i];
+			i++;
+		}
+		w += cw;
+	}
+	t[k] = 0;
+	if (k == 0) {
+		t[0] = ' ';
+		t[1] = 0;
+	}
+	boxfill8(sht->buf, sht->bxsize, b, x, y, x + (w > 0 ? w : 8) - 1, y + 15);
+	putcn8_asc(sht->buf, sht->bxsize, x, y, c, t);
+	return;
+}
+
 static void fm_path(struct FMDATA *d, char *s)
 {
 	int i, k, j = 0;
 
+	if (d->vol == 1) {
+		fm_iso_full(d, s, 60);
+		return;
+	}
 	if (d->depth == 0) {
 		for (i = 0; L_FM_PATH_ROOT[i] != 0 && j < 60; i++) {
 			s[j++] = L_FM_PATH_ROOT[i];
@@ -412,6 +547,19 @@ static void fm_status(struct FMDATA *d, char *msg)
 	s[0] = 0;
 	if (msg != 0) {
 		uicat(s, msg);
+	} else if (d->vol == 1 && d->nodisc != 0) {
+		uicat(s, "CD-ROM ");
+		fm_iso_full(d, t, 11);
+		uicat(s, t);
+		uicat(s, "  no disc - insert a disc");
+	} else if (d->vol == 1) {
+		uinum(t, (unsigned int) fm_total(d));
+		uicat(s, t);
+		uicat(s, " CD-ROM object(s)");
+		if (fm_rowent(d, d->sel, &e) != 0) {
+			uicat(s, "    ");
+			uicat(s, e.name);
+		}
 	} else if (d->edit != 0) {
 		uicat(s, (d->edit == 1) ? L_FM_PROMPT_FILE : ((d->edit == 2) ? L_FM_PROMPT_DIR : "Rename: "));
 	} else {
@@ -509,6 +657,38 @@ static void fm_scrollbar(struct FMDATA *d)
 	boxfill8(sht->buf, W, COL8_000000, W - 1, ty, W - 1, ty + th - 1);
 }
 
+/* title follows the active volume: GBK for the fixed part */
+static void fm_vol_title(struct SHEET *sht, int vol, int di)
+{
+	char t[56], cl[4];
+	int n;
+	t[0] = 0xce; t[1] = 0xd2; t[2] = 0xb5; t[3] = 0xc4;
+	t[4] = 0xb5; t[5] = 0xe7; t[6] = 0xc4; t[7] = 0xd4;
+	t[8] = ' '; t[9] = '-'; t[10] = ' ';
+	n = 11;
+	if (vol == 1) {
+		drv_cd_letter(cl);
+		t[n++] = cl[0];
+		t[n++] = ':';
+		t[n++] = ' ';
+		t[n++] = 'C'; t[n++] = 'D'; t[n++] = '-';
+		t[n++] = 'R'; t[n++] = 'O'; t[n++] = 'M';
+	} else {
+		char *tn;
+		drv_letter(di, cl);
+		t[n++] = cl[0];
+		t[n++] = ':';
+		t[n++] = ' ';
+		tn = part_typename(part_get(di)->type);
+		while (tn[0] != 0 && n < 50) {
+			t[n++] = *tn++;
+		}
+	}
+	t[n] = 0;
+	window_set_title(sht, t);
+	return;
+}
+
 static void fm_draw(struct FMDATA *d)
 {
 	struct SHEET *sht = d->sht;
@@ -589,8 +769,12 @@ static void fm_draw(struct FMDATA *d)
 		fg = (row == d->sel) ? COL8_ffffff : COL8_000000;
 		boxfill8(sht->buf, W, bg, LX, y, W - 9, y + 15);
 		fm_icon(sht->buf, W, LX + 6, y, e.attr, e.name);
-		uipad(nm, e.name, 12);
-		putfonts8_asc(sht->buf, W, LX + 28, y, fg, nm);
+		if (d->vol == 1) {
+			fm_text_w(sht, LX + 28, y, fg, bg, e.name, xsz - LX - 34);
+		} else {
+			uipad(nm, e.name, 12);
+			putfonts8_asc(sht->buf, W, LX + 28, y, fg, nm);
+		}
 		if ((e.attr & 0x10) != 0) {
 			putfonts8_asc(sht->buf, W, xsz, y, fg, "<DIR>");
 		} else if (e.name[0] == '.' && e.name[1] == '.') {
@@ -600,6 +784,15 @@ static void fm_draw(struct FMDATA *d)
 			putfonts8_asc(sht->buf, W, xsz, y, (row == d->sel) ? COL8_ffffff : COL8_3c3c3c, sz);
 		}
 		fm_text(sht, xtp, y, fg, bg, fm_typename(&e));
+	}
+	if (d->vol == 1 && d->nodisc != 0) {
+		/* empty drive: say so instead of pretending the disc has no files */
+		putcn8_asc(sht->buf, W, LX + 24, FM_TOP + 34, COL8_808080,
+			(char *) "\xc7\xeb\xb2\xe5\xc8\xeb\xb9\xe2\xc5\xcc");
+		putfonts8_asc(sht->buf, W, LX + 24, FM_TOP + 56, COL8_808080,
+			"Please insert a disc into the drive");
+		putfonts8_asc(sht->buf, W, LX + 24, FM_TOP + 78, COL8_808080,
+			"and press F5 to read it");
 	}
 	fm_scrollbar(d);
 	/* left drive pane */
@@ -615,8 +808,34 @@ static void fm_draw(struct FMDATA *d)
 		if (part_count() == 0) { part_scan(); }
 		dn = part_count();
 		if (dn > 4) { dn = 4; }
-		for (di = 0; di < 8; di++) {
+		for (di = 0; di <= part_count() && di < 8; di++) {
 			ry = dy0 + 22 + di * 18;
+			if (di == part_count()) {
+				/* CD-ROM row: letter + type, same geometry as the disks */
+				char cl[4];
+				if (ry + 16 > st_y - 6) {
+					break;
+				}
+				drv_cd_letter(cl);
+				boxfill8(sht->buf, W, (d->vol == 1) ? COL8_000080 : COL8_ffffff,
+					12, ry, LX - 10, ry + 15);
+				boxfill8(sht->buf, W, COL8_848484, 12, ry + 15, LX - 10, ry + 15);
+				boxfill8(sht->buf, W, COL8_848484, 14, ry + 1, 29, ry + 14);
+				boxfill8(sht->buf, W, COL8_c6c6c6, 15, ry + 2, 28, ry + 13);
+				boxfill8(sht->buf, W, COL8_ffffff, 20, ry + 6, 23, ry + 9);
+				dt[0] = cl[0];
+				dt[1] = ':';
+				dt[2] = 'C';
+				dt[3] = 'D';
+				dt[4] = '-';
+				dt[5] = 'R';
+				dt[6] = 'O';
+				dt[7] = 'M';
+				dt[8] = 0;
+				fm_text_w(sht, 34, ry, (d->vol == 1) ? COL8_ffffff : COL8_000000,
+					(d->vol == 1) ? COL8_000080 : COL8_ffffff, dt, LX - 12 - 34);
+				continue;
+			}
 			if (part_get(di) == 0) { continue; }
 			if (ry + 16 > st_y - 6) {
 				break;
@@ -632,14 +851,26 @@ static void fm_draw(struct FMDATA *d)
 			dt[3] = 0;
 			dw = 0;
 			{
-				char *tn = part_typename(part_get(di)->type);
+				char *tn;
+				int tp = part_get(di)->type;
+				tn = "RAW";
+				if (tp == 0x0b || tp == 0x0c || tp == 0x01 ||
+				    tp == 0x04 || tp == 0x06 || tp == 0x0e) {
+					tn = "FAT32";
+				} else if (tp == 0x07) {
+					tn = "NTFS";
+				} else if (tp == 0x83) {
+					tn = "Linux";
+				} else if (tp == 0xef) {
+					tn = "EFI";
+				}
 				while (tn[dw] != 0 && dw < 12) {
 					dt[3 + dw] = tn[dw];
 					dw++;
 				}
 			}
 			dt[3 + dw] = 0;
-			putfonts8_asc(sht->buf, W, 34, ry, COL8_000000, dt);
+			fm_text_w(sht, 34, ry, COL8_000000, COL8_ffffff, dt, LX - 12 - 34);
 		}
 	}
 
@@ -692,6 +923,40 @@ static void fm_msgset(struct FMDATA *d, char *m, char *extra, int rc)
 /* 刷新列表（按当前目录） */
 static void fm_refresh(struct FMDATA *d)
 {
+	if (d->vol == 1) {
+		int r = iso_sync();
+		d->n = 0;
+		d->nodisc = 0;
+		if (r <= 0) {
+			d->nodisc = 1;
+		} else {
+			int base = 0;
+			if (d->isopath[0] != 0) {
+				struct FAT32ENT up;
+				up.name[0] = '.';
+				up.name[1] = '.';
+				up.name[2] = 0;
+				up.attr = 0x10;
+				up.cluster = 2;
+				up.size = 0;
+				up.cdate = up.ctime = up.adate = 0;
+				up.mdate = up.mtime = 0;
+				d->list[0] = up;
+				base = 1;
+			}
+			d->n = iso_list_ent(d->isopath, &d->list[base], 128 - base);
+			if (d->n < 0) {
+				d->n = 0;
+			}
+			d->n += base;
+		}
+		d->upflag = 0;
+		if (d->sel >= d->n) { d->sel = d->n - 1; }
+		if (d->sel < 0) { d->sel = 0; }
+		if (d->top > d->sel) { d->top = d->sel; }
+		fm_draw(d);
+		return;
+	}
 	d->n = f32_list_at(fm_cwd(d), d->list, 128);
 	d->upflag = (d->depth > 0) ? 1 : 0;
 	if (d->sel >= fm_total(d)) {
@@ -711,6 +976,36 @@ static void fm_enter(struct FMDATA *d, struct FAT32ENT *e)
 {
 	int i;
 
+	if (d->vol == 1) {
+		int n;
+		if ((e->attr & 0x10) == 0) {
+			return;
+		}
+		if (e->name[0] == '.' && e->name[1] == '.') {
+			n = 0;
+			while (d->isopath[n] != 0) { n++; }
+			while (n > 0 && d->isopath[n - 1] != 0x5c) { n--; }
+			if (n > 0) { n--; }
+			d->isopath[n] = 0;
+			d->sel = 0;
+			d->top = 0;
+			d->msg[0] = 0;
+			fm_refresh(d);
+			return;
+		}
+		n = 0;
+		while (d->isopath[n] != 0) { n++; }
+		if (n > 0 && n < 92) { d->isopath[n++] = 0x5c; }
+		for (i = 0; e->name[i] != 0 && n < 92; i++) {
+			d->isopath[n++] = e->name[i];
+		}
+		d->isopath[n] = 0;
+		d->sel = 0;
+		d->top = 0;
+		d->msg[0] = 0;
+		fm_refresh(d);
+		return;
+	}
 	if ((e->attr & 0x10) == 0 || e->cluster < 2) {
 		return;
 	}
@@ -745,6 +1040,8 @@ static void fm_enter(struct FMDATA *d, struct FAT32ENT *e)
 static void fm_open_sel(struct FMDATA *d)
 {
 	struct FAT32ENT e;
+	int i;
+
 
 	if (fm_rowent(d, d->sel, &e) == 0) {
 		return;
@@ -752,6 +1049,36 @@ static void fm_open_sel(struct FMDATA *d)
 	d->msg[0] = 0;
 	if ((e.attr & 0x10) != 0) {
 		fm_enter(d, &e);
+		return;
+	}
+	if (d->vol == 1) {
+		char fp[110];
+		if (iso_sync() <= 0) {
+			d->nodisc = 1;
+			fm_draw(d);
+			return;
+		}
+		fm_iso_full(d, fp, 108);
+		i = 0;
+		while (fp[i] != 0) { i++; }
+		if (i < 105 && fp[i - 1] != 0x5c) { fp[i++] = 0x5c; }
+		{
+			int m;
+			for (m = 0; e.name[m] != 0 && i < 108; m++) {
+				fp[i++] = e.name[m];
+			}
+		}
+		fp[i] = 0;
+		if (uiext(e.name, ".exe") != 0) {
+			fm_exec(d->sht, fp);
+		} else {
+			char rp[96];
+			int m = 2, k = 0;
+			while (fp[m] != 0 && k < 95) { rp[k++] = fp[m++]; }
+			rp[k] = 0;
+			ui_open_view_iso(rp, e.name);
+		}
+		fm_draw(d);
 		return;
 	}
 	if (uiext(e.name, ".exe") != 0) {
@@ -771,6 +1098,7 @@ static void fm_open_sel(struct FMDATA *d)
 static void fm_view_sel(struct FMDATA *d)
 {
 	struct FAT32ENT e;
+	int i;
 
 	if (fm_rowent(d, d->sel, &e) == 0) {
 		return;
@@ -778,6 +1106,31 @@ static void fm_view_sel(struct FMDATA *d)
 	d->msg[0] = 0;
 	if ((e.attr & 0x10) != 0) {
 		fm_enter(d, &e);
+		return;
+	}
+	if (d->vol == 1) {
+		char fp[110], rp[96];
+		int m = 3, k = 0;
+		if (iso_sync() <= 0) {
+			d->nodisc = 1;
+			fm_draw(d);
+			return;
+		}
+		fm_iso_full(d, fp, 108);
+		i = 0;
+		while (fp[i] != 0) { i++; }
+		if (i < 105 && fp[i - 1] != 0x5c) { fp[i++] = 0x5c; }
+		{
+			int j;
+			for (j = 0; e.name[j] != 0 && i < 108; j++) {
+				fp[i++] = e.name[j];
+			}
+		}
+		fp[i] = 0;
+		while (fp[m] != 0 && k < 95) { rp[k++] = fp[m++]; }
+		rp[k] = 0;
+		ui_open_view_iso(rp, e.name);
+		fm_draw(d);
 		return;
 	}
 	ui_open_view_ex(e.name, fm_cwd(d));
@@ -788,6 +1141,11 @@ static void fm_view_sel(struct FMDATA *d)
 /* 新建：进入输入名字的状态 */
 static void fm_new(struct FMDATA *d, int kind)
 {
+	if (d->vol == 1) {
+		uipad(d->msg, "CD-ROM is read-only", 47);
+		fm_draw(d);
+		return;
+	}
 	d->edit = kind;
 	d->elen = 0;
 	d->ename[0] = 0;
@@ -803,6 +1161,11 @@ static void fm_start_rename(struct FMDATA *d)
 	struct FAT32ENT e;
 	int n = 0;
 
+	if (d->vol == 1) {
+		uipad(d->msg, "CD-ROM is read-only", 47);
+		fm_draw(d);
+		return;
+	}
 	if (fm_rowent(d, d->sel, &e) == 0) {
 		return;
 	}
@@ -895,6 +1258,11 @@ static void fm_delete_sel(struct FMDATA *d)
 	struct FAT32ENT e;
 	int rc;
 
+	if (d->vol == 1) {
+		uipad(d->msg, "CD-ROM is read-only", 47);
+		fm_draw(d);
+		return;
+	}
 	if (fm_rowent(d, d->sel, &e) == 0) {
 		return;
 	}
@@ -924,6 +1292,32 @@ static void fm_copy_sel(struct FMDATA *d)
 	if (e.name[0] == '.' && e.name[1] == '.') {
 		return;
 	}
+	if (d->vol == 1) {
+		int k = 0, m;
+		if (iso_sync() <= 0) {
+			d->nodisc = 1;
+			fm_draw(d);
+			return;
+		}
+		clip_iso = 1;
+		clip_cl = 0;
+		while (d->isopath[k] != 0 && k < 90) {
+			clip_path[k] = d->isopath[k];
+			k++;
+		}
+		if (k > 0 && k < 92) { clip_path[k++] = 0x5c; }
+		for (m = 0; e.name[m] != 0 && k < 94; m++) {
+			clip_path[k++] = e.name[m];
+		}
+		clip_path[k] = 0;
+		strncpy(clip_name, e.name, 63);
+		clip_name[63] = 0;
+		clip_isdir = ((e.attr & 0x10) != 0);
+		clip_valid = 1;
+		fm_msgset(d, (char *) L_MN_COPY, e.name, 0);
+		return;
+	}
+	clip_iso = 0;
 	clip_cl = fm_cwd(d);
 	strncpy(clip_name, e.name, 63);
 	clip_name[63] = 0;
@@ -941,6 +1335,38 @@ static void fm_paste_sel(struct FMDATA *d)
 	unsigned char *data;
 
 	if (clip_valid == 0) {
+		return;
+	}
+	if (d->vol == 1) {
+		uipad(d->msg, "CD-ROM is read-only: paste into C:", 47);
+		fm_draw(d);
+		return;
+	}
+	if (clip_iso != 0) {
+		unsigned char *dat;
+		int sz = 0, alc = 0, prc;
+		if (clip_isdir != 0) {
+			uipad(d->msg, "CD folder: copy the files inside", 47);
+			return;
+		}
+		if (iso_sync() <= 0) {
+			d->nodisc = 1;
+			fm_draw(d);
+			return;
+		}
+		dat = iso_load(clip_path, &sz, &alc);
+		if (dat == 0) {
+			uipad(d->msg, (char *) L_FM_ERR, 47);
+			return;
+		}
+		prc = f32_create_at(fm_cwd(d), clip_name, (char *) dat, sz);
+		memman_free_4k((struct MEMMAN *) MEMMAN_ADDR, (int) dat, (unsigned int) alc);
+		if (prc != 0) {
+			uipad(d->msg, (char *) L_FM_ERR, 47);
+		} else {
+			fm_msgset(d, "Copied", clip_name, 0);
+			fm_refresh(d);
+		}
 		return;
 	}
 	if (f32_find_at(fm_cwd(d), clip_name, &e) != 0) {
@@ -985,11 +1411,11 @@ static void fm_menu(struct FMDATA *d, int mx, int my)
 	items[n] = L_MN_OPEN;
 	ids[n] = MI_OPEN;
 	n++;
-	items[n] = "Properties";
+	items[n] = L_MN_PROP;
 	ids[n] = MI_PROP;
 	n++;
 	if (isdot == 0) {
-		items[n] = "Rename";
+		items[n] = L_MN_RENAME;
 		ids[n] = MI_RENAME;
 		n++;
 	}
@@ -1105,11 +1531,11 @@ static void fm_menu_act(struct FMDATA *d, int id)
 
 /* ================= 文件属性窗口 ================= */
 #define PR_W	360
-#define PR_H	320
+#define PR_H	358
 #define PR_FLAG_X0	16
 #define PR_FLAG_DX	80
 #define PR_FLAG_Y	238
-#define PR_NAME_X	52
+#define PR_NAME_X	58
 #define PR_NAME_Y	28
 #define PR_NAME_H	22
 
@@ -1117,19 +1543,34 @@ static char pr_path[128];
 static char pr_name[64];		/* 打开时的原始文件名 */
 static char pr_edit[64];		/* 编辑中的文件名（确认后等价右键重命名） */
 static char pr_err[48];			/* 底部状态/错误提示 */
-static struct FMDATA *pr_fm = 0;	/* 回写后刷新所在文件管理器 */
+static struct FMDATA *pr_fm = 0;
+static int pr_tab = 0;	/* 回写后刷新所在文件管理器 */
 static struct { int bit; char *lab; } pr_flags[4] = {
-	{0x01, "Read-only"}, {0x02, "Hidden"}, {0x04, "System"}, {0x20, "Archive"}
+	{0x01, 0}, {0x02, 0}, {0x04, 0}, {0x20, 0}
 };
+
+static void pr_comma(unsigned int v, char *b)
+{
+	char tmp[16]; int n = 0, k = 0;
+	if (v == 0) { b[0] = '0'; b[1] = 0; return; }
+	while (v > 0) { tmp[n++] = '0' + (v % 10); v /= 10; }
+	while (n > 0) {
+		b[k++] = tmp[--n];
+		if (n > 0 && n % 3 == 0) { b[k++] = ','; }
+	}
+	b[k] = 0;
+}
 
 static void pr_fmt_size(unsigned int bytes, char *out)
 {
+	char c[16];
+	pr_comma(bytes, c);
 	if (bytes >= 1048576) {
-		sprintf(out, "%u MB (%u bytes)", bytes / 1048576, bytes);
+		sprintf(out, "%u MB (%s �ֽ�)", bytes / 1048576, c);
 	} else if (bytes >= 1024) {
-		sprintf(out, "%u KB (%u bytes)", bytes / 1024, bytes);
+		sprintf(out, "%u KB (%s �ֽ�)", bytes / 1024, c);
 	} else {
-		sprintf(out, "%u bytes", bytes);
+		sprintf(out, "%u �ֽ� (%u �ֽ�)", bytes, bytes);
 	}
 }
 
@@ -1137,7 +1578,7 @@ static void pr_dt_str(unsigned int datew, unsigned int timew, char *out)
 {
 	int y, mo, d, h, mi, s;
 	if (datew == 0) {
-		sprintf(out, "N/A");
+		sprintf(out, "-");
 		return;
 	}
 	y = ((datew >> 9) & 0x7f) + 1980;
@@ -1146,20 +1587,20 @@ static void pr_dt_str(unsigned int datew, unsigned int timew, char *out)
 	h = (timew >> 11) & 0x1f;
 	mi = (timew >> 5) & 0x3f;
 	s = (timew & 0x1f) * 2;
-	sprintf(out, "%04d-%02d-%02d %02d:%02d:%02d", y, mo, d, h, mi, s);
+	sprintf(out, "%d��%d��%d�գ�%02d:%02d:%02d", y, mo, d, h, mi, s);
 }
 
 static void pr_date_str(unsigned int datew, char *out)
 {
 	int y, mo, d;
 	if (datew == 0) {
-		sprintf(out, "N/A");
+		sprintf(out, "-");
 		return;
 	}
 	y = ((datew >> 9) & 0x7f) + 1980;
 	mo = (datew >> 5) & 0xf;
 	d = datew & 0x1f;
-	sprintf(out, "%04d-%02d-%02d", y, mo, d);
+	sprintf(out, "%d��%d��%d��", y, mo, d);
 }
 
 static void pr_draw(struct SHEET *sht, struct FAT32ENT *e)
@@ -1169,78 +1610,145 @@ static void pr_draw(struct SHEET *sht, struct FAT32ENT *e)
 	int y, k, x;
 
 	boxfill8(sht->buf, sht->bxsize, COL8_ffffff, 8, 26, PR_W - 9, PR_H - 26);
-	/* 类型图标：按编辑中的文件名后缀给出对应图标 */
-	fm_icon(sht->buf, sht->bxsize, 16, PR_NAME_Y + 3, e->attr, pr_edit);
-	/* 文件名输入框（可编辑，确认后等价右键重命名） */
-	boxfill8(sht->buf, sht->bxsize, COL8_ffffff, PR_NAME_X, PR_NAME_Y, PR_W - 16, PR_NAME_Y + PR_NAME_H);
-	boxfill8(sht->buf, sht->bxsize, COL8_848484, PR_NAME_X, PR_NAME_Y, PR_W - 16, PR_NAME_Y);
-	boxfill8(sht->buf, sht->bxsize, COL8_848484, PR_NAME_X, PR_NAME_Y + PR_NAME_H, PR_W - 16, PR_NAME_Y + PR_NAME_H);
-	boxfill8(sht->buf, sht->bxsize, COL8_848484, PR_NAME_X, PR_NAME_Y, PR_NAME_X, PR_NAME_Y + PR_NAME_H);
-	boxfill8(sht->buf, sht->bxsize, COL8_848484, PR_W - 16, PR_NAME_Y, PR_W - 16, PR_NAME_Y + PR_NAME_H);
-	fm_text(sht, PR_NAME_X + 5, PR_NAME_Y + 4, COL8_000000, COL8_ffffff, pr_edit);
 
-	y = 56;
-	fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, "Type:");
-	fm_text(sht, 120, y, COL8_000000, COL8_ffffff, fm_typename(e));
-	y += 20;
-	fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, "Location:");
-	fm_text(sht, 120, y, COL8_000000, COL8_ffffff, pr_path);
-	y += 20;
-	fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, "Size:");
-	pr_fmt_size(e->size, s);
-	fm_text(sht, 120, y, COL8_000000, COL8_ffffff, s);
-	y += 20;
-	occ = ((e->size + 511) / 512) * 512;
-	fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, "On disk:");
-	pr_fmt_size(occ, s);
-	fm_text(sht, 120, y, COL8_000000, COL8_ffffff, s);
-	y += 20;
+	/* ---- tab strip ---- */
 	{
-		char t[24];
-		pr_dt_str(e->cdate, e->ctime, t);
-		fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, "Created:");
-		fm_text(sht, 120, y, COL8_000000, COL8_ffffff, t);
-	}
-	y += 20;
-	{
-		char t[24];
-		pr_dt_str(e->mdate, e->mtime, t);
-		fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, "Modified:");
-		fm_text(sht, 120, y, COL8_000000, COL8_ffffff, t);
-	}
-	y += 20;
-	{
-		char t[16];
-		pr_date_str(e->adate, t);
-		fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, "Accessed:");
-		fm_text(sht, 120, y, COL8_000000, COL8_ffffff, t);
-	}
-
-	y = PR_FLAG_Y - 22;
-	fm_text(sht, 16, y, COL8_000000, COL8_ffffff, "Attributes:");
-	y = PR_FLAG_Y;
-	for (k = 0; k < 4; k++) {
-		x = PR_FLAG_X0 + k * PR_FLAG_DX;
-		boxfill8(sht->buf, sht->bxsize, COL8_ffffff, x, y, x + 11, y + 11);
-		boxfill8(sht->buf, sht->bxsize, COL8_848484, x, y, x + 11, y + 11);
-		if ((e->attr & pr_flags[k].bit) != 0) {
-			boxfill8(sht->buf, sht->bxsize, COL8_000080, x + 2, y + 2, x + 9, y + 9);
+		char *tl[3] = { L_PR_TAB_GENERAL, "\xB0\xB2\xC8\xAB", "\xCF\xEA\xCF\xB8\xD0\xC5\xCF\xA2" };
+		int tx[3] = { 16, 128, 240 };
+		for (k = 0; k < 3; k++) {
+			int active = (pr_tab == k);
+			boxfill8(sht->buf, sht->bxsize, active ? COL8_ffffff : COL8_c6c6c6,
+					tx[k], 28, tx[k] + 106, 50);
+			boxfill8(sht->buf, sht->bxsize, COL8_848484, tx[k], 28, tx[k] + 106, 28);
+			boxfill8(sht->buf, sht->bxsize, COL8_848484, tx[k], 50, tx[k] + 106, 50);
+			boxfill8(sht->buf, sht->bxsize, COL8_848484, tx[k], 28, tx[k], 50);
+			boxfill8(sht->buf, sht->bxsize, COL8_848484, tx[k] + 106, 28, tx[k] + 106, 50);
+			fm_text(sht, tx[k] + 8, 34, COL8_000000, active ? COL8_ffffff : COL8_c6c6c6, tl[k]);
 		}
-		fm_text(sht, x + 16, y - 2, COL8_000000, COL8_ffffff, pr_flags[k].lab);
 	}
 
-	/* 底部状态 / 错误提示（重名、非法名字等） */
-	if (pr_err[0] != 0) {
-		fm_text(sht, 16, PR_FLAG_Y + 22, COL8_ff0000, COL8_ffffff, pr_err);
+	if (pr_tab == 0) {
+		pr_big_icon(sht->buf, sht->bxsize, 16, 56, e->attr, pr_edit);
+		boxfill8(sht->buf, sht->bxsize, COL8_ffffff, PR_NAME_X, 58, PR_W - 16, 80);
+		boxfill8(sht->buf, sht->bxsize, COL8_848484, PR_NAME_X, 58, PR_W - 16, 58);
+		boxfill8(sht->buf, sht->bxsize, COL8_848484, PR_NAME_X, 80, PR_W - 16, 80);
+		boxfill8(sht->buf, sht->bxsize, COL8_848484, PR_NAME_X, 58, PR_NAME_X, 80);
+		boxfill8(sht->buf, sht->bxsize, COL8_848484, PR_W - 16, 58, PR_W - 16, 80);
+		fm_text(sht, PR_NAME_X + 5, 62, COL8_000000, COL8_ffffff, pr_edit);
+
+		y = 100;
+		fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, L_PR_TYPE);
+		fm_text(sht, 120, y, COL8_000000, COL8_ffffff, fm_typename(e));
+		y += 20;
+		fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, L_PR_LOC);
+		fm_text(sht, 120, y, COL8_000000, COL8_ffffff, pr_path);
+		y += 20;
+		fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, L_PR_SIZE);
+		pr_fmt_size(e->size, s);
+		fm_text(sht, 120, y, COL8_000000, COL8_ffffff, s);
+		y += 20;
+		occ = ((e->size + 511) / 512) * 512;
+		fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, L_PR_DISK);
+		pr_fmt_size(occ, s);
+		fm_text(sht, 120, y, COL8_000000, COL8_ffffff, s);
+		y += 20;
+		{
+			char t[24];
+			pr_dt_str(e->cdate, e->ctime, t);
+			fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, L_PR_CREATED);
+			fm_text(sht, 120, y, COL8_000000, COL8_ffffff, t);
+		}
+		y += 20;
+		{
+			char t[24];
+			pr_dt_str(e->mdate, e->mtime, t);
+			fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, L_PR_MODIFIED);
+			fm_text(sht, 120, y, COL8_000000, COL8_ffffff, t);
+		}
+		y += 20;
+		{
+			char t[16];
+			pr_date_str(e->adate, t);
+			fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, L_PR_ACCESSED);
+			fm_text(sht, 120, y, COL8_000000, COL8_ffffff, t);
+		}
+
+		fm_text(sht, 16, 244, COL8_3c3c3c, COL8_ffffff, L_PR_OPENWITH);
+		fm_text(sht, 120, 244, COL8_000000, COL8_ffffff, fm_typename(e));
+		fm_button(sht, 250, 238, 92, 22, "\xB8\xFC\xB8\xC4(C)...");
+		fm_button(sht, 250, 262, 92, 22, "\xB8\xDF\xBC\xB6(D)...");
+
+		fm_text(sht, 16, 296, COL8_000000, COL8_ffffff, L_PR_ATTR);
+		for (k = 0; k < 4; k++) {
+			x = 16 + k * 80;
+			boxfill8(sht->buf, sht->bxsize, COL8_ffffff, x, 296, x + 11, 307);
+			boxfill8(sht->buf, sht->bxsize, COL8_848484, x, 296, x + 11, 307);
+			if ((e->attr & pr_flags[k].bit) != 0) {
+				boxfill8(sht->buf, sht->bxsize, COL8_000080, x + 2, 298, x + 9, 305);
+			}
+			fm_text(sht, x + 16, 294, COL8_000000, COL8_ffffff, pr_flags[k].lab);
+		}
+
+		if (pr_err[0] != 0) {
+			fm_text(sht, 16, 318, COL8_ff0000, COL8_ffffff, pr_err);
+		}
+	} else if (pr_tab == 1) {
+		fm_text(sht, 16, 64, COL8_3c3c3c, COL8_ffffff, "\xD7\xE9\xBB\xF2\xD3\xC3\xBB\xA7\xC3\xFB");
+		boxfill8(sht->buf, sht->bxsize, COL8_ffffff, 16, 86, 344, 150);
+		boxfill8(sht->buf, sht->bxsize, COL8_848484, 16, 86, 344, 86);
+		boxfill8(sht->buf, sht->bxsize, COL8_848484, 16, 150, 344, 150);
+		boxfill8(sht->buf, sht->bxsize, COL8_848484, 16, 86, 16, 150);
+		boxfill8(sht->buf, sht->bxsize, COL8_848484, 344, 86, 344, 150);
+		fm_text(sht, 28, 98, COL8_000000, COL8_ffffff, "Administrators");
+		fm_text(sht, 200, 98, COL8_000000, COL8_ffffff, "\xB6\xC1\xC8\xA1");
+		fm_text(sht, 28, 122, COL8_000000, COL8_ffffff, "Users");
+		fm_text(sht, 200, 122, COL8_000000, COL8_ffffff, "\xB6\xC1\xC8\xA1 \xD0\xB4\xC8\xEB");
+		fm_text(sht, 16, 176, COL8_3c3c3c, COL8_ffffff, "\xB0\xB2\xC8\xAB\xC9\xE8\xD6\xC3\xA3\xA8\xD6\xBB\xB6\xC1\xCA\xBE\xC0\xFD\xA3\xA9");
+	} else {
+		y = 64;
+		fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, L_PR_TYPE);
+		fm_text(sht, 120, y, COL8_000000, COL8_ffffff, fm_typename(e));
+		y += 22;
+		fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, L_PR_LOC);
+		fm_text(sht, 120, y, COL8_000000, COL8_ffffff, pr_path);
+		y += 22;
+		fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, L_PR_SIZE);
+		pr_fmt_size(e->size, s);
+		fm_text(sht, 120, y, COL8_000000, COL8_ffffff, s);
+		y += 22;
+		occ = ((e->size + 511) / 512) * 512;
+		fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, L_PR_DISK);
+		pr_fmt_size(occ, s);
+		fm_text(sht, 120, y, COL8_000000, COL8_ffffff, s);
+		y += 22;
+		fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, "\xB0\xE6\xB1\xBE");
+		fm_text(sht, 120, y, COL8_000000, COL8_ffffff, "1.0");
+		y += 22;
+		fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, "\xCE\xC4\xBC\xFE\xCB\xB5\xC3\xF7");
+		fm_text(sht, 120, y, COL8_000000, COL8_ffffff, "-");
+		y += 22;
+		{
+			char t[24];
+			pr_dt_str(e->cdate, e->ctime, t);
+			fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, L_PR_CREATED);
+			fm_text(sht, 120, y, COL8_000000, COL8_ffffff, t);
+		}
+		y += 22;
+		{
+			char t[24];
+			pr_dt_str(e->mdate, e->mtime, t);
+			fm_text(sht, 16, y, COL8_3c3c3c, COL8_ffffff, L_PR_MODIFIED);
+			fm_text(sht, 120, y, COL8_000000, COL8_ffffff, t);
+		}
 	}
 
-	fm_button(sht, PR_W - 96, PR_H - 38, 80, 24, "OK");
+	fm_button(sht, 88, PR_H - 38, 80, 24, L_PR_APPLY);
+	fm_button(sht, 176, PR_H - 38, 80, 24, L_PR_CANCEL);
+	fm_button(sht, PR_W - 96, PR_H - 38, 80, 24, L_PR_OK);
 	sheet_refresh(sht, 3, 24, PR_W - 3, PR_H - 3);
 	return;
 }
 
-/* 提交属性改动：先写属性，再按编辑名重命名（等价右键重命名）。
- * 返回 1=已提交关闭；0=留窗（有错误）。 */
 static int pr_commit(struct SHEET *sht, unsigned int cl, struct FAT32ENT *e)
 {
 	int rc;
@@ -1254,11 +1762,11 @@ static int pr_commit(struct SHEET *sht, unsigned int cl, struct FAT32ENT *e)
 	rc = f32_rename_at(cl, pr_name, pr_edit);
 	if (rc != 0) {
 		if (rc == -4) {
-			strncpy(pr_err, "Name already exists", 47);
+			strncpy(pr_err, L_PR_ERR_EXIST, 47);
 		} else if (rc == -2) {
-			strncpy(pr_err, "Invalid file name", 47);
+			strncpy(pr_err, L_PR_ERR_NAME, 47);
 		} else {
-			strncpy(pr_err, "Rename failed", 47);
+			strncpy(pr_err, L_PR_ERR_RENAME, 47);
 		}
 		pr_err[47] = 0;
 		return 0;
@@ -1277,7 +1785,7 @@ static void prop_task(struct SHEET *sht, int dummy, char *arg)
 {
 	struct TASK *task = task_now();
 	struct FAT32ENT e;
-	int msg, x, y, k, hitok;
+	int msg, x, y, k;
 	unsigned int cl = (unsigned int) dummy;
 
 	task->cons = 0;
@@ -1286,6 +1794,11 @@ static void prop_task(struct SHEET *sht, int dummy, char *arg)
 		gui_close_self(sht);
 	}
 	pr_err[0] = 0;
+	pr_flags[0].lab = L_PR_RO;
+	pr_flags[1].lab = L_PR_HID;
+	pr_flags[2].lab = L_PR_SYS;
+	pr_flags[3].lab = L_PR_ARC;
+	pr_tab = 0;
 	pr_draw(sht, &e);
 
 	for (;;) {
@@ -1301,21 +1814,42 @@ static void prop_task(struct SHEET *sht, int dummy, char *arg)
 				x = fifo32_get(&task->fifo);
 				y = fifo32_get(&task->fifo);
 				io_sti();
-				hitok = (x >= PR_W - 96 && x < PR_W - 16 && y >= PR_H - 38 && y < PR_H - 14);
-				if (hitok) {
-					if (pr_commit(sht, cl, &e) != 0) {
-						gui_close_self(sht);
-					} else {
-						pr_draw(sht, &e);
-					}
+				if (y >= 28 && y < 50) {
+					if (x >= 16 && x < 126) { pr_tab = 0; }
+					else if (x >= 128 && x < 238) { pr_tab = 1; }
+					else if (x >= 240 && x < 346) { pr_tab = 2; }
+					pr_draw(sht, &e);
 					continue;
 				}
-				for (k = 0; k < 4; k++) {
-					int fx = PR_FLAG_X0 + k * PR_FLAG_DX;
-					if (x >= fx && x < fx + 12 && y >= PR_FLAG_Y && y < PR_FLAG_Y + 12) {
-						e.attr ^= pr_flags[k].bit;
-						pr_draw(sht, &e);
-						break;
+				if (pr_tab != 0) { continue; }
+				{
+					int happly = (x >= 88 && x < 168 && y >= PR_H - 38 && y < PR_H - 14);
+					int hcancel = (x >= 176 && x < 256 && y >= PR_H - 38 && y < PR_H - 14);
+					int hok = (x >= PR_W - 96 && x < PR_W - 16 && y >= PR_H - 38 && y < PR_H - 14);
+					if (happly) {
+						if (pr_commit(sht, cl, &e) != 0) { pr_draw(sht, &e); }
+						continue;
+					}
+					if (hcancel) {
+						f32_set_attr_at(cl, pr_name, 0xff, e.attr);
+						gui_close_self(sht);
+						continue;
+					}
+					if (hok) {
+						if (pr_commit(sht, cl, &e) != 0) {
+							gui_close_self(sht);
+						} else {
+							pr_draw(sht, &e);
+						}
+						continue;
+					}
+					for (k = 0; k < 4; k++) {
+						int fx = 16 + k * 80;
+						if (x >= fx && x < fx + 12 && y >= 296 && y < 308) {
+							e.attr ^= pr_flags[k].bit;
+							pr_draw(sht, &e);
+							break;
+						}
 					}
 				}
 			} else if (msg == 0x2003 || msg == 4) {
@@ -1324,6 +1858,7 @@ static void prop_task(struct SHEET *sht, int dummy, char *arg)
 				gui_close_self(sht);
 			} else if (256 <= msg && msg <= 511) {
 				int c = msg - 256;
+				if (pr_tab != 0) { continue; }
 				if (c == 0x1b) {				/* ESC：回写属性后关闭 */
 					f32_set_attr_at(cl, pr_name, 0xff, e.attr);
 					gui_close_self(sht);
@@ -1374,7 +1909,7 @@ static void fm_prop_sel(struct FMDATA *d)
 	pr_edit[63] = 0;
 	pr_fm = d;
 	fm_path(d, pr_path);
-	gui_open((int) &prop_task, "Properties", PR_W, PR_H, (int) fm_cwd(d), pr_name, &task);
+	gui_open((int) &prop_task, L_MN_PROP, PR_W, PR_H, (int) fm_cwd(d), pr_name, &task);
 	return;
 }
 
@@ -1398,6 +1933,9 @@ void fm_task(struct SHEET *sht, int dummy, char *arg)
 	d.sb_drag = 0;
 	d.sb_off = 0;
 	d.rows = 14;
+	d.vol = 0;
+	d.isopath[0] = 0;
+	d.nodisc = 0;
 	d.ltick = -1000;
 	d.lrow = -1;
 	d.stk[0].cl = f32_root();
@@ -1463,7 +2001,16 @@ void fm_task(struct SHEET *sht, int dummy, char *arg)
 					} else if (194 <= x && x < 252) {
 						fm_refresh(&d);
 					} else if (256 <= x && x < 314) {
-						if (d.depth > 0) {
+						if (d.vol == 1) {
+							int n = 0;
+							while (d.isopath[n] != 0) { n++; }
+							while (n > 0 && d.isopath[n - 1] != 0x5c) { n--; }
+							if (n > 0) { n--; }
+							d.isopath[n] = 0;
+							d.sel = 0;
+							d.top = 0;
+							fm_refresh(&d);
+						} else if (d.depth > 0) {
 							d.depth--;
 							d.sel = 0;
 							d.top = 0;
@@ -1475,14 +2022,27 @@ void fm_task(struct SHEET *sht, int dummy, char *arg)
 				/* 左侧驱动器栏：点击切换盘符/分区（复用 part_mount 重新挂载） */
 				if (x < 106 && y >= FM_TOP - 2) {
 					di = (y - (FM_TOP - 2) - 22) / 18;
-					if (di >= 0 && di < part_count()) {
+					if (di >= 0 && di == part_count()) {
+						/* switch to the optical drive: mount or show the prompt */
+						d.vol = 1;
+						d.depth = 0;
+						d.isopath[0] = 0;
+						d.sel = 0;
+						d.top = 0;
+						d.msg[0] = 0;
+						iso_sync();
+						fm_vol_title(sht, 1, 0);
+						fm_refresh(&d);
+					} else if (di >= 0 && di < part_count()) {
 						if (part_mount(di) == 0) {
+							d.vol = 0;
 							d.depth = 0;
 							d.sel = 0;
 							d.top = 0;
 							d.stk[0].cl = f32_root();
 							d.msg[0] = 0;
 						}
+						fm_vol_title(sht, 0, di);
 						fm_refresh(&d);
 					}
 					continue;
@@ -1852,6 +2412,39 @@ void ui_open_tasks(void)
 #define VW_ROWS	17
 #define VW_COLS	58
 
+static unsigned char *g_view_src = 0;
+static int g_view_len = 0;
+static int g_view_alloc = 0;
+
+/* give the compositor a couple of ticks before the first paint: a window
+   drawn in the very tick it was created has been seen to trip DWM */
+static void view_settle(struct TASK *task, int msgslot)
+{
+	struct TIMER *tv;
+	int msg;
+	tv = timer_alloc();
+	if (tv == 0) {
+		return;
+	}
+	timer_init(tv, &task->fifo, msgslot);
+	timer_settime(tv, 4);
+	for (;;) {
+		io_cli();
+		if (fifo32_status(&task->fifo) == 0) {
+			task_sleep(task);
+			io_sti();
+		} else {
+			msg = fifo32_get(&task->fifo);
+			io_sti();
+			if (msg == msgslot) {
+				break;
+			}
+		}
+	}
+	timer_free(tv);
+	return;
+}
+
 void view_task(struct SHEET *sht, int dummy, char *name)
 {
 	struct TASK *task = task_now();
@@ -1859,6 +2452,7 @@ void view_task(struct SHEET *sht, int dummy, char *name)
 	unsigned char *p = 0;
 	int size = 0, top = 0, rows = 0, msg, i;
 	int v_drag = 0, v_off = 0;
+	int allocsz = 0;
 	unsigned int dircl;
 	char line[VW_COLS + 2];
 	char title[32];
@@ -1874,7 +2468,16 @@ void view_task(struct SHEET *sht, int dummy, char *name)
 	title[i] = 0;
 	make_window8(sht->buf, sht->bxsize, sht->bysize, title, 0);
 
-	p = f32_read_at(dircl, name, &size);
+	if (dummy == -1) {
+		/* opened straight from a disc: iso_load already read it into RAM */
+		p = g_view_src;
+		size = g_view_len;
+		allocsz = g_view_alloc;
+		g_view_src = 0;
+	} else {
+		p = f32_read_at(dircl, name, &size);
+		allocsz = size;
+	}
 	if (p == 0) {
 		putcn8_asc_sht(sht, 20, 40, COL8_ff0000, COL8_000000, L_VIEW_NF, 0);
 	} else {
@@ -1887,6 +2490,7 @@ void view_task(struct SHEET *sht, int dummy, char *name)
 		}
 		rows++;
 	}
+	view_settle(task, 0x0777);
 	boxfill8(sht->buf, sht->bxsize, COL8_000000, 8, 28, sht->bxsize - 9, sht->bysize - 26);
 
 	for (;;) {
@@ -1987,7 +2591,7 @@ void view_task(struct SHEET *sht, int dummy, char *name)
 				v_drag = 0;
 			} else if (msg == MSG_CLOSE) {
 				if (p != 0) {
-					memman_free_4k(memman, (int) p, size);
+					memman_free_4k(memman, (int) p, (unsigned int) allocsz);
 				}
 				gui_close_self(sht);
 				break;
@@ -1999,13 +2603,13 @@ void view_task(struct SHEET *sht, int dummy, char *name)
 				i = msg - 256;
 				if (i == 0x1b) {
 					if (p != 0) {
-						memman_free_4k(memman, (int) p, size);
+						memman_free_4k(memman, (int) p, (unsigned int) allocsz);
 					}
 					gui_close_self(sht);
 					break;
 				} else if (i == 'q' || i == 'Q') {
 					if (p != 0) {
-						memman_free_4k(memman, (int) p, size);
+						memman_free_4k(memman, (int) p, (unsigned int) allocsz);
 					}
 					gui_close_self(sht);
 					break;
@@ -2194,5 +2798,30 @@ void ui_open_view_ex(char *name, unsigned int dircl)
 	return;
 }
 
+/* open a file that lives on the optical disc (read into RAM first) */
+void ui_open_view_iso(char *path, char *name)
+{
+	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
+	struct TASK *task;
+	unsigned char *buf;
+	char *nm;
+	int sz = 0, alc = 0, i;
 
-
+	if (iso_sync() <= 0) {
+		return;
+	}
+	buf = iso_load(path, &sz, &alc);
+	if (buf == 0) {
+		return;
+	}
+	nm = (char *) memman_alloc_4k(memman, 32);
+	for (i = 0; i < 31 && name[i] != 0; i++) {
+		nm[i] = name[i];
+	}
+	nm[i] = 0;
+	g_view_src = buf;
+	g_view_len = sz;
+	g_view_alloc = alc;
+	gui_open((int) &view_task, L_WIN_VIEW, VW_W, VW_H, -1, nm, &task);
+	return;
+}

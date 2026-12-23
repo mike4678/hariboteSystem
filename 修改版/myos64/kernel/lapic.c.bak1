@@ -1,0 +1,56 @@
+#include "lapic.h"
+#include "acpi.h"
+
+/* Local APIC register offsets (Intel SDM, MMIO identity mapped). */
+#define LAPIC_REG_ICR_LO   0x300
+#define LAPIC_REG_ICR_HI   0x310
+#define LAPIC_REG_EOI      0x0B0
+#define LAPIC_REG_SVR      0x0F0
+#define LAPIC_REG_TPR      0x080
+
+#define ICR_DELIVS_PENDING 0x1000   /* delivery status bit 12 (read-only) */
+#define SVR_ENABLE         0x100    /* APIC software enable bit 8 */
+
+static volatile u32 *lapic_regs(void)
+{
+    return (volatile u32 *) acpi_lapic_base();
+}
+
+u32 lapic_self_id(void)
+{
+    extern void cpu_cpuid(u32 leaf, u32 out[4]);
+    u32 o[4];
+    cpu_cpuid(1, o);
+    return (o[1] >> 24) & 0xFF;
+}
+
+void lapic_init(void)
+{
+    volatile u32 *r = lapic_regs();
+    r[LAPIC_REG_TPR / 4] = 0;
+    /* spurious vector 15 + APIC software enable */
+    r[LAPIC_REG_SVR / 4] = SVR_ENABLE | 0x0F;
+}
+
+void lapic_eoi(void)
+{
+    volatile u32 *r = lapic_regs();
+    r[LAPIC_REG_EOI / 4] = 0;
+}
+
+void lapic_send_ipi(u32 apic_id, u32 vector, u32 mode)
+{
+    volatile u32 *r = lapic_regs();
+    u32 lo;
+
+    /* destination field lives in the high half */
+    r[LAPIC_REG_ICR_HI / 4] = apic_id << 24;
+
+    lo = (mode << 8) | (vector & 0xFF) | (1u << 14);  /* assert edge, physical */
+    r[LAPIC_REG_ICR_LO / 4] = lo;
+
+    /* wait until the previous IPI has been delivered */
+    while (r[LAPIC_REG_ICR_LO / 4] & ICR_DELIVS_PENDING) {
+        /* spin */
+    }
+}

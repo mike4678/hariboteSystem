@@ -9,7 +9,7 @@ typedef unsigned int       u32;
 typedef signed int         i32;
 typedef unsigned long long u64;
 typedef signed long long   i64;
-typedef unsigned long      uptr;
+typedef unsigned long long uptr;   /* pointer-sized: LLP64 keeps `long` at 32 bits */
 
 #define NULL ((void *)0)
 

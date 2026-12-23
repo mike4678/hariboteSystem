@@ -23,13 +23,13 @@ STRINGS = {
     "BADCMD": ("命令错误", "Bad command"),
     # 任务栏
     "TB_START": ("开始", "Start"),
-    "TB_CONS": ("命令行", "Console"),
+    "TB_CONS": ("命令提示符", "Command Prompt"),
     "TB_FILES": ("文件", "Files"),
     "TB_TASKS": ("任务", "Tasks"),
     "TB_MODE": ("分辨率", "Display"),
     "UP": ("已运行", "up"),
     # 窗口标题
-    "WIN_CONS": ("控制台", "Console"),
+    "WIN_CONS": ("命令提示符", "Command Prompt"),
     "WIN_FM": ("我的电脑 - FAT32 本地磁盘", "My Computer - FAT32 Local Disk"),
     "WIN_TM": ("任务管理器", "Task Manager"),
     "WIN_VIEW": ("文本查看器", "Text Viewer"),
@@ -61,7 +61,7 @@ STRINGS = {
     # 桌面图标
     "DI_PC": ("我的电脑", "My Computer"),
     "DI_TASKS": ("任务管理器", "Task Manager"),
-    "DI_CONS": ("命令行", "Console"),
+    "DI_CONS": ("命令提示符", "Command Prompt"),
     "DI_DISK": ("磁盘管理", "Disk Mgmt"),
     "DI_CP": ("控制面板", "Control Panel"),
     "DI_DEV": ("设备管理器", "Device Mgmt"),
@@ -470,6 +470,46 @@ STRINGS.update({
     "TM_MEMMB": ("MB", "MB"),
 })
 
+
+
+STRINGS.update({
+    "PR_NAME": ("文件名", "File name"),
+    "PR_TYPE": ("类型", "Type"),
+    "PR_LOC": ("位置", "Location"),
+    "PR_SIZE": ("大小", "Size"),
+    "PR_DISK": ("占用空间", "On disk"),
+    "PR_CREATED": ("创建时间", "Created"),
+    "PR_MODIFIED": ("修改时间", "Modified"),
+    "PR_ACCESSED": ("访问时间", "Accessed"),
+    "PR_ATTR": ("属性", "Attributes"),
+    "PR_RO": ("只读", "Read-only"),
+    "PR_HID": ("隐藏", "Hidden"),
+    "PR_SYS": ("系统", "System"),
+    "PR_ARC": ("存档", "Archive"),
+    "PR_OK": ("确定", "OK"),
+    "PR_CANCEL": ("取消", "Cancel"),
+    "PR_APPLY": ("应用", "Apply"),
+    "PR_OPENWITH": ("打开方式", "Open with"),
+    "PR_CHANGE": ("更改(C)...", "Change(C)..."),
+    "PR_TAB_GENERAL": ("常规", "General"),
+    "PR_ERR_EXIST": ("已存在同名文件", "A file with that name already exists"),
+    "PR_ERR_NAME": ("文件名无效", "Invalid file name"),
+    "PR_ERR_RENAME": ("重命名失败", "Rename failed"),
+})
+
+
+STRINGS.update({
+    "FM_T_DLL": ("动态链接库", "DLL"),
+    "FM_T_IMG": ("图片文件", "Image"),
+    "FM_T_WAV": ("音频文件", "Audio"),
+    "MN_COPY": ("复制", "Copy"),
+    "MN_PASTE": ("粘贴", "Paste"),
+    "WIN_RUN": ("运行", "Run"),
+})
+
+STRINGS.update({
+    "MN_RENAME": ("重命名", "Rename"),
+})
 
 def main():
     base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "haribote")

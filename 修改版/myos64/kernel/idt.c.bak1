@@ -1,0 +1,86 @@
+#include "idt.h"
+#include "asm64.h"
+#include "console.h"
+#include "serial.h"
+#include "kstring.h"
+
+/* APIC fixed-vector dispatch (vectors >= 0x80), implemented in smp.c. */
+extern void apic_irq_handler(u64 vector);
+
+#pragma pack(push, 1)
+struct idt_entry {
+    u16 off_low;
+    u16 sel;
+    u8  ist;
+    u8  type_attr;
+    u16 off_mid;
+    u32 off_high;
+    u32 zero;
+};
+
+struct idt_ptr {
+    u16 limit;
+    u64 base;
+};
+#pragma pack(pop)
+
+static struct idt_entry idt[256];
+static struct idt_ptr   idtp;
+
+static const char *exc_name(u32 v)
+{
+    switch (v) {
+    case 0:  return "Divide Error";
+    case 1:  return "Debug";
+    case 3:  return "Breakpoint";
+    case 4:  return "Overflow";
+    case 6:  return "Invalid Opcode";
+    case 7:  return "Device Not Available";
+    case 8:  return "Double Fault";
+    case 10: return "Invalid TSS";
+    case 11: return "Segment Not Present";
+    case 12: return "Stack Fault";
+    case 13: return "General Protection";
+    case 14: return "Page Fault";
+    case 17: return "Alignment Check";
+    case 18: return "Machine Check";
+    case 19: return "SIMD FP";
+    default: return "Exception";
+    }
+}
+
+void isr_handler(u64 vector, u64 errcode)
+{
+    /* APIC interrupts: service and EOI, do not halt the kernel. */
+    if (vector >= 0x80) {
+        apic_irq_handler(vector);
+        return;
+    }
+
+    kprintf("\n*** CPU EXCEPTION %u : %s (err=%x) ***\n",
+            (u32)vector, exc_name((u32)vector), (u32)errcode);
+    kprintf("CR2=%p\n", read_cr2());
+    kprintf("system halted. 64-bit kernel, no recovery yet.\n");
+    serial_puts("EXCEPTION - halted\n");
+    for (;;) { cpu_halt(); }
+}
+
+void idt_init(void)
+{
+    int i;
+    for (i = 0; i < 256; i++) {
+        u64 addr = (u64)isr_table[i];
+        idt[i].off_low   = (u16)(addr & 0xFFFF);
+        idt[i].sel       = 0x18;          /* 64-bit code selector */
+        /* Double Fault (#DF, vector 8) switches to the dedicated IST1 fault
+           stack so the handler survives a corrupt/overflown current stack. */
+        idt[i].ist       = (i == 8) ? 1 : 0;
+        idt[i].type_attr = 0x8E;          /* present, DPL0, interrupt gate */
+        idt[i].off_mid   = (u16)((addr >> 16) & 0xFFFF);
+        idt[i].off_high  = (u32)(addr >> 32);
+        idt[i].zero      = 0;
+    }
+    idtp.limit = sizeof(idt) - 1;
+    idtp.base  = (u64)&idt[0];
+    idt_load(&idtp);
+}

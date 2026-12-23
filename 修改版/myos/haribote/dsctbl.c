@@ -25,9 +25,23 @@ void init_gdtidt(void)
 	/* IDTÇÃê›íË */
 	set_gatedesc(idt + 0x0c, (int) asm_inthandler0c, 2 * 8, AR_INTGATE32);
 	set_gatedesc(idt + 0x0d, (int) asm_inthandler0d, 2 * 8, AR_INTGATE32);
+	set_gatedesc(idt + 0x00, (int) asm_exc00, 2 * 8, AR_INTGATE32);
+	set_gatedesc(idt + 0x03, (int) asm_exc03, 2 * 8, AR_INTGATE32);
+	set_gatedesc(idt + 0x06, (int) asm_exc06, 2 * 8, AR_INTGATE32);
+	set_gatedesc(idt + 0x07, (int) asm_exc07, 2 * 8, AR_INTGATE32);
+	set_gatedesc(idt + 0x08, (int) asm_exc08, 2 * 8, AR_INTGATE32);
+	set_gatedesc(idt + 0x09, (int) asm_exc09, 2 * 8, AR_INTGATE32);
+	set_gatedesc(idt + 0x0a, (int) asm_exc0a, 2 * 8, AR_INTGATE32);
+	set_gatedesc(idt + 0x0b, (int) asm_exc0b, 2 * 8, AR_INTGATE32);
+	set_gatedesc(idt + 0x0e, (int) asm_exc0e, 2 * 8, AR_INTGATE32);
 	set_gatedesc(idt + 0x20, (int) asm_inthandler20, 2 * 8, AR_INTGATE32);
 	set_gatedesc(idt + 0x21, (int) asm_inthandler21, 2 * 8, AR_INTGATE32);
 	set_gatedesc(idt + 0x2c, (int) asm_inthandler2c, 2 * 8, AR_INTGATE32);
+	set_gatedesc(idt + 0x80, (int) asm_inthandler80, 2 * 8, AR_INTGATE32);
+	set_gatedesc(idt + 0x81, (int) asm_inthandler81, 2 * 8, AR_INTGATE32);
+	set_gatedesc(idt + 0x82, (int) asm_inthandler82, 2 * 8, AR_INTGATE32);
+	set_gatedesc(idt + 0x83, (int) asm_inthandler83, 2 * 8, AR_INTGATE32);
+	set_gatedesc(idt + 0xff, (int) asm_inthandler_ff, 2 * 8, AR_INTGATE32);
 	set_gatedesc(idt + 0x40, (int) asm_hrb_api,      2 * 8, AR_INTGATE32 + 0x60);
 
 	return;

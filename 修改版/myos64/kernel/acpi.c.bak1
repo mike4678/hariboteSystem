@@ -1,0 +1,160 @@
+#include "acpi.h"
+#include "kstring.h"
+
+/* ACPI table discovery: locate RSDP, walk RSDT/XSDT, parse MADT for
+   present CPUs, the LAPIC base and IOAPICs. Read-only enumeration;
+   AP bring-up and interrupt-vector wiring are later steps. */
+
+static u32  cpu_count = 0;
+static u8   cpu_apic[MAX_CPU];
+static u64  lapic_base = 0;
+
+#define MAX_IOAPIC 8
+static u64  ioapic[MAX_IOAPIC];
+static u32  ioapic_count = 0;
+
+static int rsdp_signature(const u8 *p)
+{
+    return p[0] == 'R' && p[1] == 'S' && p[2] == 'D' && p[3] == ' ' &&
+           p[4] == 'P' && p[5] == 'T' && p[6] == 'R' && p[7] == ' ';
+}
+
+static int rsdp_check(const u8 *p)
+{
+    u8 sum = 0;
+    int i;
+    for (i = 0; i < 20; i++) {
+        sum += p[i];
+    }
+    return sum == 0;
+}
+
+static const u8 *find_rsdp(void)
+{
+    u64 addr;
+    u16 ebda_seg = *(volatile u16 *)0x40E;
+
+    if (ebda_seg != 0) {
+        u32 ebda = (u32) ebda_seg * 16;
+        for (addr = ebda; addr < ebda + 1024; addr += 16) {
+            const u8 *p = (const u8 *) addr;
+            if (rsdp_signature(p) && rsdp_check(p)) {
+                return p;
+            }
+        }
+    }
+    for (addr = 0xE0000; addr < 0x100000; addr += 16) {
+        const u8 *p = (const u8 *) addr;
+        if (rsdp_signature(p) && rsdp_check(p)) {
+            return p;
+        }
+    }
+    return 0;
+}
+
+static const u8 *find_madt(const u8 *rsdp)
+{
+    u8 rev = rsdp[15];
+    const u8 *tbl;
+    u32 i, n;
+
+    if (rev >= 2) {
+        u64 xsdt = *(const u64 *)(rsdp + 24);
+        tbl = (const u8 *) xsdt;
+        if (tbl == 0) {
+            return 0;
+        }
+        n = (*(const u32 *)(tbl + 4) - 36) / 8;
+        for (i = 0; i < n; i++) {
+            u64 t = *(const u64 *)(tbl + 36 + i * 8);
+            if (*(const u32 *) (u64) t == 0x43495041) {   /* "APIC" */
+                return (const u8 *) (u64) t;
+            }
+        }
+    } else {
+        u32 rsdt = *(const u32 *)(rsdp + 16);
+        tbl = (const u8 *) (u64) rsdt;
+        if (tbl == 0) {
+            return 0;
+        }
+        n = (*(const u32 *)(tbl + 4) - 36) / 4;
+        for (i = 0; i < n; i++) {
+            u32 t = *(const u32 *)(tbl + 36 + i * 4);
+            if (*(const u32 *) (u64) t == 0x43495041) {
+                return (const u8 *) (u64) t;
+            }
+        }
+    }
+    return 0;
+}
+
+void acpi_init(void)
+{
+    const u8 *rsdp = find_rsdp();
+    const u8 *madt;
+    u32 len, off;
+
+    if (rsdp == 0) {
+        return;
+    }
+    madt = find_madt(rsdp);
+    if (madt == 0) {
+        return;
+    }
+
+    lapic_base = (u64) *(const u32 *)(madt + 0x24);
+    len = *(const u32 *)(madt + 4);
+    off = 0x2C;
+
+    while (off + 2 <= len) {
+        u8 type = madt[off];
+        u8 alen = madt[off + 1];
+        u32 flags;
+
+        if (alen < 2 || off + alen > len) {
+            break;
+        }
+        if (type == 0 && alen >= 8) {            /* Processor LAPIC */
+            flags = *(const u32 *)(madt + off + 4);
+            if ((flags & 1) && cpu_count < MAX_CPU) {
+                cpu_apic[cpu_count++] = madt[off + 3];
+            }
+        } else if (type == 1 && alen >= 12) {   /* IOAPIC */
+            if (ioapic_count < MAX_IOAPIC) {
+                ioapic[ioapic_count++] = (u64) *(const u32 *)(madt + off + 4);
+            }
+        }
+        off += alen;
+    }
+}
+
+u32 acpi_cpu_count(void)
+{
+    return cpu_count;
+}
+
+u8 acpi_cpu_apic_id(u32 i)
+{
+    if (i < cpu_count) {
+        return cpu_apic[i];
+    }
+    return 0xFF;
+}
+
+u64 acpi_lapic_base(void)
+{
+    return lapic_base;
+}
+
+u32 acpi_ioapic_count(void)
+{
+    return ioapic_count;
+}
+
+u64 acpi_ioapic_addr(u32 i)
+{
+    if (i < ioapic_count) {
+        return ioapic[i];
+    }
+    return 0;
+}

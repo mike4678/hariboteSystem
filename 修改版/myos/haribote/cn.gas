@@ -8,8 +8,36 @@ _cn_font:
 	.balign 4
 _cn_font_size:
 	.long	0
+	.balign 4
+_full_font:
+	.long	0
+	.balign 4
+_full_n:
+	.long	0
+	.balign 4
+_full_idx:
+	.long	0
+	.balign 4
+_full_gly:
+	.long	0
+	.text
+	.balign 2
+	.def	_rd_u16;	.scl	3;	.type	32;	.endef
+_rd_u16:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %edx
+	popl	%ebp
+	movzbl	(%edx), %eax
+	movzbl	1(%edx), %edx
+	sall	$8, %edx
+	orl	%edx, %eax
+	ret
+	.data
 LC0:
 	.ascii "HZK16.FNT\0"
+LC1:
+	.ascii "GB18030.FNT\0"
 	.text
 	.balign 2
 .globl _cn_init
@@ -17,23 +45,86 @@ LC0:
 _cn_init:
 	pushl	%ebp
 	movl	%esp, %ebp
+	pushl	%ebx
 	pushl	%eax
-	leal	-4(%ebp), %eax
+	pushl	%eax
+	leal	-8(%ebp), %eax
 	pushl	%eax
 	pushl	$LC0
-	movl	$0, -4(%ebp)
+	movl	$0, -8(%ebp)
 	call	_f32_readname
-	popl	%edx
 	popl	%ecx
-	testl	%eax, %eax
-	je	L1
-	movl	-4(%ebp), %edx
-	cmpl	$261695, %edx
-	jle	L1
-	movl	%eax, _cn_font
-	movl	%edx, _cn_font_size
-L1:
+	movl	%eax, %ebx
+	popl	%eax
+	testl	%ebx, %ebx
+	je	L3
+	movl	-8(%ebp), %eax
+	cmpl	$261695, %eax
+	jle	L3
+	movl	%ebx, _cn_font
+	movl	%eax, _cn_font_size
+L3:
+	leal	-12(%ebp), %eax
+	pushl	%eax
+	pushl	$LC1
+	movl	$0, -12(%ebp)
+	call	_f32_readname
+	movl	%eax, %ebx
+	popl	%eax
+	popl	%edx
+	testl	%ebx, %ebx
+	je	L2
+	cmpl	$19, -12(%ebp)
+	jle	L2
+	cmpb	$71, (%ebx)
+	je	L6
+L2:
+	movl	-4(%ebp), %ebx
 	leave
+	ret
+L6:
+	cmpb	$66, 1(%ebx)
+	jne	L2
+	cmpb	$70, 2(%ebx)
+	jne	L2
+	cmpb	$49, 3(%ebx)
+	jne	L2
+	leal	6(%ebx), %eax
+	pushl	%eax
+	call	_rd_u16
+	popl	%ecx
+	movl	%eax, %edx
+	movl	%eax, _full_n
+	leal	-1(%eax), %eax
+	cmpl	$21895, %eax
+	ja	L2
+	imull	$36, %edx, %eax
+	addl	$16, %eax
+	cmpl	%eax, -12(%ebp)
+	jl	L2
+	leal	16(%ebx), %eax
+	movl	%ebx, _full_font
+	movl	%eax, _full_idx
+	leal	16(%ebx,%edx,4), %eax
+	movl	%eax, _full_gly
+	jmp	L2
+	.balign 2
+.globl _cn_full_count
+	.def	_cn_full_count;	.scl	2;	.type	32;	.endef
+_cn_full_count:
+	pushl	%ebp
+	movl	_full_n, %eax
+	movl	%esp, %ebp
+	popl	%ebp
+	ret
+	.balign 2
+.globl _cn_full_data
+	.def	_cn_full_data;	.scl	2;	.type	32;	.endef
+_cn_full_data:
+	pushl	%ebp
+	movl	_full_font, %eax
+	movl	%esp, %ebp
+	popl	%ebp
 	ret
 	.balign 2
 .globl _cn_ready
@@ -51,53 +142,111 @@ _cn_ready:
 _cn_glyph:
 	pushl	%ebp
 	movl	%esp, %ebp
+	pushl	%edi
 	pushl	%esi
 	pushl	%ebx
-	movb	8(%ebp), %cl
-	movb	12(%ebp), %dl
-	leal	95(%ecx), %eax
+	subl	$12, %esp
+	movb	8(%ebp), %al
+	movb	%al, -13(%ebp)
+	movb	12(%ebp), %al
+	movb	%al, -14(%ebp)
+	cmpl	$0, _full_font
+	je	L11
+	movzbl	-13(%ebp), %eax
+	sall	$8, %eax
+	movl	_full_n, %edi
+	movl	%eax, -24(%ebp)
+	decl	%edi
+	movzbl	-14(%ebp), %eax
+	movl	$0, -20(%ebp)
+	orl	%eax, -24(%ebp)
+	cmpl	%edi, -20(%ebp)
+	jle	L18
+L11:
+	movb	-13(%ebp), %al
+	addl	$95, %eax
 	cmpb	$86, %al
-	ja	L10
-	cmpb	$-96, %dl
-	jbe	L10
-	cmpb	$-2, %dl
-	jbe	L11
-L10:
+	ja	L26
+	cmpb	$-96, -14(%ebp)
+	jbe	L26
+	cmpb	$-2, -14(%ebp)
+	jbe	L27
+L26:
 	xorl	%eax, %eax
-L4:
-	leal	-8(%ebp), %esp
+L10:
+	leal	-12(%ebp), %esp
 	popl	%ebx
 	popl	%esi
+	popl	%edi
 	popl	%ebp
 	ret
-L11:
-	movzbl	%cl, %esi
+L27:
+	movzbl	-13(%ebp), %esi
 	movl	%esi, %eax
-	movzbl	%dl, %ebx
 	sall	$8, %eax
+	movzbl	-14(%ebp), %ebx
 	orl	%ebx, %eax
 	pushl	%eax
 	call	_cnf_find
 	popl	%edx
 	testl	%eax, %eax
-	js	L7
+	js	L21
 	sall	$5, %eax
 	addl	$_cnf_data, %eax
-	jmp	L4
-L7:
+	jmp	L10
+L21:
 	movl	_cn_font, %ecx
 	xorl	%eax, %eax
 	testl	%ecx, %ecx
-	je	L4
+	je	L10
 	imull	$94, %esi, %eax
 	addl	%ebx, %eax
 	sall	$5, %eax
 	leal	-489440(%eax), %edx
 	subl	$489408, %eax
 	cmpl	_cn_font_size, %eax
-	jg	L10
+	jg	L26
 	leal	(%edx,%ecx), %eax
-	jmp	L4
+	jmp	L10
+L18:
+	movl	-20(%ebp), %edx
+	movl	$2, %ecx
+	addl	%edi, %edx
+	movl	%edx, %eax
+	cltd
+	idivl	%ecx
+	movl	%eax, %esi
+	leal	0(,%eax,4), %ebx
+	movl	_full_idx, %eax
+	addl	%ebx, %eax
+	pushl	%eax
+	call	_rd_u16
+	popl	%edx
+	cmpl	-24(%ebp), %eax
+	je	L25
+	addl	_full_idx, %ebx
+	pushl	%ebx
+	call	_rd_u16
+	popl	%ecx
+	cmpl	-24(%ebp), %eax
+	jae	L16
+	incl	%esi
+	movl	%esi, -20(%ebp)
+L12:
+	cmpl	%edi, -20(%ebp)
+	jle	L18
+	jmp	L11
+L16:
+	leal	-1(%esi), %edi
+	jmp	L12
+L25:
+	addl	_full_idx, %ebx
+	leal	2(%ebx), %eax
+	pushl	%eax
+	call	_rd_u16
+	sall	$5, %eax
+	addl	_full_gly, %eax
+	jmp	L10
 	.balign 2
 .globl _cn_glyph_at
 	.def	_cn_glyph_at;	.scl	2;	.type	32;	.endef
@@ -141,33 +290,33 @@ _cn_strwidth:
 	xorl	%esi, %esi
 	movl	8(%ebp), %ebx
 	cmpb	$0, (%ebx)
-	jne	L21
-L23:
+	jne	L37
+L39:
 	leal	-8(%ebp), %esp
 	movl	%esi, %eax
 	popl	%ebx
 	popl	%esi
 	popl	%ebp
 	ret
-L21:
+L37:
 	movzbl	(%ebx), %eax
 	pushl	%eax
 	call	_cn_is_lead
 	popl	%ecx
 	testl	%eax, %eax
-	je	L19
+	je	L35
 	cmpb	$0, 1(%ebx)
-	je	L19
+	je	L35
 	addl	$16, %esi
 	addl	$2, %ebx
-L16:
+L32:
 	cmpb	$0, (%ebx)
-	jne	L21
-	jmp	L23
-L19:
+	jne	L37
+	jmp	L39
+L35:
 	addl	$8, %esi
 	incl	%ebx
-	jmp	L16
+	jmp	L32
 	.balign 2
 .globl _putcn8_asc
 	.def	_putcn8_asc;	.scl	2;	.type	32;	.endef
@@ -184,12 +333,12 @@ _putcn8_asc:
 	testl	%eax, %eax
 	popl	%edx
 	movl	%eax, -32(%ebp)
-	js	L25
+	js	L41
 	movl	$0, -24(%ebp)
 	movl	%ebx, %esi
 	cmpb	$0, (%ebx)
-	jne	L45
-L24:
+	jne	L61
+L40:
 	movl	-24(%ebp), %eax
 	leal	-12(%ebp), %esp
 	popl	%ebx
@@ -197,7 +346,7 @@ L24:
 	popl	%edi
 	popl	%ebp
 	ret
-L45:
+L61:
 	pushl	-32(%ebp)
 	pushl	$11
 	call	_dwm_newcmd
@@ -205,33 +354,33 @@ L45:
 	movl	%eax, %edi
 	popl	%eax
 	testl	%edi, %edi
-	je	L24
+	je	L40
 	xorl	%ebx, %ebx
 	cmpb	$0, (%esi)
-	je	L31
-L37:
+	je	L47
+L53:
 	movzbl	(%ebx,%esi), %eax
 	pushl	%eax
 	call	_cn_is_lead
 	popl	%ecx
 	testl	%eax, %eax
-	je	L34
+	je	L50
 	cmpb	$0, 1(%ebx,%esi)
-	je	L34
+	je	L50
 	leal	2(%ebx), %edx
 	cmpl	$59, %edx
-	jg	L31
+	jg	L47
 	movb	(%ebx,%esi), %al
 	movb	%al, 52(%ebx,%edi)
 	movb	1(%ebx,%esi), %al
 	movb	%al, 53(%ebx,%edi)
 	movl	%edx, %ebx
-L30:
+L46:
 	cmpb	$0, (%ebx,%esi)
-	je	L31
+	je	L47
 	cmpl	$57, %ebx
-	jle	L37
-L31:
+	jle	L53
+L47:
 	movb	$0, 52(%ebx,%edi)
 	movl	16(%ebp), %eax
 	movl	24(%ebp), %edx
@@ -244,60 +393,60 @@ L31:
 	movl	%edx, 24(%edi)
 	movl	%eax, 12(%edi)
 	movl	$-1, 28(%edi)
-	jl	L43
-L72:
+	jl	L59
+L88:
 	pushl	%edi
 	addl	%ebx, %esi
 	call	_dwm_commit
 	testl	%ebx, %ebx
 	popl	%ecx
-	je	L24
+	je	L40
 	cmpb	$0, (%esi)
-	jne	L45
-	jmp	L24
-L43:
+	jne	L61
+	jmp	L40
+L59:
 	movl	-28(%ebp), %edx
 	movzbl	(%edx,%esi), %eax
 	pushl	%eax
 	call	_cn_is_lead
 	popl	%edx
 	testl	%eax, %eax
-	je	L41
+	je	L57
 	movl	-28(%ebp), %eax
 	incl	%eax
 	cmpl	%ebx, %eax
-	jge	L41
+	jge	L57
 	addl	$16, -24(%ebp)
 	addl	$2, -28(%ebp)
-L38:
+L54:
 	cmpl	%ebx, -28(%ebp)
-	jl	L43
-	jmp	L72
-L41:
+	jl	L59
+	jmp	L88
+L57:
 	addl	$8, -24(%ebp)
 	incl	-28(%ebp)
-	jmp	L38
-L34:
+	jmp	L54
+L50:
 	movb	(%ebx,%esi), %al
 	movb	%al, 52(%ebx,%edi)
 	incl	%ebx
-	jmp	L30
-L25:
+	jmp	L46
+L41:
 	movl	$0, -24(%ebp)
 	movl	%ebx, %esi
 	cmpb	$0, (%ebx)
-	je	L24
-L68:
+	je	L40
+L84:
 	movzbl	(%esi), %eax
 	pushl	%eax
 	call	_cn_is_lead
 	popl	%edx
 	testl	%eax, %eax
-	je	L49
+	je	L65
 	movb	1(%esi), %al
 	testb	%al, %al
-	jne	L81
-L49:
+	jne	L97
+L65:
 	movb	(%esi), %al
 	incl	%esi
 	movb	%al, -14(%ebp)
@@ -314,11 +463,11 @@ L49:
 	call	_putfonts8_asc
 	addl	$24, %esp
 	addl	$8, -24(%ebp)
-L46:
+L62:
 	cmpb	$0, (%esi)
-	jne	L68
-	jmp	L24
-L81:
+	jne	L84
+	jmp	L40
+L97:
 	movzbl	%al, %eax
 	pushl	%eax
 	movzbl	(%esi), %eax
@@ -328,7 +477,7 @@ L81:
 	popl	%edi
 	testl	%eax, %eax
 	movl	%eax, -20(%ebp)
-	je	L49
+	je	L65
 	movl	20(%ebp), %eax
 	movl	-24(%ebp), %ebx
 	imull	12(%ebp), %eax
@@ -336,7 +485,7 @@ L81:
 	movl	$0, -28(%ebp)
 	leal	(%ebx,%eax), %edi
 	movl	%edi, -36(%ebp)
-L67:
+L83:
 	movl	-20(%ebp), %edx
 	movl	-28(%ebp), %eax
 	movl	8(%ebp), %ebx
@@ -344,46 +493,46 @@ L67:
 	movzbl	(%edx,%eax,2), %eax
 	movl	%eax, -44(%ebp)
 	leal	(%ebx,%edi,4), %edx
-L60:
+L76:
 	movl	$128, %eax
 	sarl	%cl, %eax
 	testl	%eax, -44(%ebp)
-	je	L57
+	je	L73
 	movl	24(%ebp), %eax
 	movl	%eax, (%edx)
-L57:
+L73:
 	incl	%ecx
 	addl	$4, %edx
 	cmpl	$7, %ecx
-	jle	L60
+	jle	L76
 	movl	-28(%ebp), %edx
 	movl	-20(%ebp), %ebx
 	xorl	%ecx, %ecx
 	movzbl	1(%ebx,%edx,2), %edx
 	movl	%edx, -44(%ebp)
-L66:
+L82:
 	movl	$128, %eax
 	sarl	%cl, %eax
 	testl	%eax, -44(%ebp)
-	je	L63
+	je	L79
 	movl	-36(%ebp), %ebx
 	movl	8(%ebp), %eax
 	addl	%ecx, %ebx
 	movl	24(%ebp), %edx
 	movl	%edx, 32(%eax,%ebx,4)
-L63:
+L79:
 	incl	%ecx
 	cmpl	$7, %ecx
-	jle	L66
+	jle	L82
 	movl	12(%ebp), %ebx
 	incl	-28(%ebp)
 	addl	%ebx, -36(%ebp)
 	addl	%ebx, %edi
 	cmpl	$15, -28(%ebp)
-	jle	L67
+	jle	L83
 	addl	$16, -24(%ebp)
 	addl	$2, %esi
-	jmp	L46
+	jmp	L62
 	.balign 2
 .globl _putcn8_asc_sht
 	.def	_putcn8_asc_sht;	.scl	2;	.type	32;	.endef
@@ -409,8 +558,8 @@ _putcn8_asc_sht:
 	popl	%ecx
 	movl	%eax, %edx
 	testl	%eax, %eax
-	jle	L84
-L83:
+	jle	L100
+L99:
 	leal	15(%esi), %eax
 	pushl	%eax
 	movl	-16(%ebp), %ebx
@@ -444,9 +593,9 @@ L83:
 	popl	%edi
 	popl	%ebp
 	jmp	_sheet_refresh
-L84:
+L100:
 	movl	$8, %edx
-	jmp	L83
+	jmp	L99
 	.def	_sheet_refresh;	.scl	2;	.type	32;	.endef
 	.def	_boxfill8;	.scl	2;	.type	32;	.endef
 	.def	_putfonts8_asc;	.scl	2;	.type	32;	.endef

@@ -281,50 +281,50 @@
    281                                          [SECTION .text]
    282 00000221                                 L36:
    283 00000221 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   284 00000226 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   285 0000022C 8B 80 [00000574]                	MOV	EAX,DWORD [_lang_tab+1396+EAX]
+   284 00000226 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   285 0000022C 8B 80 [000005E4]                	MOV	EAX,DWORD [_lang_tab+1508+EAX]
    286 00000232                                 L33:
    287 00000232 5D                              	POP	EBP
    288 00000233 C3                              	RET
    289 00000234                                 L34:
    290 00000234 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   291 00000239 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   292 0000023F 8B 80 [00000570]                	MOV	EAX,DWORD [_lang_tab+1392+EAX]
+   291 00000239 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   292 0000023F 8B 80 [000005E0]                	MOV	EAX,DWORD [_lang_tab+1504+EAX]
    293 00000245 EB EB                           	JMP	L33
    294 00000247                                 L37:
    295 00000247 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   296 0000024C 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   297 00000252 8B 80 [00000578]                	MOV	EAX,DWORD [_lang_tab+1400+EAX]
+   296 0000024C 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   297 00000252 8B 80 [000005E8]                	MOV	EAX,DWORD [_lang_tab+1512+EAX]
    298 00000258 EB D8                           	JMP	L33
    299 0000025A                                 L38:
    300 0000025A A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   301 0000025F 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   302 00000265 8B 80 [0000057C]                	MOV	EAX,DWORD [_lang_tab+1404+EAX]
+   301 0000025F 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   302 00000265 8B 80 [000005EC]                	MOV	EAX,DWORD [_lang_tab+1516+EAX]
    303 0000026B EB C5                           	JMP	L33
    304 0000026D                                 L39:
    305 0000026D A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   306 00000272 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   307 00000278 8B 80 [00000580]                	MOV	EAX,DWORD [_lang_tab+1408+EAX]
+   306 00000272 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   307 00000278 8B 80 [000005F0]                	MOV	EAX,DWORD [_lang_tab+1520+EAX]
    308 0000027E EB B2                           	JMP	L33
    309 00000280                                 L40:
    310 00000280 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   311 00000285 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   312 0000028B 8B 80 [00000584]                	MOV	EAX,DWORD [_lang_tab+1412+EAX]
+   311 00000285 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   312 0000028B 8B 80 [000005F4]                	MOV	EAX,DWORD [_lang_tab+1524+EAX]
    313 00000291 EB 9F                           	JMP	L33
    314 00000293                                 L41:
    315 00000293 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   316 00000298 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   317 0000029E 8B 80 [00000588]                	MOV	EAX,DWORD [_lang_tab+1416+EAX]
+   316 00000298 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   317 0000029E 8B 80 [000005F8]                	MOV	EAX,DWORD [_lang_tab+1528+EAX]
    318 000002A4 EB 8C                           	JMP	L33
    319 000002A6                                 L42:
    320 000002A6 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   321 000002AB 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   322 000002B1 8B 80 [0000058C]                	MOV	EAX,DWORD [_lang_tab+1420+EAX]
+   321 000002AB 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   322 000002B1 8B 80 [000005FC]                	MOV	EAX,DWORD [_lang_tab+1532+EAX]
    323 000002B7 E9 FFFFFF76                     	JMP	L33
    324 000002BC                                 L43:
    325 000002BC A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   326 000002C1 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   327 000002C7 8B 80 [00000590]                	MOV	EAX,DWORD [_lang_tab+1424+EAX]
+   326 000002C1 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   327 000002C7 8B 80 [00000600]                	MOV	EAX,DWORD [_lang_tab+1536+EAX]
    328 000002CD E9 FFFFFF60                     	JMP	L33
    329 000002D2                                 	GLOBAL	_weekday_name
    330 000002D2                                 _weekday_name:
@@ -347,40 +347,40 @@
    347                                          [SECTION .text]
    348 000002E4                                 L48:
    349 000002E4 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   350 000002E9 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   351 000002EF 8B 80 [00000600]                	MOV	EAX,DWORD [_lang_tab+1536+EAX]
+   350 000002E9 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   351 000002EF 8B 80 [00000670]                	MOV	EAX,DWORD [_lang_tab+1648+EAX]
    352 000002F5                                 L46:
    353 000002F5 5D                              	POP	EBP
    354 000002F6 C3                              	RET
    355 000002F7                                 L47:
    356 000002F7 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   357 000002FC 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   358 00000302 8B 80 [000005E8]                	MOV	EAX,DWORD [_lang_tab+1512+EAX]
+   357 000002FC 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   358 00000302 8B 80 [00000658]                	MOV	EAX,DWORD [_lang_tab+1624+EAX]
    359 00000308 EB EB                           	JMP	L46
    360 0000030A                                 L50:
    361 0000030A A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   362 0000030F 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   363 00000315 8B 80 [000005EC]                	MOV	EAX,DWORD [_lang_tab+1516+EAX]
+   362 0000030F 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   363 00000315 8B 80 [0000065C]                	MOV	EAX,DWORD [_lang_tab+1628+EAX]
    364 0000031B EB D8                           	JMP	L46
    365 0000031D                                 L51:
    366 0000031D A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   367 00000322 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   368 00000328 8B 80 [000005F0]                	MOV	EAX,DWORD [_lang_tab+1520+EAX]
+   367 00000322 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   368 00000328 8B 80 [00000660]                	MOV	EAX,DWORD [_lang_tab+1632+EAX]
    369 0000032E EB C5                           	JMP	L46
    370 00000330                                 L52:
    371 00000330 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   372 00000335 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   373 0000033B 8B 80 [000005F4]                	MOV	EAX,DWORD [_lang_tab+1524+EAX]
+   372 00000335 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   373 0000033B 8B 80 [00000664]                	MOV	EAX,DWORD [_lang_tab+1636+EAX]
    374 00000341 EB B2                           	JMP	L46
    375 00000343                                 L53:
    376 00000343 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   377 00000348 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   378 0000034E 8B 80 [000005F8]                	MOV	EAX,DWORD [_lang_tab+1528+EAX]
+   377 00000348 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   378 0000034E 8B 80 [00000668]                	MOV	EAX,DWORD [_lang_tab+1640+EAX]
    379 00000354 EB 9F                           	JMP	L46
    380 00000356                                 L54:
    381 00000356 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   382 0000035B 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   383 00000361 8B 80 [000005FC]                	MOV	EAX,DWORD [_lang_tab+1532+EAX]
+   382 0000035B 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   383 00000361 8B 80 [0000066C]                	MOV	EAX,DWORD [_lang_tab+1644+EAX]
    384 00000367 EB 8C                           	JMP	L46
    385                                          [SECTION .data]
    386 0000006C                                 _dm.0:

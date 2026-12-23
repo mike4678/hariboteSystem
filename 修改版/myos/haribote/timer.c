@@ -1,4 +1,4 @@
-/* ƒ^ƒCƒ}ŠÖŒW */
+/* ï¿½^ï¿½Cï¿½}ï¿½ÖŒW */
 
 #include "bootpack.h"
 
@@ -7,8 +7,8 @@
 
 struct TIMERCTL timerctl;
 
-#define TIMER_FLAGS_ALLOC		1	/* Šm•Û‚µ‚½ó‘Ô */
-#define TIMER_FLAGS_USING		2	/* ƒ^ƒCƒ}ì“®’† */
+#define TIMER_FLAGS_ALLOC		1	/* ï¿½mï¿½Û‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
+#define TIMER_FLAGS_USING		2	/* ï¿½^ï¿½Cï¿½}ï¿½ì“®ï¿½ï¿½ */
 
 void init_pit(void)
 {
@@ -19,14 +19,14 @@ void init_pit(void)
 	io_out8(PIT_CNT0, 0x2e);
 	timerctl.count = 0;
 	for (i = 0; i < MAX_TIMER; i++) {
-		timerctl.timers0[i].flags = 0; /* –¢g—p */
+		timerctl.timers0[i].flags = 0; /* ï¿½ï¿½ï¿½gï¿½p */
 	}
-	t = timer_alloc(); /* ˆê‚Â‚à‚ç‚Á‚Ä‚­‚é */
+	t = timer_alloc(); /* ï¿½ï¿½Â‚ï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½ */
 	t->timeout = 0xffffffff;
 	t->flags = TIMER_FLAGS_USING;
-	t->next = 0; /* ˆê”Ô‚¤‚µ‚ë */
-	timerctl.t0 = t; /* ¡‚Í”Ô•º‚µ‚©‚¢‚È‚¢‚Ì‚Åæ“ª‚Å‚à‚ ‚é */
-	timerctl.next = 0xffffffff; /* ”Ô•º‚µ‚©‚¢‚È‚¢‚Ì‚Å”Ô•º‚Ì */
+	t->next = 0; /* ï¿½ï¿½Ô‚ï¿½ï¿½ï¿½ï¿½ï¿½ */
+	timerctl.t0 = t; /* ï¿½ï¿½ï¿½Í”Ô•ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½Ì‚Åæ“ªï¿½Å‚ï¿½ï¿½ï¿½ï¿½ï¿½ */
+	timerctl.next = 0xffffffff; /* ï¿½Ô•ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½Ì‚Å”Ô•ï¿½ï¿½Ìï¿½ï¿½ï¿½ */
 	return;
 }
 
@@ -40,12 +40,12 @@ struct TIMER *timer_alloc(void)
 			return &timerctl.timers0[i];
 		}
 	}
-	return 0; /* Œ©‚Â‚©‚ç‚È‚©‚Á‚½ */
+	return 0; /* ï¿½ï¿½ï¿½Â‚ï¿½ï¿½ï¿½È‚ï¿½ï¿½ï¿½ï¿½ï¿½ */
 }
 
 void timer_free(struct TIMER *timer)
 {
-	timer->flags = 0; /* –¢g—p */
+	timer->flags = 0; /* ï¿½ï¿½ï¿½gï¿½p */
 	return;
 }
 
@@ -66,21 +66,21 @@ void timer_settime(struct TIMER *timer, unsigned int timeout)
 	io_cli();
 	t = timerctl.t0;
 	if (timer->timeout <= t->timeout) {
-		/* æ“ª‚É“ü‚ê‚éê‡ */
+		/* ï¿½æ“ªï¿½É“ï¿½ï¿½ï¿½ï¿½ê‡ */
 		timerctl.t0 = timer;
-		timer->next = t; /* Ÿ‚Ít */
+		timer->next = t; /* ï¿½ï¿½ï¿½ï¿½t */
 		timerctl.next = timer->timeout;
 		io_store_eflags(e);
 		return;
 	}
-	/* ‚Ç‚±‚É“ü‚ê‚ê‚Î‚¢‚¢‚©‚ğ’T‚· */
+	/* ï¿½Ç‚ï¿½ï¿½É“ï¿½ï¿½ï¿½ï¿½Î‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Tï¿½ï¿½ */
 	for (;;) {
 		s = t;
 		t = t->next;
 		if (timer->timeout <= t->timeout) {
-			/* s‚Æt‚ÌŠÔ‚É“ü‚ê‚éê‡ */
-			s->next = timer; /* s‚ÌŸ‚Ítimer */
-			timer->next = t; /* timer‚ÌŸ‚Ít */
+			/* sï¿½ï¿½tï¿½ÌŠÔ‚É“ï¿½ï¿½ï¿½ï¿½ê‡ */
+			s->next = timer; /* sï¿½Ìï¿½ï¿½ï¿½timer */
+			timer->next = t; /* timerï¿½Ìï¿½ï¿½ï¿½t */
 			io_store_eflags(e);
 			return;
 		}
@@ -89,28 +89,28 @@ void timer_settime(struct TIMER *timer, unsigned int timeout)
 
 void inthandler20(int *esp)
 {
-	if ((timerctl.count & 0x3f) == 0) { dbg_str("t"); }
 	struct TIMER *timer;
 	char ts = 0;
-	io_out8(PIC0_OCW2, 0x60);	/* IRQ-00ó•tŠ®—¹‚ğPIC‚É’Ê’m */
+	cpustat_tick_bsp();
+	io_out8(PIC0_OCW2, 0x60);	/* IRQ-00ï¿½ï¿½tï¿½ï¿½ï¿½ï¿½ï¿½ï¿½PICï¿½É’Ê’m */
 	timerctl.count++;
 	if (timerctl.next > timerctl.count) {
 		return;
 	}
-	timer = timerctl.t0; /* ‚Æ‚è‚ ‚¦‚¸æ“ª‚Ì”Ô’n‚ğtimer‚É‘ã“ü */
+	timer = timerctl.t0; /* ï¿½Æ‚è‚ ï¿½ï¿½ï¿½ï¿½ï¿½æ“ªï¿½Ì”Ô’nï¿½ï¿½timerï¿½É‘ï¿½ï¿½ */
 	for (;;) {
-		/* timers‚Ìƒ^ƒCƒ}‚Í‘S‚Ä“®ì’†‚Ì‚à‚Ì‚È‚Ì‚ÅAflags‚ğŠm”F‚µ‚È‚¢ */
+		/* timersï¿½Ìƒ^ï¿½Cï¿½}ï¿½Í‘Sï¿½Ä“ï¿½ï¿½ì’†ï¿½Ì‚ï¿½ï¿½Ì‚È‚Ì‚ÅAflagsï¿½ï¿½ï¿½mï¿½Fï¿½ï¿½ï¿½È‚ï¿½ */
 		if (timer->timeout > timerctl.count) {
 			break;
 		}
-		/* ƒ^ƒCƒ€ƒAƒEƒg */
+		/* ï¿½^ï¿½Cï¿½ï¿½ï¿½Aï¿½Eï¿½g */
 		timer->flags = TIMER_FLAGS_ALLOC;
 		if (timer != task_timer) {
 			fifo32_put(timer->fifo, timer->data);
 		} else {
-			ts = 1; /* task_timer‚ªƒ^ƒCƒ€ƒAƒEƒg‚µ‚½ */
+			ts = 1; /* task_timerï¿½ï¿½ï¿½^ï¿½Cï¿½ï¿½ï¿½Aï¿½Eï¿½gï¿½ï¿½ï¿½ï¿½ */
 		}
-		timer = timer->next; /* Ÿ‚Ìƒ^ƒCƒ}‚Ì”Ô’n‚ğtimer‚É‘ã“ü */
+		timer = timer->next; /* ï¿½ï¿½ï¿½Ìƒ^ï¿½Cï¿½}ï¿½Ì”Ô’nï¿½ï¿½timerï¿½É‘ï¿½ï¿½ */
 	}
 	timerctl.t0 = timer;
 	timerctl.next = timer->timeout;
@@ -125,10 +125,10 @@ int timer_cancel(struct TIMER *timer)
 	int e;
 	struct TIMER *t;
 	e = io_load_eflags();
-	io_cli();	/* İ’è’†‚Éƒ^ƒCƒ}‚Ìó‘Ô‚ª•Ï‰»‚µ‚È‚¢‚æ‚¤‚É‚·‚é‚½‚ß */
-	if (timer->flags == TIMER_FLAGS_USING) {	/* æ‚èÁ‚µˆ—‚Í•K—v‚©H */
+	io_cli();	/* ï¿½İ’è’†ï¿½Éƒ^ï¿½Cï¿½}ï¿½Ìï¿½Ô‚ï¿½ï¿½Ï‰ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½æ‚¤ï¿½É‚ï¿½ï¿½é‚½ï¿½ï¿½ */
+	if (timer->flags == TIMER_FLAGS_USING) {	/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í•Kï¿½vï¿½ï¿½ï¿½H */
 		if (timer == timerctl.t0) {
-			/* æ“ª‚¾‚Á‚½ê‡‚Ìæ‚èÁ‚µˆ— */
+			/* ï¿½æ“ªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ê‡ï¿½Ìï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
 			t = timer->next;
 			timerctl.t0 = t;
    if (t != 0) {
@@ -137,8 +137,8 @@ int timer_cancel(struct TIMER *timer)
    	timerctl.next = 0x7fffffff;
    }
 		} else {
-			/* æ“ªˆÈŠO‚Ìê‡‚Ìæ‚èÁ‚µˆ— */
-			/* timer‚Ìˆê‚Â‘O‚ğ’T‚· */
+			/* ï¿½æ“ªï¿½ÈŠOï¿½Ìê‡ï¿½Ìï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
+			/* timerï¿½Ìˆï¿½Â‘Oï¿½ï¿½Tï¿½ï¿½ */
 			t = timerctl.t0;
 			for (;;) {
 				if (t->next == timer) {
@@ -152,10 +152,10 @@ int timer_cancel(struct TIMER *timer)
 		}
 		timer->flags = TIMER_FLAGS_ALLOC;
 		io_store_eflags(e);
-		return 1;	/* ƒLƒƒƒ“ƒZƒ‹ˆ—¬Œ÷ */
+		return 1;	/* ï¿½Lï¿½ï¿½ï¿½ï¿½ï¿½Zï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
 	}
 	io_store_eflags(e);
-	return 0; /* ƒLƒƒƒ“ƒZƒ‹ˆ—‚Í•s—v‚¾‚Á‚½ */
+	return 0; /* ï¿½Lï¿½ï¿½ï¿½ï¿½ï¿½Zï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í•sï¿½vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ */
 }
 
 void timer_cancelall(struct FIFO32 *fifo)
@@ -163,7 +163,7 @@ void timer_cancelall(struct FIFO32 *fifo)
 	int e, i;
 	struct TIMER *t;
 	e = io_load_eflags();
-	io_cli();	/* İ’è’†‚Éƒ^ƒCƒ}‚Ìó‘Ô‚ª•Ï‰»‚µ‚È‚¢‚æ‚¤‚É‚·‚é‚½‚ß */
+	io_cli();	/* ï¿½İ’è’†ï¿½Éƒ^ï¿½Cï¿½}ï¿½Ìï¿½Ô‚ï¿½ï¿½Ï‰ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½æ‚¤ï¿½É‚ï¿½ï¿½é‚½ï¿½ï¿½ */
 	for (i = 0; i < MAX_TIMER; i++) {
 		t = &timerctl.timers0[i];
 		if (t->flags != 0 && t->flags2 != 0 && t->fifo == fifo) {

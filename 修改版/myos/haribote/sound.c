@@ -14,12 +14,14 @@ static int snd_playing = 0;
 
 static void snd_wait(int ms)
 {
-	/* 注意：tick10_g 只在主循环里累加，系统空闲（主循环 io_hlt）时会停住，
-	 * 所以这里必须用 task_sleep 让出 CPU —— 由定时器任务真正推进时间。 */
-	while (ms > 0) {
-		int d = (ms > 10) ? 10 : ms;
-		task_sleep(d);
-		ms -= d;
+	/* 100Hz tick: one tick = 10ms; wait on timer tick and release CPU via hlt */
+	int t0, target;
+	if (ms < 1) ms = 1;
+	target = (ms + 9) / 10;
+	t0 = tick10_get();
+	while (tick10_get() - t0 < target) {
+		io_sti();
+		io_hlt();
 	}
 	return;
 }

@@ -1,0 +1,293 @@
+     1 00000000                                 [FORMAT "WCOFF"]
+     2 00000000                                 [INSTRSET "i486p"]
+     3 00000000                                 [OPTIMIZE 1]
+     4 00000000                                 [OPTION 1]
+     5 00000000                                 [BITS 32]
+     6 00000000                                 	EXTERN	_dbg_str
+     7 00000000                                 	EXTERN	_dbg_dec
+     8 00000000                                 	EXTERN	_dbg_hex
+     9 00000000                                 	EXTERN	_log_put
+    10 00000000                                 	EXTERN	_task_now
+    11 00000000                                 	EXTERN	_task_remove
+    12 00000000                                 	EXTERN	_log_dump
+    13 00000000                                 	EXTERN	_io_hlt
+    14 00000000                                 	EXTERN	_load_cr2
+    15 00000000                                 	EXTERN	_pg_fault
+    16 00000000                                 	EXTERN	_asm_fpu_enable
+    17 00000000                                 	EXTERN	_asm_fxrstor
+    18 00000000                                 [FILE "exc.c"]
+    19                                          [SECTION .data]
+    20 00000000                                 LC0:
+    21 00000000 45 58 43 20 23 00               	DB	"EXC #",0x00
+    22 00000006                                 LC1:
+    23 00000006 20 65 69 70 3D 00               	DB	" eip=",0x00
+    24 0000000C                                 LC2:
+    25 0000000C 20 63 73 3D 00                  	DB	" cs=",0x00
+    26 00000011                                 LC3:
+    27 00000011 20 65 72 72 63 3D 00            	DB	" errc=",0x00
+    28 00000018                                 LC4:
+    29 00000018 20 63 70 6C 3D 00               	DB	" cpl=",0x00
+    30 0000001E                                 LC5:
+    31 0000001E 0D 0A 00                        	DB	0x0D,0x0A,0x00
+    32 00000021                                 LC6:
+    33 00000021 45 58 43 3A 20 43 50 55 20 65   	DB	"EXC: CPU exception recorded (see serial)",0x00
+       0000002B 78 63 65 70 74 69 6F 6E 20 72 
+       00000035 65 63 6F 72 64 65 64 20 28 73 
+       0000003F 65 65 20 73 65 72 69 61 6C 29 
+       00000049 00 
+    34                                          [SECTION .text]
+    35 00000000                                 _exc_log:
+    36 00000000 55                              	PUSH	EBP
+    37 00000001 89 E5                           	MOV	EBP,ESP
+    38 00000003 57                              	PUSH	EDI
+    39 00000004 56                              	PUSH	ESI
+    40 00000005 53                              	PUSH	EBX
+    41 00000006 50                              	PUSH	EAX
+    42 00000007 8B 45 14                        	MOV	EAX,DWORD [20+EBP]
+    43 0000000A 8B 75 0C                        	MOV	ESI,DWORD [12+EBP]
+    44 0000000D 89 45 F0                        	MOV	DWORD [-16+EBP],EAX
+    45 00000010 8B 5D 08                        	MOV	EBX,DWORD [8+EBP]
+    46 00000013 8B 7D 10                        	MOV	EDI,DWORD [16+EBP]
+    47 00000016 68 [00000000]                   	PUSH	LC0
+    48 0000001B E8 [00000000]                   	CALL	_dbg_str
+    49 00000020 53                              	PUSH	EBX
+    50 00000021 E8 [00000000]                   	CALL	_dbg_dec
+    51 00000026 68 [00000006]                   	PUSH	LC1
+    52 0000002B E8 [00000000]                   	CALL	_dbg_str
+    53 00000030 FF 76 2C                        	PUSH	DWORD [44+ESI]
+    54 00000033 E8 [00000000]                   	CALL	_dbg_hex
+    55 00000038 68 [0000000C]                   	PUSH	LC2
+    56 0000003D E8 [00000000]                   	CALL	_dbg_str
+    57 00000042 FF 76 30                        	PUSH	DWORD [48+ESI]
+    58 00000045 E8 [00000000]                   	CALL	_dbg_hex
+    59 0000004A 68 [00000011]                   	PUSH	LC3
+    60 0000004F E8 [00000000]                   	CALL	_dbg_str
+    61 00000054 57                              	PUSH	EDI
+    62 00000055 E8 [00000000]                   	CALL	_dbg_hex
+    63 0000005A 83 C4 20                        	ADD	ESP,32
+    64 0000005D 68 [00000018]                   	PUSH	LC4
+    65 00000062 E8 [00000000]                   	CALL	_dbg_str
+    66 00000067 31 C0                           	XOR	EAX,EAX
+    67 00000069 83 7D F0 00                     	CMP	DWORD [-16+EBP],0
+    68 0000006D 0F 94 C0                        	SETE	AL
+    69 00000070 8D 04 40                        	LEA	EAX,DWORD [EAX+EAX*2]
+    70 00000073 50                              	PUSH	EAX
+    71 00000074 E8 [00000000]                   	CALL	_dbg_dec
+    72 00000079 68 [0000001E]                   	PUSH	LC5
+    73 0000007E E8 [00000000]                   	CALL	_dbg_str
+    74 00000083 83 C4 0C                        	ADD	ESP,12
+    75 00000086 C7 45 08 [00000021]             	MOV	DWORD [8+EBP],LC6
+    76 0000008D 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
+    77 00000090 5B                              	POP	EBX
+    78 00000091 5E                              	POP	ESI
+    79 00000092 5F                              	POP	EDI
+    80 00000093 5D                              	POP	EBP
+    81 00000094 E9 [00000000]                   	JMP	_log_put
+    82                                          [SECTION .data]
+    83 0000004A                                 LC7:
+    84 0000004A 50 46 20 63 72 32 3D 00         	DB	"PF cr2=",0x00
+    85 00000052                                 LC8:
+    86 00000052 20 70 72 6F 74 00               	DB	" prot",0x00
+    87 00000058                                 LC9:
+    88 00000058 20 6E 6F 74 2D 70 72 65 73 65   	DB	" not-present",0x00
+       00000062 6E 74 00 
+    89 00000065                                 LC10:
+    90 00000065 2F 77 72 69 74 65 00            	DB	"/write",0x00
+    91 0000006C                                 LC11:
+    92 0000006C 2F 72 65 61 64 00               	DB	"/read",0x00
+    93 00000072                                 LC12:
+    94 00000072 2F 75 73 65 72 00               	DB	"/user",0x00
+    95 00000078                                 LC13:
+    96 00000078 2F 6B 65 72 6E 65 6C 00         	DB	"/kernel",0x00
+    97                                          [SECTION .text]
+    98 00000099                                 _exc_dispatch:
+    99 00000099 55                              	PUSH	EBP
+   100 0000009A 89 E5                           	MOV	EBP,ESP
+   101 0000009C 57                              	PUSH	EDI
+   102 0000009D 56                              	PUSH	ESI
+   103 0000009E 31 FF                           	XOR	EDI,EDI
+   104 000000A0 53                              	PUSH	EBX
+   105 000000A1 53                              	PUSH	EBX
+   106 000000A2 E8 [00000000]                   	CALL	_task_now
+   107 000000A7 89 C6                           	MOV	ESI,EAX
+   108 000000A9 83 7D 10 00                     	CMP	DWORD [16+EBP],0
+   109 000000AD 74 06                           	JE	L8
+   110 000000AF 8B 45 0C                        	MOV	EAX,DWORD [12+EBP]
+   111 000000B2 8B 78 28                        	MOV	EDI,DWORD [40+EAX]
+   112 000000B5                                 L8:
+   113 000000B5 8B 45 0C                        	MOV	EAX,DWORD [12+EBP]
+   114 000000B8 F6 40 30 03                     	TEST	BYTE [48+EAX],3
+   115 000000BC 0F 94 C0                        	SETE	AL
+   116 000000BF 0F B6 C0                        	MOVZX	EAX,AL
+   117 000000C2 89 45 F0                        	MOV	DWORD [-16+EBP],EAX
+   118 000000C5 83 7D 08 07                     	CMP	DWORD [8+EBP],7
+   119 000000C9 0F 84 000000C1                  	JE	L29
+   120 000000CF 83 7D 08 0E                     	CMP	DWORD [8+EBP],14
+   121 000000D3 74 43                           	JE	L30
+   122 000000D5                                 L11:
+   123 000000D5 FF 75 F0                        	PUSH	DWORD [-16+EBP]
+   124 000000D8 57                              	PUSH	EDI
+   125 000000D9 FF 75 0C                        	PUSH	DWORD [12+EBP]
+   126 000000DC FF 75 08                        	PUSH	DWORD [8+EBP]
+   127 000000DF E8 FFFFFF1C                     	CALL	_exc_log
+   128 000000E4 83 C4 10                        	ADD	ESP,16
+   129 000000E7 83 7D F0 00                     	CMP	DWORD [-16+EBP],0
+   130 000000EB 75 19                           	JNE	L31
+   131 000000ED 85 F6                           	TEST	ESI,ESI
+   132 000000EF 74 11                           	JE	L28
+   133 000000F1 56                              	PUSH	ESI
+   134 000000F2 E8 [00000000]                   	CALL	_task_remove
+   135 000000F7 8D 46 30                        	LEA	EAX,DWORD [48+ESI]
+   136 000000FA                                 L6:
+   137 000000FA 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
+   138 000000FD 5B                              	POP	EBX
+   139 000000FE 5E                              	POP	ESI
+   140 000000FF 5F                              	POP	EDI
+   141 00000100 5D                              	POP	EBP
+   142 00000101 C3                              	RET
+   143 00000102                                 L28:
+   144 00000102 31 C0                           	XOR	EAX,EAX
+   145 00000104 EB F4                           	JMP	L6
+   146 00000106                                 L31:
+   147 00000106 68 00000400                     	PUSH	1024
+   148 0000010B E8 [00000000]                   	CALL	_log_dump
+   149 00000110 5A                              	POP	EDX
+   150 00000111                                 L25:
+   151 00000111 E8 [00000000]                   	CALL	_io_hlt
+   152 00000116 EB F9                           	JMP	L25
+   153 00000118                                 L30:
+   154 00000118 E8 [00000000]                   	CALL	_load_cr2
+   155 0000011D 57                              	PUSH	EDI
+   156 0000011E 89 C3                           	MOV	EBX,EAX
+   157 00000120 50                              	PUSH	EAX
+   158 00000121 E8 [00000000]                   	CALL	_pg_fault
+   159 00000126 68 [0000004A]                   	PUSH	LC7
+   160 0000012B E8 [00000000]                   	CALL	_dbg_str
+   161 00000130 53                              	PUSH	EBX
+   162 00000131 E8 [00000000]                   	CALL	_dbg_hex
+   163 00000136 B8 [00000052]                   	MOV	EAX,LC8
+   164 0000013B F7 C7 00000001                  	TEST	EDI,1
+   165 00000141 75 05                           	JNE	L15
+   166 00000143 B8 [00000058]                   	MOV	EAX,LC9
+   167 00000148                                 L15:
+   168 00000148 50                              	PUSH	EAX
+   169 00000149 E8 [00000000]                   	CALL	_dbg_str
+   170 0000014E B8 [00000065]                   	MOV	EAX,LC10
+   171 00000153 F7 C7 00000002                  	TEST	EDI,2
+   172 00000159 75 05                           	JNE	L19
+   173 0000015B B8 [0000006C]                   	MOV	EAX,LC11
+   174 00000160                                 L19:
+   175 00000160 50                              	PUSH	EAX
+   176 00000161 E8 [00000000]                   	CALL	_dbg_str
+   177 00000166 B8 [00000072]                   	MOV	EAX,LC12
+   178 0000016B F7 C7 00000004                  	TEST	EDI,4
+   179 00000171 75 05                           	JNE	L23
+   180 00000173 B8 [00000078]                   	MOV	EAX,LC13
+   181 00000178                                 L23:
+   182 00000178 50                              	PUSH	EAX
+   183 00000179 E8 [00000000]                   	CALL	_dbg_str
+   184 0000017E 68 [0000001E]                   	PUSH	LC5
+   185 00000183 E8 [00000000]                   	CALL	_dbg_str
+   186 00000188 83 C4 20                        	ADD	ESP,32
+   187 0000018B E9 FFFFFF45                     	JMP	L11
+   188 00000190                                 L29:
+   189 00000190 E8 [00000000]                   	CALL	_asm_fpu_enable
+   190 00000195 85 F6                           	TEST	ESI,ESI
+   191 00000197 0F 84 FFFFFF65                  	JE	L28
+   192 0000019D 8B 86 00000120                  	MOV	EAX,DWORD [288+ESI]
+   193 000001A3 85 C0                           	TEST	EAX,EAX
+   194 000001A5 0F 84 FFFFFF57                  	JE	L28
+   195 000001AB 50                              	PUSH	EAX
+   196 000001AC E8 [00000000]                   	CALL	_asm_fxrstor
+   197 000001B1 59                              	POP	ECX
+   198 000001B2 E9 FFFFFF4B                     	JMP	L28
+   199 000001B7                                 	GLOBAL	_exc_nocode00
+   200 000001B7                                 _exc_nocode00:
+   201 000001B7 55                              	PUSH	EBP
+   202 000001B8 89 E5                           	MOV	EBP,ESP
+   203 000001BA 6A 00                           	PUSH	0
+   204 000001BC FF 75 08                        	PUSH	DWORD [8+EBP]
+   205 000001BF 6A 00                           	PUSH	0
+   206 000001C1 E8 FFFFFED3                     	CALL	_exc_dispatch
+   207 000001C6 C9                              	LEAVE
+   208 000001C7 C3                              	RET
+   209 000001C8                                 	GLOBAL	_exc_nocode03
+   210 000001C8                                 _exc_nocode03:
+   211 000001C8 55                              	PUSH	EBP
+   212 000001C9 89 E5                           	MOV	EBP,ESP
+   213 000001CB 6A 00                           	PUSH	0
+   214 000001CD FF 75 08                        	PUSH	DWORD [8+EBP]
+   215 000001D0 6A 03                           	PUSH	3
+   216 000001D2 E8 FFFFFEC2                     	CALL	_exc_dispatch
+   217 000001D7 C9                              	LEAVE
+   218 000001D8 C3                              	RET
+   219 000001D9                                 	GLOBAL	_exc_nocode06
+   220 000001D9                                 _exc_nocode06:
+   221 000001D9 55                              	PUSH	EBP
+   222 000001DA 89 E5                           	MOV	EBP,ESP
+   223 000001DC 6A 00                           	PUSH	0
+   224 000001DE FF 75 08                        	PUSH	DWORD [8+EBP]
+   225 000001E1 6A 06                           	PUSH	6
+   226 000001E3 E8 FFFFFEB1                     	CALL	_exc_dispatch
+   227 000001E8 C9                              	LEAVE
+   228 000001E9 C3                              	RET
+   229 000001EA                                 	GLOBAL	_exc_nocode07
+   230 000001EA                                 _exc_nocode07:
+   231 000001EA 55                              	PUSH	EBP
+   232 000001EB 89 E5                           	MOV	EBP,ESP
+   233 000001ED 6A 00                           	PUSH	0
+   234 000001EF FF 75 08                        	PUSH	DWORD [8+EBP]
+   235 000001F2 6A 07                           	PUSH	7
+   236 000001F4 E8 FFFFFEA0                     	CALL	_exc_dispatch
+   237 000001F9 C9                              	LEAVE
+   238 000001FA C3                              	RET
+   239 000001FB                                 	GLOBAL	_exc_nocode09
+   240 000001FB                                 _exc_nocode09:
+   241 000001FB 55                              	PUSH	EBP
+   242 000001FC 89 E5                           	MOV	EBP,ESP
+   243 000001FE 6A 00                           	PUSH	0
+   244 00000200 FF 75 08                        	PUSH	DWORD [8+EBP]
+   245 00000203 6A 09                           	PUSH	9
+   246 00000205 E8 FFFFFE8F                     	CALL	_exc_dispatch
+   247 0000020A C9                              	LEAVE
+   248 0000020B C3                              	RET
+   249 0000020C                                 	GLOBAL	_exc_code08
+   250 0000020C                                 _exc_code08:
+   251 0000020C 55                              	PUSH	EBP
+   252 0000020D 89 E5                           	MOV	EBP,ESP
+   253 0000020F 6A 01                           	PUSH	1
+   254 00000211 FF 75 08                        	PUSH	DWORD [8+EBP]
+   255 00000214 6A 08                           	PUSH	8
+   256 00000216 E8 FFFFFE7E                     	CALL	_exc_dispatch
+   257 0000021B C9                              	LEAVE
+   258 0000021C C3                              	RET
+   259 0000021D                                 	GLOBAL	_exc_code0a
+   260 0000021D                                 _exc_code0a:
+   261 0000021D 55                              	PUSH	EBP
+   262 0000021E 89 E5                           	MOV	EBP,ESP
+   263 00000220 6A 01                           	PUSH	1
+   264 00000222 FF 75 08                        	PUSH	DWORD [8+EBP]
+   265 00000225 6A 0A                           	PUSH	10
+   266 00000227 E8 FFFFFE6D                     	CALL	_exc_dispatch
+   267 0000022C C9                              	LEAVE
+   268 0000022D C3                              	RET
+   269 0000022E                                 	GLOBAL	_exc_code0b
+   270 0000022E                                 _exc_code0b:
+   271 0000022E 55                              	PUSH	EBP
+   272 0000022F 89 E5                           	MOV	EBP,ESP
+   273 00000231 6A 01                           	PUSH	1
+   274 00000233 FF 75 08                        	PUSH	DWORD [8+EBP]
+   275 00000236 6A 0B                           	PUSH	11
+   276 00000238 E8 FFFFFE5C                     	CALL	_exc_dispatch
+   277 0000023D C9                              	LEAVE
+   278 0000023E C3                              	RET
+   279 0000023F                                 	GLOBAL	_exc_code0e
+   280 0000023F                                 _exc_code0e:
+   281 0000023F 55                              	PUSH	EBP
+   282 00000240 89 E5                           	MOV	EBP,ESP
+   283 00000242 6A 01                           	PUSH	1
+   284 00000244 FF 75 08                        	PUSH	DWORD [8+EBP]
+   285 00000247 6A 0E                           	PUSH	14
+   286 00000249 E8 FFFFFE4B                     	CALL	_exc_dispatch
+   287 0000024E C9                              	LEAVE
+   288 0000024F C3                              	RET

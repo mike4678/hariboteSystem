@@ -1,0 +1,105 @@
+/* 命令行：run xxx.exe / 直接输入 xxx.exe / E:\DIR\APP.EXE */
+int cmd_exe(struct CONSOLE *cons, char *cmdline)
+{
+	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
+	struct TASK *task = task_now();
+	unsigned char *p = 0;
+	char name[80], rp[96], cl[4];
+	int i, k, size = 0, alloc = 0, r, dot = 0, iso = 0;
+
+	task_set_cmdline(task, cmdline);
+
+	i = 0;
+	while (cmdline[i] == ' ' || cmdline[i] == '\t') {
+		i++;
+	}
+	k = 0;
+	while (cmdline[i] > ' ' && k < 78) {
+		name[k++] = cmdline[i++];
+	}
+	name[k] = 0;
+	if (k == 0) {
+		return -1;
+	}
+	for (i = 0; i < k; i++) {
+		if (name[i] == '.') {
+			dot = 1;
+		}
+	}
+	if (dot == 0 && k < 74) {
+		name[k++] = '.';
+		name[k++] = 'E';
+		name[k++] = 'X';
+		name[k++] = 'E';
+		name[k] = 0;
+	}
+	/* "E:\DIR\APP.EXE": read the image straight off the mounted disc so a
+	   program can run from CD without copying it to the hard disk first */
+	if (name[1] == ':' && (name[2] == '\\' || name[2] == '/')) {
+		int j = 0, m = 3;
+		drv_cd_letter(cl);
+		if (name[0] == cl[0] || name[0] == (char) (cl[0] - 'A' + 'a')) {
+			iso = 1;
+		}
+		while (name[m] != 0 && j < 95) {
+			rp[j++] = name[m++];
+		}
+		rp[j] = 0;
+		if (iso == 0) {
+			cons_putstr0(cons, "No volume mounted at that drive letter.\n\n");
+			return -1;
+		}
+		if (iso_sync() <= 0) {
+			cons_putstr0(cons, "CD-ROM: please insert a disc.\n\n");
+			return -1;
+		}
+		p = iso_load(rp, &size, &alloc);
+		if (p == 0) {
+			cons_putstr0(cons, "exe not found on disc: ");
+			cons_putstr0(cons, name);
+			cons_putstr0(cons, "\n\n");
+			return 0;
+		}
+	} else {
+		p = f32_readname(name, &size);
+		if (p == 0) {
+			cons_putstr0(cons, "exe not found: ");
+			cons_putstr0(cons, name);
+			cons_putstr0(cons, "\n\n");
+			return 0;
+		}
+		alloc = size;
+	}
+	/* flat 映像（首字节 0x00 + "Hari"）不是 PE32，交回 cmd_app 加载 */
+	if (p[0] == 0x00 && strncmp((char *) p + 4, "Hari", 4) == 0) {
+		memman_free_4k(memman, (int) p, (unsigned int) alloc);
+		return -11;
+	}
+	r = pe_exec(p, size, task, cons);
+	memman_free_4k(memman, (int) p, (unsigned int) alloc);
+	if (r == -6) {
+		cons_putstr0(cons, "This PE imports Win32 system DLLs (KERNEL32/USER32/...),");
+		cons_putstr0(cons, "\nwhich MyOS does not emulate. Only MyOS DLLs (.DLL) are supported.\n");
+	} else if (r == -8) {
+		cons_putstr0(cons, "PE import error: required .DLL was not found in the current folder.\n");
+	} else if (r == -9) {
+		cons_putstr0(cons, "PE import error: ordinal imports are not supported (use names).\n");
+	} else if (r == -10) {
+		cons_putstr0(cons, "PE import error: exported function not found in the DLL.\n");
+	} else if (r == -12) {
+		cons_putstr0(cons, "PE import error: dependency cycle or import chain too deep.\n");
+	} else if (r < 0) {
+		cons_putstr0(cons, "Not a valid PE32 image (error ");
+		{
+			char s[8];
+			s[0] = '-';
+			s[1] = '0' + (-r);
+			s[2] = 0;
+			cons_putstr0(cons, s);
+		}
+		cons_putstr0(cons, ").\n");
+	}
+	cons_newline(cons);
+	return 0;
+}
+

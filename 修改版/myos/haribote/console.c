@@ -8,6 +8,279 @@
 #define CONS_W(c) ((c)->sht != 0 ? (c)->sht->bxsize : 256)
 #define CONS_H(c) ((c)->sht != 0 ? (c)->sht->bysize : 165)
 
+/* prompt: "c:\system>" — 10 glyphs, input starts right after the '>' */
+#define PROMPT_STR	"c:\\system>"
+#define PROMPT_LEN	10
+#define CMD_X0		(8 + PROMPT_LEN * 8)
+#define CMD_IDX(cons)	(((cons)->cur_x - CMD_X0) / 8)
+
+/* ---------- history ring + scrollbar (uilib widget) ---------- */
+static int cons_rows(struct CONSOLE *cons)
+{
+	int bottom, rows;
+	if (cons->sht == 0) {
+		return 12;
+	}
+	bottom = cons->sht->bysize - 18;
+	if (bottom < 44) {
+		bottom = 44;
+	}
+	rows = (bottom - 28) / 16;
+	return rows > 0 ? rows : 1;
+}
+
+static void cons_h_reset(struct CONSOLE *cons)
+{
+	if (cons->curline != 0) {
+		cons->curline[0] = 0;
+	}
+}
+
+static void cons_h_put(struct CONSOLE *cons, int c)
+{
+	int n;
+	if (cons->curline == 0) {
+		return;
+	}
+	n = strlen(cons->curline);
+	if (n < cons->hlin - 2) {
+		cons->curline[n] = (char) c;
+		cons->curline[n + 1] = 0;
+	}
+}
+
+static void cons_h_commit(struct CONSOLE *cons)
+{
+	int idx;
+	if (cons->ring == 0) {
+		cons_h_reset(cons);
+		return;
+	}
+	if (cons->hcnt == cons->hcap) {
+		cons->hstart++;
+		cons->hcnt--;
+	}
+	idx = cons->hstart + cons->hcnt;
+	strncpy(&cons->ring[idx * cons->hlin], cons->curline, cons->hlin - 1);
+	cons->ring[idx * cons->hlin + cons->hlin - 1] = 0;
+	cons->hcnt++;
+	cons_h_reset(cons);
+	if (cons->follow != 0) {
+		int tail, maxp;
+		tail = cons->hstart + cons->hcnt - 1;
+		maxp = cons->hstart + cons->hcnt - cons_rows(cons);
+		if (maxp > tail) {
+			maxp = tail;
+		}
+		if (maxp < cons->hstart) {
+			maxp = cons->hstart;
+		}
+		cons->hpos = maxp;
+	}
+}
+
+static void cons_repaint(struct CONSOLE *cons)
+{
+	struct SHEET *sh = cons->sht;
+	int rows, bottom, k, vi, tail, maxpos, y;
+	char line[64];
+
+	if (sh == 0) {
+		return;
+	}
+	bottom = sh->bysize - 18;
+	if (bottom < 44) {
+		bottom = 44;
+	}
+	rows = (bottom - 28) / 16;
+	boxfill8(sh->buf, sh->bxsize, COL8_000000, 8, 28, sh->bxsize - 12, bottom);
+	if (cons->hcnt > 0 && cons->ring != 0) {
+		tail = cons->hstart + cons->hcnt - 1;
+		maxpos = cons->hstart + cons->hcnt - rows;
+		if (maxpos < cons->hstart) {
+			maxpos = cons->hstart;
+		}
+		if (cons->hpos > maxpos) {
+			cons->hpos = maxpos;
+		}
+		if (cons->hpos < cons->hstart) {
+			cons->hpos = cons->hstart;
+		}
+		vi = cons->hpos;
+		{
+			int sx = cons->cur_x, sy = cons->cur_y;	/* keep live cursor */
+			for (k = 0; k < rows; k++) {
+				y = 28 + k * 16;
+				if (vi > tail) {
+					break;
+				}
+				strncpy(line, &cons->ring[vi * cons->hlin], cons->hlin - 1);
+				line[cons->hlin - 1] = 0;
+				cons->cur_x = 8;
+				cons->cur_y = y;
+				cons_putstr0(cons, line);
+				vi++;
+			}
+			cons->cur_x = sx;
+			cons->cur_y = sy;
+		}
+	}
+	scrl_set(cons->sb, cons->hcnt, rows, cons->hpos - cons->hstart);
+	scrl_draw(sh, cons->sb);
+	sheet_refresh(sh, 0, 28, sh->bxsize, bottom + 1);
+}
+
+static void cons_scroll_line(struct CONSOLE *cons, int dir)
+{
+	int maxrel;
+	if (cons->sht == 0 || cons->hcnt <= 0) {
+		return;
+	}
+	maxrel = cons->hcnt - cons_rows(cons);
+	if (maxrel < 0) {
+		maxrel = 0;
+	}
+	if (dir < 0) {
+		cons->follow = 0;
+		cons->hpos--;
+		if (cons->hpos < cons->hstart) {
+			cons->hpos = cons->hstart;
+		}
+		cons_repaint(cons);
+	} else {
+		if (cons->follow != 0) {
+			return;
+		}
+		cons->hpos++;
+		if (cons->hpos >= cons->hstart + maxrel) {
+			cons->hpos = cons->hstart + maxrel;
+			cons->follow = 1;
+			return;	/* back on live tail; leave the on-screen prompt as-is */
+		}
+		cons_repaint(cons);
+	}
+}
+
+/* ---------- prompt + editable input line ---------- */
+static void cons_draw_prompt(struct CONSOLE *cons)
+{
+	if (cons->sht == 0) {
+		return;
+	}
+	putfonts8_asc_sht(cons->sht, 8, cons->cur_y, COL8_FFFF00, COL8_000000,
+			PROMPT_STR, PROMPT_LEN);
+	cons->cur_x = CMD_X0;
+}
+
+/* erase the editable input area on the current row, then redraw prompt + cmdline */
+static void cons_redraw_input(struct CONSOLE *cons, char *cmdline)
+{
+	unsigned char *p;
+	int x;
+	char t[3];
+	if (cons->sht == 0) {
+		return;
+	}
+	boxfill8(cons->sht->buf, cons->sht->bxsize, COL8_000000,
+		CMD_X0, cons->cur_y, cons->sht->bxsize - 12, cons->cur_y + 15);
+	cons_draw_prompt(cons);
+	p = (unsigned char *) cmdline;
+	x = CMD_X0;
+	while (*p != 0) {
+		if (x >= CONS_W(cons) - 16) {
+			break;
+		}
+		if (cn_is_lead(p[0]) && p[1] != 0) {
+			t[0] = p[0];
+			t[1] = p[1];
+			t[2] = 0;
+			putcn8_asc_sht(cons->sht, x, cons->cur_y, COL8_FFFFFF, COL8_000000, t, 2);
+			x += 16;
+			p += 2;
+		} else {
+			t[0] = p[0];
+			t[1] = 0;
+			putfonts8_asc_sht(cons->sht, x, cons->cur_y, COL8_FFFFFF, COL8_000000, t, 1);
+			x += 8;
+			p++;
+		}
+	}
+	cons->cur_x = ui_edit_cursor_x(&cons->edit, CMD_X0);
+	sheet_refresh(cons->sht, 8, cons->cur_y, cons->sht->bxsize, cons->cur_y + 16);
+}
+
+/* if the view is parked on history, snap back to the live tail before editing */
+static void cons_back_to_tail(struct CONSOLE *cons)
+{
+	if (cons->follow == 0 && cons->hcnt > 0) {
+		cons->follow = 1;
+		cons->hpos = cons->hstart + cons->hcnt - 1;
+		cons_repaint(cons);
+	}
+}
+
+/* ---------- command history ---------- */
+static void cons_hist_commit(struct CONSOLE *cons, char *cmdline)
+{
+	int idx;
+	if (cons->hist == 0) {
+		cons->hist_pos = -1;
+		return;
+	}
+	if (cmdline[0] == 0) {
+		cons->hist_pos = -1;
+		return;
+	}
+	if (cons->histn == cons->histcap) {
+		memmove(cons->hist, cons->hist + cons->hlin,
+			(cons->histn - 1) * cons->hlin);
+		cons->histn--;
+	}
+	idx = cons->histn;
+	strncpy(&cons->hist[idx * cons->hlin], cmdline, cons->hlin - 1);
+	cons->hist[idx * cons->hlin + cons->hlin - 1] = 0;
+	cons->histn++;
+	cons->hist_pos = -1;
+}
+
+static void cons_hist_browse(struct CONSOLE *cons, char *cmdline, int dir)
+{
+	int idx;
+	if (cons->hist == 0 || cons->histn == 0) {
+		return;
+	}
+	if (dir < 0) {	/* up: walk to older commands */
+		if (cons->hist_pos == -1) {
+			strncpy(cons->draft, cmdline, 63);
+			cons->draft[63] = 0;
+			cons->hist_pos = cons->histn - 1;
+		} else if (cons->hist_pos > 0) {
+			cons->hist_pos--;
+		}
+	} else {	/* down: walk to newer commands */
+		if (cons->hist_pos == -1) {
+			return;
+		}
+		if (cons->hist_pos < cons->histn - 1) {
+			cons->hist_pos++;
+		} else {
+			cons->hist_pos = -1;
+			strncpy(cmdline, cons->draft, 63);
+			cmdline[63] = 0;
+			cons->edit.len = strlen(cmdline);
+			cons->edit.cur = cons->edit.len;
+			cons_redraw_input(cons, cmdline);
+			return;
+		}
+	}
+	idx = cons->hist_pos;
+	strncpy(cmdline, &cons->hist[idx * cons->hlin], 63);
+	cmdline[63] = 0;
+	cons->edit.len = strlen(cmdline);
+	cons->edit.cur = cons->edit.len;
+	cons_redraw_input(cons, cmdline);
+}
+
 /* ???????????????? */
 static void cmd_debug(struct CONSOLE *cons, char *arg);
 
@@ -97,18 +370,10 @@ static void ime_bar_hide(struct CONSOLE *cons)
 /* ??? GBK ???????????? 2 ???? = 16px? */
 static void ime_commit(struct CONSOLE *cons, char *cmdline, unsigned short gb)
 {
-	int idx;
-
 	if (gb != 0 && cons != 0 && cons->sht != 0) {
-		if (cons->cur_x < 16) {
-			cons->cur_x = 16;
-		}
-		idx = cons->cur_x / 8 - 2;
-		if (cons->cur_x < CONS_W(cons) - 16 && idx >= 0 && idx < 62) {
-			cmdline[idx] = (char) (gb >> 8);
-			cmdline[idx + 1] = (char) (gb & 0xff);
-			cons_putcn(cons, gb >> 8, gb & 0xff);
-		}
+		ui_edit_insert_at(&cons->edit, (char) (gb >> 8));
+		ui_edit_insert_at(&cons->edit, (char) (gb & 0xff));
+		cons_redraw_input(cons, cmdline);
 	}
 	ime_bar_hide(cons);
 	return;
@@ -179,6 +444,7 @@ static int ime_key(struct CONSOLE *cons, char *cmdline, int i)
 
 void console_task(struct SHEET *sheet, int memtotal, char *bootcmd, int appmode)
 {
+	task_fpu_restore_now();	/* first entry: clears TS, loads own x87 state */
 	struct TASK *task = task_now();
 	int i;
 	struct CONSOLE cons;
@@ -190,8 +456,36 @@ void console_task(struct SHEET *sheet, int memtotal, char *bootcmd, int appmode)
 	cons.cur_x =  8;
 	cons.cur_y = 28;
 	cons.cur_c = -1;
+	{
+		struct MEMMAN *hm = (struct MEMMAN *) MEMMAN_ADDR;
+		cons.ring = (char *) memman_alloc_4k(hm, 256 * 64);
+		cons.curline = (char *) memman_alloc_4k(hm, 64);
+		cons.hist = (char *) memman_alloc_4k(hm, 64 * 64);
+		cons.sb = (struct SCROLLBAR *) memman_alloc_4k(hm, sizeof(struct SCROLLBAR));
+		cons.hcap = 256;
+		cons.hlin = 64;
+		cons.hcnt = 0;
+		cons.hstart = 0;
+		cons.hpos = 0;
+		cons.follow = 1;
+		cons.histcap = 64;
+		cons.histn = 0;
+		cons.hist_pos = -1;
+		cons.draft[0] = 0;
+		cons.curline[0] = 0;
+		if (cons.sht != 0) {
+			scrl_init(cons.sb, cons.sht->bxsize - 10, 28, 8,
+					cons.sht->bysize - 46);
+			scrl_set(cons.sb, 0, cons_rows(&cons), 0);
+			scrl_draw(cons.sht, cons.sb);
+			sheet_refresh(cons.sht, cons.sht->bxsize - 12, 28,
+					cons.sht->bxsize, cons.sht->bysize - 18);
+		}
+	}
 	task->cons = &cons;
 	task->cmdline = cmdline;
+	ui_edit_init(&cons.edit, cmdline, 63);
+
 
 	if (cons.sht != 0) {
 		cons.timer = timer_alloc();
@@ -213,9 +507,8 @@ void console_task(struct SHEET *sheet, int memtotal, char *bootcmd, int appmode)
 	/* ?????appmode ???????????????? banner? */
 	if (appmode == 0) {
 		cons_banner(&cons);
-		cons.cur_x = 8;
-		cons_putchar(&cons, '>', 1);
-		cons.cur_x = 16;	/* ???? 2 ????? cmdline ?? -2 ?? */
+		cons_draw_prompt(&cons);
+		cons_h_reset(&cons);
 	}
 
 	if (bootcmd != 0) {
@@ -267,7 +560,7 @@ void console_task(struct SHEET *sheet, int memtotal, char *bootcmd, int appmode)
 			if (i == 3) {	/* ?? OFF */
 				if (cons.sht != 0) {
 					boxfill8(cons.sht->buf, cons.sht->bxsize, COL8_000000,
-						cons.cur_x, cons.cur_y, cons.cur_x + 7, cons.cur_y + 15);
+						cons.cur_x, cons.cur_y + 14, cons.cur_x + 7, cons.cur_y + 15);
 				}
 				cons.cur_c = -1;
 			}
@@ -282,60 +575,50 @@ void console_task(struct SHEET *sheet, int memtotal, char *bootcmd, int appmode)
 					cons.cur_x = 8;
 					cons.cur_y = 28;
 					cons_banner(&cons);
-					cons_putchar(&cons, '>', 1);
+					cons_draw_prompt(&cons);
+					cons_h_reset(&cons);
 				}
 			}
 			if (i == MSG_IME) {	/* Ctrl+Space???????ctfmon? */
 				ime_key(&cons, cmdline, i);
 			}
+			if (i == MSG_WHEEL) {	/* mouse wheel */
+				int d = fifo32_get(&task->fifo);
+				cons_scroll_line(&cons, d < 0 ? -1 : 1);
+			}
+			if (i == 0x1048) {	/* arrow up: previous command */
+				cons_hist_browse(&cons, cmdline, -1);
+			}
+			if (i == 0x1050) {	/* arrow down: next command */
+				cons_hist_browse(&cons, cmdline, 1);
+			}
 			if (256 <= i && i <= 511) { /* ???? */
 				if (ime_key(&cons, cmdline, i) != 0) {
-					/* ??????? */
-				} else if (i == 8 + 256) {
-					/* ?? */
-					if (cons.cur_x > 16) {
-						if (cons.sht != 0 && cons.cur_x >= 32 &&
-								((unsigned char) cmdline[cons.cur_x / 8 - 3]) >= 0x81) {
-							/* ????? 2 ?????? */
-							boxfill8(cons.sht->buf, cons.sht->bxsize, COL8_000000,
-								cons.cur_x - 16, cons.cur_y, cons.cur_x - 1, cons.cur_y + 15);
-							sheet_refresh(cons.sht, cons.cur_x - 16, cons.cur_y,
-								cons.cur_x, cons.cur_y + 16);
-							cons.cur_x -= 16;
-						} else {
-							cons_putchar(&cons, ' ', 0);
-							cons.cur_x -= 8;
-						}
-					}
+					/* IME consumed */
 				} else if (i == 10 + 256) {
-					/* ?? */
-					cons_putchar(&cons, ' ', 0);
-					if (cons.cur_x < 16) {
-						cons.cur_x = 16;
-					}
-					cmdline[cons.cur_x / 8 - 2] = 0;
+					/* Enter: commit history, run the command */
+					cons_back_to_tail(&cons);
+					cons_hist_commit(&cons, cmdline);
 					cons_newline(&cons);
 					cons_runcmd(cmdline, &cons, 0, memtotal);
 					if (cons.sht == 0) {
 						cmd_exit(&cons, 0);
 					}
-					cons_putchar(&cons, '>', 1);
-				} else {
-					/* ???? */
-					if (cons.cur_x < 16) {
-						cons.cur_x = 16;
-					}
-					if (cons.cur_x < CONS_W(&cons) - 16 && cons.cur_x / 8 - 2 < 63) {
-						cmdline[cons.cur_x / 8 - 2] = i - 256;
-						cons_putchar(&cons, i - 256, 1);
-					}
+					ui_edit_init(&cons.edit, cmdline, 63);
+					cons_draw_prompt(&cons);
+					cons_h_reset(&cons);
+				} else if (ui_edit_key(&cons.edit, i)) {
+					/* printable / backspace: repaint the input line */
+					cons_back_to_tail(&cons);
+					cons_redraw_input(&cons, cmdline);
 				}
 			}
 			/* ???? */
 			if (cons.sht != 0) {
 				if (cons.cur_c >= 0) {
+					/* underline caret: 1px line at the bottom of the cell */
 					boxfill8(cons.sht->buf, cons.sht->bxsize, cons.cur_c,
-						cons.cur_x, cons.cur_y, cons.cur_x + 7, cons.cur_y + 15);
+						cons.cur_x, cons.cur_y + 14, cons.cur_x + 7, cons.cur_y + 15);
 				}
 				sheet_refresh(cons.sht, cons.cur_x, cons.cur_y, cons.cur_x + 8, cons.cur_y + 16);
 			}
@@ -366,6 +649,7 @@ void cons_putchar(struct CONSOLE *cons, int chr, char move)
 	} else if (s[0] == 0x0d) {	/* ?? */
 		/* ????? */
 	} else {	/* ???? */
+		cons_h_put(cons, chr);
 		if (cons->sht != 0) {
 			putfonts8_asc_sht(cons->sht, cons->cur_x, cons->cur_y, COL8_FFFFFF, COL8_000000, s, 1);
 		}
@@ -381,33 +665,42 @@ void cons_putchar(struct CONSOLE *cons, int chr, char move)
 
 void cons_newline(struct CONSOLE *cons)
 {
-	int x, y, w, h;
+	int x, y, w, h, bottom;
 	struct SHEET *sheet = cons->sht;
 	struct TASK *task = task_now();
-	if (sheet == 0) {			/* ???????dwm ???????????? */
+	cons_h_commit(cons);
+	if (sheet == 0) {
 		cons->cur_x = 8;
 		cons->cur_y = 8;
 		return;
 	}
-	w = CONS_W(cons) - 16;		/* ???????? */
-	h = (CONS_H(cons) - 28 - 16) & ~15;	/* ???????? 16 ???????????? */
+	w = CONS_W(cons) - 16;
+	bottom = sheet->bysize - 18;
+	if (bottom < 44) {
+		bottom = 44;
+	}
+	h = (bottom - 28) & ~15;
+	if (cons->cur_y < 28) {
+		cons->cur_y = 28;
+	}
+	if (cons->cur_y > 28 + h) {
+		cons->cur_y = 28 + h;
+	}
 	if (cons->cur_y < 28 + h) {
 		cons->cur_y += 16;
 	} else {
-		/* ?? */
-		if (sheet != 0) {
-			for (y = 28; y < 28 + h; y++) {
-				for (x = 8; x < 8 + w; x++) {
-					((unsigned int *) sheet->buf)[x + y * sheet->bxsize] = ((unsigned int *) sheet->buf)[x + (y + 16) * sheet->bxsize];
-				}
+		dwm_sync();
+		for (y = 28; y < 28 + h; y++) {
+			for (x = 8; x < 8 + w; x++) {
+				((unsigned int *) sheet->buf)[x + y * sheet->bxsize] = ((unsigned int *) sheet->buf)[x + (y + 16) * sheet->bxsize];
 			}
-			for (y = 28 + h; y < 28 + h + 16; y++) {
-				for (x = 8; x < 8 + w; x++) {
-					((unsigned int *) sheet->buf)[x + y * sheet->bxsize] = COL8_000000;
-				}
-			}
-			sheet_refresh(sheet, 8, 28, 8 + w, 28 + h + 16);
 		}
+		for (y = 28 + h; y < 28 + h + 16; y++) {
+			for (x = 8; x < 8 + w; x++) {
+				((unsigned int *) sheet->buf)[x + y * sheet->bxsize] = COL8_000000;
+			}
+		}
+		sheet_refresh(sheet, 8, 28, 8 + w, 28 + h + 16);
 	}
 	cons->cur_x = 8;
 	if (task->langmode == 1 && task->langbyte1 != 0) {
@@ -425,6 +718,8 @@ void cons_putcn(struct CONSOLE *cons, int b1, int b2)
 	t[0] = b1;
 	t[1] = b2;
 	t[2] = 0;
+	cons_h_put(cons, b1);
+	cons_h_put(cons, b2);
 	if (cons->sht != 0) {
 		putcn8_asc_sht(cons->sht, cons->cur_x, cons->cur_y, COL8_FFFFFF, COL8_000000, t, 2);
 	}
@@ -435,9 +730,54 @@ void cons_putcn(struct CONSOLE *cons, int b1, int b2)
 	return;
 }
 
+/* Draw a run of ASCII in ONE shot: one background fill + one refresh for the
+   whole run instead of fill/refresh per character. Long command output (dir,
+   help) used to cost 60 refreshes per line. */
+void cons_putrun(struct CONSOLE *cons, unsigned char *p, int n)
+{
+	char t[81];
+	int i, room, k;
+
+	while (n > 0) {
+		if (cons->sht == 0) {
+			cons->cur_x += n * 8;
+			n = 0;
+			break;
+		}
+		if (cons->cur_y + 16 > cons->sht->bysize - 2) {
+			cons_newline(cons);
+		}
+		room = (8 + (CONS_W(cons) - 16) - cons->cur_x) / 8;
+		if (room <= 0) {
+			cons_newline(cons);
+			continue;
+		}
+		i = (n < room) ? n : room;
+		if (i > 80) {
+			i = 80;
+		}
+		for (k = 0; k < i; k++) {
+			t[k] = p[k];
+		}
+		t[i] = 0;
+		putfonts8_asc_sht(cons->sht, cons->cur_x, cons->cur_y, COL8_FFFFFF, COL8_000000, t, i);
+		cons->cur_x += i * 8;
+		p += i;
+		n -= i;
+		if (cons->cur_x >= 8 + (CONS_W(cons) - 16)) {
+			cons_newline(cons);
+		}
+	}
+	if (cons->sht == 0 && cons->cur_x >= 8 + (CONS_W(cons) - 16)) {
+		cons_newline(cons);
+	}
+	return;
+}
+
 void cons_putstr0(struct CONSOLE *cons, char *s)
 {
 	unsigned char *p = (unsigned char *) s;
+
 	while (*p != 0) {
 		if (*p >= 0x81 && p[1] != 0) {
 			cons_putcn(cons, p[0], p[1]);
@@ -485,7 +825,7 @@ void cons_putstr1(struct CONSOLE *cons, char *s, int l)
 }
 
 /* ---------------- ???? ---------------- */
-static unsigned char http_buf[16384];
+static unsigned char *http_buf = 0;
 
 static void cmd_net(struct CONSOLE *cons)
 {
@@ -658,6 +998,14 @@ static void cmd_http(struct CONSOLE *cons, char *arg)
 	int i, n, got, plen, port;
 	unsigned int ip;
 
+	if (http_buf == 0) {
+		/* 16KB scratch now comes from the heap, not from the kernel image */
+		http_buf = (unsigned char *) memman_alloc_4k((struct MEMMAN *) MEMMAN_ADDR, 16384);
+		if (http_buf == 0) {
+			cons_putstr0(cons, "out of memory\n\n");
+			return;
+		}
+	}
 	if (net_ready == 0) {
 		cons_putstr0(cons, "no NIC\n\n");
 		return;
@@ -821,6 +1169,140 @@ void cons_runcmd(char *cmdline, struct CONSOLE *cons, int *fat, int memtotal)
 			cons_putstr0(cons, ds);
 			cons_newline(cons);
 		}
+		cons_newline(cons);
+	} else if (strcmp(cmdline, "cdrom") == 0 || strcmp(cmdline, "cdinfo") == 0) {
+		char cm[41], cv[33], cb[128], cn[16], cl[4];
+		drv_cd_letter(cl);
+		if (blk_cd_ready() == 0) {
+			cons_putstr0(cons, "No optical drive detected.");
+			cons_newline(cons);
+		} else {
+			blk_cd_check();
+			iso_sync();
+			blk_cd_model(cm);
+			iso_volume_id(cv);
+			cb[0] = 0;
+			uicat(cb, "CD-ROM: ");
+			uicat(cb, cm);
+			cons_putstr0(cons, cb);
+			cons_newline(cons);
+			cb[0] = 0;
+			uicat(cb, "  drive: ");
+			uicat(cb, cl);
+			uicat(cb, "   media: ");
+			uicat(cb, (blk_cd_media() != 0) ? "disc in drive" : "empty - please insert a disc");
+			cons_putstr0(cons, cb);
+			cons_newline(cons);
+			cb[0] = 0;
+			uicat(cb, "  volume: ");
+			uicat(cb, (cv[0] != 0) ? cv : "(no iso9660)");
+			cons_putstr0(cons, cb);
+			cons_newline(cons);
+			cb[0] = 0;
+			uicat(cb, "  sectors: ");
+			uicat(cb, iso_fmt_num(cn, blk_cd_blocks()));
+			uicat(cb, " x 2048 = ");
+			uicat(cb, iso_fmt_num(cn, blk_cd_blocks() / 512));
+			uicat(cb, " KB");
+			cons_putstr0(cons, cb);
+			cons_newline(cons);
+			cb[0] = 0;
+			uicat(cb, "  fs: ");
+			uicat(cb, (iso_ready() != 0) ? "ISO9660 read-only, mounted" : "not mounted");
+			uicat(cb, "   joliet: ");
+			uicat(cb, (iso_joliet() != 0) ? "yes" : "no");
+			cons_putstr0(cons, cb);
+			cons_newline(cons);
+			cb[0] = 0;
+			uicat(cb, "  generation: ");
+			uicat(cb, iso_fmt_num(cn, blk_cd_gen()));
+			uicat(cb, "   (bumped on every insert / swap / eject)");
+			cons_putstr0(cons, cb);
+			cons_newline(cons);
+		}
+		cons_newline(cons);
+	} else if (strcmp(cmdline, "cdeject") == 0 || strcmp(cmdline, "eject") == 0) {
+		if (blk_cd_eject() == 0) {
+			cons_putstr0(cons, "Tray opened. The volume is unmounted.");
+		} else {
+			cons_putstr0(cons, "No optical drive detected.");
+		}
+		cons_newline(cons);
+	} else if (strcmp(cmdline, "cdload") == 0) {
+		if (blk_cd_ready() == 0) {
+			cons_putstr0(cons, "No optical drive detected.");
+		} else if (blk_cd_load() == 0) {
+			if (iso_mount() == 0) {
+				cons_putstr0(cons, "Disc readable, volume mounted.");
+			} else {
+				cons_putstr0(cons, "Disc readable but no ISO9660 volume.");
+			}
+		} else {
+			cons_putstr0(cons, "No disc in the drive - please insert a disc.");
+		}
+		cons_newline(cons);
+	} else if (strcmp(cmdline, "isols") == 0 || strncmp(cmdline, "isols ", 6) == 0) {
+		static struct ISOENT ie[32];
+		char *ip = (char *) "";
+		int in, ii;
+		if (cmdline[5] == ' ') {
+			ip = cmdline + 6;
+		}
+		if (iso_ready() == 0) {
+			cons_putstr0(cons, "No ISO9660 volume.");
+			cons_newline(cons);
+		} else {
+			in = iso_list(ip, ie, 32);
+			if (in < 0) {
+				cons_putstr0(cons, "Cannot list that path.");
+				cons_newline(cons);
+			} else {
+				char lb[128], nn[16];
+				for (ii = 0; ii < in; ii++) {
+					lb[0] = 0;
+					uicat(lb, ie[ii].dir ? "[DIR]  " : "       ");
+					uicat(lb, ie[ii].name);
+					if (ie[ii].dir == 0) {
+						uicat(lb, "  ");
+						uicat(lb, iso_fmt_num(nn, ie[ii].size));
+					}
+					cons_putstr0(cons, lb);
+					cons_newline(cons);
+				}
+				lb[0] = 0;
+				uicat(lb, iso_fmt_num(nn, (unsigned int) in));
+				uicat(lb, " entries");
+				cons_putstr0(cons, lb);
+				cons_newline(cons);
+			}
+		}
+		cons_newline(cons);
+	} else if (strncmp(cmdline, "isocat ", 7) == 0) {
+		unsigned char *ib = (unsigned char *) memman_alloc_4k((struct MEMMAN *) MEMMAN_ADDR, 8192);
+		int ig, il, ik;
+		if (iso_ready() == 0) {
+			cons_putstr0(cons, "No ISO9660 volume.");
+			cons_newline(cons);
+		} else {
+			ig = iso_read(cmdline + 7, ib, 8191, &il);
+			if (ig < 0) {
+				cons_putstr0(cons, "Cannot read that file.");
+				cons_newline(cons);
+			} else {
+				char hb[96], hn[16];
+				hb[0] = 0;
+				uicat(hb, "size ");
+				uicat(hb, iso_fmt_num(hn, (unsigned int) il));
+				uicat(hb, ", showing ");
+				uicat(hb, iso_fmt_num(hn, (unsigned int) ig));
+				cons_putstr0(cons, hb);
+				cons_newline(cons);
+				ib[ig] = 0;
+				cons_putstr0(cons, (char *) ib);
+				cons_newline(cons);
+			}
+		}
+		memman_free_4k((struct MEMMAN *) MEMMAN_ADDR, (int) ib, 8192);
 		cons_newline(cons);
 	} else if (strcmp(cmdline, "drv") == 0 || strcmp(cmdline, "letters") == 0) {
 		ui_open_drv();
@@ -1264,6 +1746,11 @@ void cmd_cls(struct CONSOLE *cons)
 	}
 	sheet_refresh(sheet, 8, 28, 8 + w, 28 + h);
 	cons->cur_y = 28;
+	cons->hcnt = 0;
+	cons->hstart = 0;
+	cons->hpos = 0;
+	cons->follow = 1;
+	cons_h_reset(cons);
 	return;
 }
 

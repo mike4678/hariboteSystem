@@ -27,3 +27,20 @@ void serial_puts(const char *s)
 {
     while (*s) { serial_putc(*s++); }
 }
+
+/* "tag0x...." in hex with no locking, safe from a faulting core. */
+void serial_put_hex(const char *tag, u64 v)
+{
+    static const char hex[] = "0123456789abcdef";
+    char buf[17];
+    int i;
+
+    serial_puts(tag);
+    serial_puts("0x");
+    for (i = 15; i >= 0; i--) {
+        buf[i] = hex[v & 0xF];
+        v >>= 4;
+    }
+    buf[16] = 0;
+    serial_puts(buf);
+}

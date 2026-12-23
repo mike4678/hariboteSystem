@@ -275,3 +275,78 @@
    275 00000231 89 45 10                        	MOV	DWORD [16+EBP],EAX
    276 00000234 5D                              	POP	EBP
    277 00000235 E9 FFFFFEE8                     	JMP	_memman_free
+   278 0000023A                                 	GLOBAL	_memman_alloc_high_4k
+   279 0000023A                                 _memman_alloc_high_4k:
+   280 0000023A 55                              	PUSH	EBP
+   281 0000023B 31 C9                           	XOR	ECX,ECX
+   282 0000023D 89 E5                           	MOV	EBP,ESP
+   283 0000023F 57                              	PUSH	EDI
+   284 00000240 56                              	PUSH	ESI
+   285 00000241 83 CE FF                        	OR	ESI,-1
+   286 00000244 53                              	PUSH	EBX
+   287 00000245 53                              	PUSH	EBX
+   288 00000246 8B 45 0C                        	MOV	EAX,DWORD [12+EBP]
+   289 00000249 8B 7D 08                        	MOV	EDI,DWORD [8+EBP]
+   290 0000024C 05 00000FFF                     	ADD	EAX,4095
+   291 00000251 25 FFFFF000                     	AND	EAX,-4096
+   292 00000256 C7 45 F0 00000000               	MOV	DWORD [-16+EBP],0
+   293 0000025D 74 71                           	JE	L67
+   294 0000025F 31 C9                           	XOR	ECX,ECX
+   295 00000261 8B 1F                           	MOV	EBX,DWORD [EDI]
+   296 00000263 39 D9                           	CMP	ECX,EBX
+   297 00000265 73 1B                           	JAE	L85
+   298 00000267                                 L75:
+   299 00000267 8B 54 CF 14                     	MOV	EDX,DWORD [20+EDI+ECX*8]
+   300 0000026B 39 C2                           	CMP	EDX,EAX
+   301 0000026D 72 0E                           	JB	L71
+   302 0000026F 03 54 CF 10                     	ADD	EDX,DWORD [16+EDI+ECX*8]
+   303 00000273 3B 55 F0                        	CMP	EDX,DWORD [-16+EBP]
+   304 00000276 76 05                           	JBE	L71
+   305 00000278 89 55 F0                        	MOV	DWORD [-16+EBP],EDX
+   306 0000027B 89 CE                           	MOV	ESI,ECX
+   307 0000027D                                 L71:
+   308 0000027D 41                              	INC	ECX
+   309 0000027E 39 D9                           	CMP	ECX,EBX
+   310 00000280 72 E5                           	JB	L75
+   311 00000282                                 L85:
+   312 00000282 31 C9                           	XOR	ECX,ECX
+   313 00000284 85 F6                           	TEST	ESI,ESI
+   314 00000286 78 48                           	JS	L67
+   315 00000288 8B 54 F7 10                     	MOV	EDX,DWORD [16+EDI+ESI*8]
+   316 0000028C 31 C9                           	XOR	ECX,ECX
+   317 0000028E 89 D3                           	MOV	EBX,EDX
+   318 00000290 03 5C F7 14                     	ADD	EBX,DWORD [20+EDI+ESI*8]
+   319 00000294 29 C3                           	SUB	EBX,EAX
+   320 00000296 81 E3 FFFFF000                  	AND	EBX,-4096
+   321 0000029C 39 D3                           	CMP	EBX,EDX
+   322 0000029E 72 30                           	JB	L67
+   323 000002A0 89 D8                           	MOV	EAX,EBX
+   324 000002A2 29 D0                           	SUB	EAX,EDX
+   325 000002A4 89 44 F7 14                     	MOV	DWORD [20+EDI+ESI*8],EAX
+   326 000002A8 85 C0                           	TEST	EAX,EAX
+   327 000002AA 75 22                           	JNE	L78
+   328 000002AC 8B 07                           	MOV	EAX,DWORD [EDI]
+   329 000002AE 89 F1                           	MOV	ECX,ESI
+   330 000002B0 48                              	DEC	EAX
+   331 000002B1 89 07                           	MOV	DWORD [EDI],EAX
+   332 000002B3 39 C6                           	CMP	ESI,EAX
+   333 000002B5 73 17                           	JAE	L78
+   334 000002B7 89 C6                           	MOV	ESI,EAX
+   335 000002B9                                 L83:
+   336 000002B9 8B 44 CF 18                     	MOV	EAX,DWORD [24+EDI+ECX*8]
+   337 000002BD 8B 54 CF 1C                     	MOV	EDX,DWORD [28+EDI+ECX*8]
+   338 000002C1 89 44 CF 10                     	MOV	DWORD [16+EDI+ECX*8],EAX
+   339 000002C5 89 54 CF 14                     	MOV	DWORD [20+EDI+ECX*8],EDX
+   340 000002C9 41                              	INC	ECX
+   341 000002CA 39 F1                           	CMP	ECX,ESI
+   342 000002CC 72 EB                           	JB	L83
+   343 000002CE                                 L78:
+   344 000002CE 89 D9                           	MOV	ECX,EBX
+   345 000002D0                                 L67:
+   346 000002D0 89 C8                           	MOV	EAX,ECX
+   347 000002D2 59                              	POP	ECX
+   348 000002D3 5B                              	POP	EBX
+   349 000002D4 5E                              	POP	ESI
+   350 000002D5 5F                              	POP	EDI
+   351 000002D6 5D                              	POP	EBP
+   352 000002D7 C3                              	RET

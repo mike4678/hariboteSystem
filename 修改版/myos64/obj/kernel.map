@@ -1,0 +1,2074 @@
+ kernel
+
+ Timestamp is 6b2bab35 (Wed Dec 23 19:06:29 2026)
+
+ Preferred load address is 0000000000020000
+
+ Start         Length     Name                   Class
+ 0001:00000000 00001070H .text                   CODE
+ 0001:00001070 0001ade0H .text$mn                CODE
+ 0002:00000000 00000800H .rodata                 CODE
+ 0003:00000000 00005aa8H .rdata                  DATA
+ 0003:00005aa8 00000694H .rdata$voltmd           DATA
+ 0003:0000613c 000000b8H .rdata$zzzdbg           DATA
+ 0003:000061f4 00002c90H .xdata                  DATA
+ 0003:00008e84 00000000H .edata                  DATA
+ 0004:00000000 00001100H .data                   DATA
+ 0004:00001100 00037380H .bss                    DATA
+ 0005:00000000 00001e84H .pdata                  DATA
+
+  Address         Publics by Value              Rva+Base               Lib:Object
+
+ 0000:00000000       __hybrid_code_map_count    0000000000000000     <absolute>
+ 0000:00000000       __guard_longjmp_count      0000000000000000     <absolute>
+ 0000:00000000       __guard_iat_count          0000000000000000     <absolute>
+ 0000:00000000       __arm64x_redirection_metadata_count 0000000000000000     <absolute>
+ 0000:00000000       ___safe_se_handler_count   0000000000000000     <absolute>
+ 0000:00000000       __x64_code_ranges_to_entry_points 0000000000000000     <absolute>
+ 0000:00000000       __x64_code_ranges_to_entry_points_count 0000000000000000     <absolute>
+ 0000:00000000       __dynamic_value_reloc_table 0000000000000000     <absolute>
+ 0000:00000000       __guard_longjmp_table      0000000000000000     <absolute>
+ 0000:00000000       __arm64x_redirection_metadata 0000000000000000     <absolute>
+ 0000:00000000       __guard_eh_cont_table      0000000000000000     <absolute>
+ 0000:00000000       __hybrid_auxiliary_iat     0000000000000000     <absolute>
+ 0000:00000000       __guard_fids_table         0000000000000000     <absolute>
+ 0000:00000000       __hybrid_code_map          0000000000000000     <absolute>
+ 0000:00000000       __guard_check_icall_a64n_fptr 0000000000000000     <absolute>
+ 0000:00000000       __arm64x_native_entrypoint 0000000000000000     <absolute>
+ 0000:00000000       __guard_fids_count         0000000000000000     <absolute>
+ 0000:00000000       __hybrid_auxiliary_iat_copy 0000000000000000     <absolute>
+ 0000:00000000       ___safe_se_handler_table   0000000000000000     <absolute>
+ 0000:00000000       __guard_flags              0000000000000000     <absolute>
+ 0000:00000000       __guard_eh_cont_count      0000000000000000     <absolute>
+ 0000:00000000       __arm64x_extra_rfe_table_size 0000000000000000     <absolute>
+ 0000:00000000       __AbsoluteZero             0000000000000000     <absolute>
+ 0000:00000000       __enclave_config           0000000000000000     <absolute>
+ 0000:00000000       __arm64x_extra_rfe_table   0000000000000000     <absolute>
+ 0000:00000000       __guard_iat_table          0000000000000000     <absolute>
+ 0000:00000000       __ImageBase                0000000000020000     <linker-defined>
+ 0001:00000000       io_outb                    0000000000021000     asm64.obj
+ 0001:00000007       io_inb                     0000000000021007     asm64.obj
+ 0001:0000000f       io_outw                    000000000002100f     asm64.obj
+ 0001:00000017       io_inw                     0000000000021017     asm64.obj
+ 0001:00000020       io_outl                    0000000000021020     asm64.obj
+ 0001:00000027       io_inl                     0000000000021027     asm64.obj
+ 0001:0000002c       io_wait                    000000000002102c     asm64.obj
+ 0001:00000031       gdt_load                   0000000000021031     asm64.obj
+ 0001:00000035       idt_load                   0000000000021035     asm64.obj
+ 0001:00000039       tss_load                   0000000000021039     asm64.obj
+ 0001:0000003d       read_cs                    000000000002103d     asm64.obj
+ 0001:00000043       read_eflags                0000000000021043     asm64.obj
+ 0001:00000046       msr_read                   0000000000021046     asm64.obj
+ 0001:00000050       msr_write                  0000000000021050     asm64.obj
+ 0001:00000060       cpu_cpuid                  0000000000021060     asm64.obj
+ 0001:0000007b       cpu_cpuid_s                000000000002107b     asm64.obj
+ 0001:00000096       con_lock                   0000000000021096     asm64.obj
+ 0001:000000bc       con_unlock                 00000000000210bc     asm64.obj
+ 0001:000000c3       __chkstk                   00000000000210c3     asm64.obj
+ 0001:000000c4       cpu_halt                   00000000000210c4     asm64.obj
+ 0001:000000c8       cpu_idle                   00000000000210c8     asm64.obj
+ 0001:000000cb       read_cr2                   00000000000210cb     asm64.obj
+ 0001:000000cf       read_rsp                   00000000000210cf     asm64.obj
+ 0001:000000d3       read_cr3                   00000000000210d3     asm64.obj
+ 0001:000000d7       write_cr3                  00000000000210d7     asm64.obj
+ 0001:000000db       pg_try_begin               00000000000210db     asm64.obj
+ 0001:00000109       pg_try_resume              0000000000021109     asm64.obj
+ 0001:0000013a       invlpg_page                000000000002113a     asm64.obj
+ 0001:0000013e       task_switch                000000000002113e     asm64.obj
+ 0001:0000015f       rdtsc64                    000000000002115f     asm64.obj
+ 0001:00000169       cpu_cli                    0000000000021169     asm64.obj
+ 0001:0000016b       cpu_irq_save               000000000002116b     asm64.obj
+ 0001:0000016f       cpu_irq_restore            000000000002116f     asm64.obj
+ 0001:00000172       cpu_sti                    0000000000021172     asm64.obj
+ 0001:00000174       cpu_pause                  0000000000021174     asm64.obj
+ 0001:00000177       smp_lock                   0000000000021177     asm64.obj
+ 0001:00000188       smp_unlock                 0000000000021188     asm64.obj
+ 0001:00000190       spin_irqsave               0000000000021190     asm64.obj
+ 0001:000001b0       spin_irqrestore            00000000000211b0     asm64.obj
+ 0001:000001b9       fpu_init                   00000000000211b9     asm64.obj
+ 0001:000001d6       isr_ipi_resched            00000000000211d6     asm64.obj
+ 0001:000002a1       isr_ipi_tlb                00000000000212a1     asm64.obj
+ 0001:000003a6       task_start                 00000000000213a6     asm64.obj
+ 0001:000003ad       isr_lapic_timer            00000000000213ad     asm64.obj
+ 0001:000004c6       enter_user                 00000000000214c6     asm64.obj
+ 0001:000004d7       enter_user_rax             00000000000214d7     asm64.obj
+ 0001:000004ed       isr_syscall                00000000000214ed     asm64.obj
+ 0001:000005a1       isr0                       00000000000215a1     asm64.obj
+ 0001:000005aa       isr1                       00000000000215aa     asm64.obj
+ 0001:000005b3       isr2                       00000000000215b3     asm64.obj
+ 0001:000005bc       isr3                       00000000000215bc     asm64.obj
+ 0001:000005c5       isr4                       00000000000215c5     asm64.obj
+ 0001:000005ce       isr5                       00000000000215ce     asm64.obj
+ 0001:000005d7       isr6                       00000000000215d7     asm64.obj
+ 0001:000005e0       isr7                       00000000000215e0     asm64.obj
+ 0001:000005e9       isr8                       00000000000215e9     asm64.obj
+ 0001:000005f0       isr9                       00000000000215f0     asm64.obj
+ 0001:000005f9       isr10                      00000000000215f9     asm64.obj
+ 0001:00000600       isr11                      0000000000021600     asm64.obj
+ 0001:00000607       isr12                      0000000000021607     asm64.obj
+ 0001:0000060e       isr13                      000000000002160e     asm64.obj
+ 0001:00000615       isr14                      0000000000021615     asm64.obj
+ 0001:0000061c       isr15                      000000000002161c     asm64.obj
+ 0001:00000625       isr16                      0000000000021625     asm64.obj
+ 0001:0000062e       isr17                      000000000002162e     asm64.obj
+ 0001:00000635       isr18                      0000000000021635     asm64.obj
+ 0001:0000063e       isr19                      000000000002163e     asm64.obj
+ 0001:00000647       isr20                      0000000000021647     asm64.obj
+ 0001:00000650       isr21                      0000000000021650     asm64.obj
+ 0001:00000657       isr22                      0000000000021657     asm64.obj
+ 0001:00000660       isr23                      0000000000021660     asm64.obj
+ 0001:00000669       isr24                      0000000000021669     asm64.obj
+ 0001:00000672       isr25                      0000000000021672     asm64.obj
+ 0001:0000067b       isr26                      000000000002167b     asm64.obj
+ 0001:00000684       isr27                      0000000000021684     asm64.obj
+ 0001:0000068d       isr28                      000000000002168d     asm64.obj
+ 0001:00000696       isr29                      0000000000021696     asm64.obj
+ 0001:0000069d       isr30                      000000000002169d     asm64.obj
+ 0001:000006a4       isr31                      00000000000216a4     asm64.obj
+ 0001:000006ad       isr32                      00000000000216ad     asm64.obj
+ 0001:000006b6       isr33                      00000000000216b6     asm64.obj
+ 0001:000006bf       isr34                      00000000000216bf     asm64.obj
+ 0001:000006c8       isr35                      00000000000216c8     asm64.obj
+ 0001:000006d1       isr36                      00000000000216d1     asm64.obj
+ 0001:000006da       isr37                      00000000000216da     asm64.obj
+ 0001:000006e3       isr38                      00000000000216e3     asm64.obj
+ 0001:000006ec       isr39                      00000000000216ec     asm64.obj
+ 0001:000006f5       isr40                      00000000000216f5     asm64.obj
+ 0001:000006fe       isr41                      00000000000216fe     asm64.obj
+ 0001:00000707       isr42                      0000000000021707     asm64.obj
+ 0001:00000710       isr43                      0000000000021710     asm64.obj
+ 0001:00000719       isr44                      0000000000021719     asm64.obj
+ 0001:00000722       isr45                      0000000000021722     asm64.obj
+ 0001:0000072b       isr46                      000000000002172b     asm64.obj
+ 0001:00000734       isr47                      0000000000021734     asm64.obj
+ 0001:0000073d       isr48                      000000000002173d     asm64.obj
+ 0001:00000746       isr49                      0000000000021746     asm64.obj
+ 0001:0000074f       isr50                      000000000002174f     asm64.obj
+ 0001:00000758       isr51                      0000000000021758     asm64.obj
+ 0001:00000761       isr52                      0000000000021761     asm64.obj
+ 0001:0000076a       isr53                      000000000002176a     asm64.obj
+ 0001:00000773       isr54                      0000000000021773     asm64.obj
+ 0001:0000077c       isr55                      000000000002177c     asm64.obj
+ 0001:00000785       isr56                      0000000000021785     asm64.obj
+ 0001:0000078e       isr57                      000000000002178e     asm64.obj
+ 0001:00000797       isr58                      0000000000021797     asm64.obj
+ 0001:000007a0       isr59                      00000000000217a0     asm64.obj
+ 0001:000007a9       isr60                      00000000000217a9     asm64.obj
+ 0001:000007b2       isr61                      00000000000217b2     asm64.obj
+ 0001:000007bb       isr62                      00000000000217bb     asm64.obj
+ 0001:000007c4       isr63                      00000000000217c4     asm64.obj
+ 0001:000007cd       isr64                      00000000000217cd     asm64.obj
+ 0001:000007d6       isr65                      00000000000217d6     asm64.obj
+ 0001:000007df       isr66                      00000000000217df     asm64.obj
+ 0001:000007e8       isr67                      00000000000217e8     asm64.obj
+ 0001:000007f1       isr68                      00000000000217f1     asm64.obj
+ 0001:000007fa       isr69                      00000000000217fa     asm64.obj
+ 0001:00000803       isr70                      0000000000021803     asm64.obj
+ 0001:0000080c       isr71                      000000000002180c     asm64.obj
+ 0001:00000815       isr72                      0000000000021815     asm64.obj
+ 0001:0000081e       isr73                      000000000002181e     asm64.obj
+ 0001:00000827       isr74                      0000000000021827     asm64.obj
+ 0001:00000830       isr75                      0000000000021830     asm64.obj
+ 0001:00000839       isr76                      0000000000021839     asm64.obj
+ 0001:00000842       isr77                      0000000000021842     asm64.obj
+ 0001:0000084b       isr78                      000000000002184b     asm64.obj
+ 0001:00000854       isr79                      0000000000021854     asm64.obj
+ 0001:0000085d       isr80                      000000000002185d     asm64.obj
+ 0001:00000866       isr81                      0000000000021866     asm64.obj
+ 0001:0000086f       isr82                      000000000002186f     asm64.obj
+ 0001:00000878       isr83                      0000000000021878     asm64.obj
+ 0001:00000881       isr84                      0000000000021881     asm64.obj
+ 0001:0000088a       isr85                      000000000002188a     asm64.obj
+ 0001:00000893       isr86                      0000000000021893     asm64.obj
+ 0001:0000089c       isr87                      000000000002189c     asm64.obj
+ 0001:000008a5       isr88                      00000000000218a5     asm64.obj
+ 0001:000008ae       isr89                      00000000000218ae     asm64.obj
+ 0001:000008b7       isr90                      00000000000218b7     asm64.obj
+ 0001:000008c0       isr91                      00000000000218c0     asm64.obj
+ 0001:000008c9       isr92                      00000000000218c9     asm64.obj
+ 0001:000008d2       isr93                      00000000000218d2     asm64.obj
+ 0001:000008db       isr94                      00000000000218db     asm64.obj
+ 0001:000008e4       isr95                      00000000000218e4     asm64.obj
+ 0001:000008ed       isr96                      00000000000218ed     asm64.obj
+ 0001:000008f6       isr97                      00000000000218f6     asm64.obj
+ 0001:000008ff       isr98                      00000000000218ff     asm64.obj
+ 0001:00000908       isr99                      0000000000021908     asm64.obj
+ 0001:00000911       isr100                     0000000000021911     asm64.obj
+ 0001:0000091a       isr101                     000000000002191a     asm64.obj
+ 0001:00000923       isr102                     0000000000021923     asm64.obj
+ 0001:0000092c       isr103                     000000000002192c     asm64.obj
+ 0001:00000935       isr104                     0000000000021935     asm64.obj
+ 0001:0000093e       isr105                     000000000002193e     asm64.obj
+ 0001:00000947       isr106                     0000000000021947     asm64.obj
+ 0001:00000950       isr107                     0000000000021950     asm64.obj
+ 0001:00000959       isr108                     0000000000021959     asm64.obj
+ 0001:00000962       isr109                     0000000000021962     asm64.obj
+ 0001:0000096b       isr110                     000000000002196b     asm64.obj
+ 0001:00000974       isr111                     0000000000021974     asm64.obj
+ 0001:0000097d       isr112                     000000000002197d     asm64.obj
+ 0001:00000986       isr113                     0000000000021986     asm64.obj
+ 0001:0000098f       isr114                     000000000002198f     asm64.obj
+ 0001:00000998       isr115                     0000000000021998     asm64.obj
+ 0001:000009a1       isr116                     00000000000219a1     asm64.obj
+ 0001:000009aa       isr117                     00000000000219aa     asm64.obj
+ 0001:000009b3       isr118                     00000000000219b3     asm64.obj
+ 0001:000009bc       isr119                     00000000000219bc     asm64.obj
+ 0001:000009c5       isr120                     00000000000219c5     asm64.obj
+ 0001:000009ce       isr121                     00000000000219ce     asm64.obj
+ 0001:000009d7       isr122                     00000000000219d7     asm64.obj
+ 0001:000009e0       isr123                     00000000000219e0     asm64.obj
+ 0001:000009e9       isr124                     00000000000219e9     asm64.obj
+ 0001:000009f2       isr125                     00000000000219f2     asm64.obj
+ 0001:000009fb       isr126                     00000000000219fb     asm64.obj
+ 0001:00000a04       isr127                     0000000000021a04     asm64.obj
+ 0001:00000a0d       isr128                     0000000000021a0d     asm64.obj
+ 0001:00000a19       isr129                     0000000000021a19     asm64.obj
+ 0001:00000a25       isr130                     0000000000021a25     asm64.obj
+ 0001:00000a31       isr131                     0000000000021a31     asm64.obj
+ 0001:00000a3d       isr132                     0000000000021a3d     asm64.obj
+ 0001:00000a49       isr133                     0000000000021a49     asm64.obj
+ 0001:00000a55       isr134                     0000000000021a55     asm64.obj
+ 0001:00000a61       isr135                     0000000000021a61     asm64.obj
+ 0001:00000a6d       isr136                     0000000000021a6d     asm64.obj
+ 0001:00000a79       isr137                     0000000000021a79     asm64.obj
+ 0001:00000a85       isr138                     0000000000021a85     asm64.obj
+ 0001:00000a91       isr139                     0000000000021a91     asm64.obj
+ 0001:00000a9d       isr140                     0000000000021a9d     asm64.obj
+ 0001:00000aa9       isr141                     0000000000021aa9     asm64.obj
+ 0001:00000ab5       isr142                     0000000000021ab5     asm64.obj
+ 0001:00000ac1       isr143                     0000000000021ac1     asm64.obj
+ 0001:00000acd       isr144                     0000000000021acd     asm64.obj
+ 0001:00000ad9       isr145                     0000000000021ad9     asm64.obj
+ 0001:00000ae5       isr146                     0000000000021ae5     asm64.obj
+ 0001:00000af1       isr147                     0000000000021af1     asm64.obj
+ 0001:00000afd       isr148                     0000000000021afd     asm64.obj
+ 0001:00000b09       isr149                     0000000000021b09     asm64.obj
+ 0001:00000b15       isr150                     0000000000021b15     asm64.obj
+ 0001:00000b21       isr151                     0000000000021b21     asm64.obj
+ 0001:00000b2d       isr152                     0000000000021b2d     asm64.obj
+ 0001:00000b39       isr153                     0000000000021b39     asm64.obj
+ 0001:00000b45       isr154                     0000000000021b45     asm64.obj
+ 0001:00000b51       isr155                     0000000000021b51     asm64.obj
+ 0001:00000b5d       isr156                     0000000000021b5d     asm64.obj
+ 0001:00000b69       isr157                     0000000000021b69     asm64.obj
+ 0001:00000b75       isr158                     0000000000021b75     asm64.obj
+ 0001:00000b81       isr159                     0000000000021b81     asm64.obj
+ 0001:00000b8d       isr160                     0000000000021b8d     asm64.obj
+ 0001:00000b99       isr161                     0000000000021b99     asm64.obj
+ 0001:00000ba5       isr162                     0000000000021ba5     asm64.obj
+ 0001:00000bb1       isr163                     0000000000021bb1     asm64.obj
+ 0001:00000bbd       isr164                     0000000000021bbd     asm64.obj
+ 0001:00000bc9       isr165                     0000000000021bc9     asm64.obj
+ 0001:00000bd5       isr166                     0000000000021bd5     asm64.obj
+ 0001:00000be1       isr167                     0000000000021be1     asm64.obj
+ 0001:00000bed       isr168                     0000000000021bed     asm64.obj
+ 0001:00000bf9       isr169                     0000000000021bf9     asm64.obj
+ 0001:00000c05       isr170                     0000000000021c05     asm64.obj
+ 0001:00000c11       isr171                     0000000000021c11     asm64.obj
+ 0001:00000c1d       isr172                     0000000000021c1d     asm64.obj
+ 0001:00000c29       isr173                     0000000000021c29     asm64.obj
+ 0001:00000c35       isr174                     0000000000021c35     asm64.obj
+ 0001:00000c41       isr175                     0000000000021c41     asm64.obj
+ 0001:00000c4d       isr176                     0000000000021c4d     asm64.obj
+ 0001:00000c59       isr177                     0000000000021c59     asm64.obj
+ 0001:00000c65       isr178                     0000000000021c65     asm64.obj
+ 0001:00000c71       isr179                     0000000000021c71     asm64.obj
+ 0001:00000c7d       isr180                     0000000000021c7d     asm64.obj
+ 0001:00000c89       isr181                     0000000000021c89     asm64.obj
+ 0001:00000c95       isr182                     0000000000021c95     asm64.obj
+ 0001:00000ca1       isr183                     0000000000021ca1     asm64.obj
+ 0001:00000cad       isr184                     0000000000021cad     asm64.obj
+ 0001:00000cb9       isr185                     0000000000021cb9     asm64.obj
+ 0001:00000cc5       isr186                     0000000000021cc5     asm64.obj
+ 0001:00000cd1       isr187                     0000000000021cd1     asm64.obj
+ 0001:00000cdd       isr188                     0000000000021cdd     asm64.obj
+ 0001:00000ce9       isr189                     0000000000021ce9     asm64.obj
+ 0001:00000cf5       isr190                     0000000000021cf5     asm64.obj
+ 0001:00000d01       isr191                     0000000000021d01     asm64.obj
+ 0001:00000d0d       isr192                     0000000000021d0d     asm64.obj
+ 0001:00000d19       isr193                     0000000000021d19     asm64.obj
+ 0001:00000d25       isr194                     0000000000021d25     asm64.obj
+ 0001:00000d31       isr195                     0000000000021d31     asm64.obj
+ 0001:00000d3d       isr196                     0000000000021d3d     asm64.obj
+ 0001:00000d49       isr197                     0000000000021d49     asm64.obj
+ 0001:00000d55       isr198                     0000000000021d55     asm64.obj
+ 0001:00000d61       isr199                     0000000000021d61     asm64.obj
+ 0001:00000d6d       isr200                     0000000000021d6d     asm64.obj
+ 0001:00000d79       isr201                     0000000000021d79     asm64.obj
+ 0001:00000d85       isr202                     0000000000021d85     asm64.obj
+ 0001:00000d91       isr203                     0000000000021d91     asm64.obj
+ 0001:00000d9d       isr204                     0000000000021d9d     asm64.obj
+ 0001:00000da9       isr205                     0000000000021da9     asm64.obj
+ 0001:00000db5       isr206                     0000000000021db5     asm64.obj
+ 0001:00000dc1       isr207                     0000000000021dc1     asm64.obj
+ 0001:00000dcd       isr208                     0000000000021dcd     asm64.obj
+ 0001:00000dd9       isr209                     0000000000021dd9     asm64.obj
+ 0001:00000de5       isr210                     0000000000021de5     asm64.obj
+ 0001:00000df1       isr211                     0000000000021df1     asm64.obj
+ 0001:00000dfd       isr212                     0000000000021dfd     asm64.obj
+ 0001:00000e09       isr213                     0000000000021e09     asm64.obj
+ 0001:00000e15       isr214                     0000000000021e15     asm64.obj
+ 0001:00000e21       isr215                     0000000000021e21     asm64.obj
+ 0001:00000e2d       isr216                     0000000000021e2d     asm64.obj
+ 0001:00000e39       isr217                     0000000000021e39     asm64.obj
+ 0001:00000e45       isr218                     0000000000021e45     asm64.obj
+ 0001:00000e51       isr219                     0000000000021e51     asm64.obj
+ 0001:00000e5d       isr220                     0000000000021e5d     asm64.obj
+ 0001:00000e69       isr221                     0000000000021e69     asm64.obj
+ 0001:00000e75       isr222                     0000000000021e75     asm64.obj
+ 0001:00000e81       isr223                     0000000000021e81     asm64.obj
+ 0001:00000e8d       isr224                     0000000000021e8d     asm64.obj
+ 0001:00000e99       isr225                     0000000000021e99     asm64.obj
+ 0001:00000ea5       isr226                     0000000000021ea5     asm64.obj
+ 0001:00000eb1       isr227                     0000000000021eb1     asm64.obj
+ 0001:00000ebd       isr228                     0000000000021ebd     asm64.obj
+ 0001:00000ec9       isr229                     0000000000021ec9     asm64.obj
+ 0001:00000ed5       isr230                     0000000000021ed5     asm64.obj
+ 0001:00000ee1       isr231                     0000000000021ee1     asm64.obj
+ 0001:00000eed       isr232                     0000000000021eed     asm64.obj
+ 0001:00000ef9       isr233                     0000000000021ef9     asm64.obj
+ 0001:00000f05       isr234                     0000000000021f05     asm64.obj
+ 0001:00000f11       isr235                     0000000000021f11     asm64.obj
+ 0001:00000f1d       isr236                     0000000000021f1d     asm64.obj
+ 0001:00000f29       isr237                     0000000000021f29     asm64.obj
+ 0001:00000f35       isr238                     0000000000021f35     asm64.obj
+ 0001:00000f41       isr239                     0000000000021f41     asm64.obj
+ 0001:00000f4d       isr240                     0000000000021f4d     asm64.obj
+ 0001:00000f59       isr241                     0000000000021f59     asm64.obj
+ 0001:00000f62       isr242                     0000000000021f62     asm64.obj
+ 0001:00000f6b       isr243                     0000000000021f6b     asm64.obj
+ 0001:00000f74       isr244                     0000000000021f74     asm64.obj
+ 0001:00000f7d       isr245                     0000000000021f7d     asm64.obj
+ 0001:00000f86       isr246                     0000000000021f86     asm64.obj
+ 0001:00000f8f       isr247                     0000000000021f8f     asm64.obj
+ 0001:00000f98       isr248                     0000000000021f98     asm64.obj
+ 0001:00000fa1       isr249                     0000000000021fa1     asm64.obj
+ 0001:00000faa       isr250                     0000000000021faa     asm64.obj
+ 0001:00000fb3       isr251                     0000000000021fb3     asm64.obj
+ 0001:00000fbc       isr252                     0000000000021fbc     asm64.obj
+ 0001:00000fc5       isr253                     0000000000021fc5     asm64.obj
+ 0001:00000fce       isr254                     0000000000021fce     asm64.obj
+ 0001:00000fd7       isr255                     0000000000021fd7     asm64.obj
+ 0001:00001070       acpi_init                  0000000000022070 f   acpi.obj
+ 0001:00001530       acpi_cpu_count             0000000000022530 f   acpi.obj
+ 0001:00001540       acpi_cpu_skipped           0000000000022540 f   acpi.obj
+ 0001:00001550       acpi_cpu_apic_id           0000000000022550 f   acpi.obj
+ 0001:00001580       acpi_cpu_acpi_id           0000000000022580 f   acpi.obj
+ 0001:000015b0       acpi_cpu_flags             00000000000225b0 f   acpi.obj
+ 0001:000015e0       acpi_cpu_topo              00000000000225e0 f   acpi.obj
+ 0001:00001610       acpi_cpu_by_apic           0000000000022610 f   acpi.obj
+ 0001:00001650       acpi_cpu_package           0000000000022650 f   acpi.obj
+ 0001:00001680       acpi_cpu_core              0000000000022680 f   acpi.obj
+ 0001:000016b0       acpi_cpu_smt               00000000000226b0 f   acpi.obj
+ 0001:000016e0       acpi_cpu_is_ecore          00000000000226e0 f   acpi.obj
+ 0001:00001710       acpi_is_ecore_apic         0000000000022710 f   acpi.obj
+ 0001:00001760       acpi_smt_sibling           0000000000022760 f   acpi.obj
+ 0001:00001810       acpi_topo_source           0000000000022810 f   acpi.obj
+ 0001:00001820       acpi_topo_source_name      0000000000022820 f   acpi.obj
+ 0001:00001850       acpi_smt_shift             0000000000022850 f   acpi.obj
+ 0001:00001860       acpi_core_shift            0000000000022860 f   acpi.obj
+ 0001:00001870       acpi_pkg_shift             0000000000022870 f   acpi.obj
+ 0001:00001880       acpi_hybrid                0000000000022880 f   acpi.obj
+ 0001:00001890       acpi_lapic_base            0000000000022890 f   acpi.obj
+ 0001:000018a0       acpi_ioapic_count          00000000000228a0 f   acpi.obj
+ 0001:000018b0       acpi_ioapic_addr           00000000000228b0 f   acpi.obj
+ 0001:000018d0       acpi_iso_count             00000000000228d0 f   acpi.obj
+ 0001:000018e0       acpi_iso                   00000000000228e0 f   acpi.obj
+ 0001:00001910       acpi_irq_gsi               0000000000022910 f   acpi.obj
+ 0001:00001950       acpi_irq_flags             0000000000022950 f   acpi.obj
+ 0001:00002020       kprintf                    0000000000023020 f   console.obj
+ 0001:000022c0       kputs                      00000000000232c0 f   console.obj
+ 0001:00002320       kclear                     0000000000023320 f   console.obj
+ 0001:00002330       kcolor                     0000000000023330 f   console.obj
+ 0001:00002360       cursor_init                0000000000023360 f   cursor.obj
+ 0001:000023b0       cursor_hide                00000000000233b0 f   cursor.obj
+ 0001:00002400       cursor_move_to             0000000000023400 f   cursor.obj
+ 0001:000024a0       cursor_move_by             00000000000234a0 f   cursor.obj
+ 0001:000024f0       cursor_redraw              00000000000234f0 f   cursor.obj
+ 0001:00002570       cursor_pos                 0000000000023570 f   cursor.obj
+ 0001:000025a0       cursor_drawn               00000000000235a0 f   cursor.obj
+ 0001:000026a0       fb_init                    00000000000236a0 f   fb.obj
+ 0001:00002760       fb_clear                   0000000000023760 f   fb.obj
+ 0001:000027f0       fb_scroll_up               00000000000237f0 f   fb.obj
+ 0001:00002870       fb_draw_char               0000000000023870 f   fb.obj
+ 0001:00002ab0       fb_bytespp                 0000000000023ab0 f   fb.obj
+ 0001:00002ad0       fb_rgb                     0000000000023ad0 f   fb.obj
+ 0001:00002af0       fb_bb_begin                0000000000023af0 f   fb.obj
+ 0001:00002b20       fb_bb_ptr                  0000000000023b20 f   fb.obj
+ 0001:00002b30       fb_lfb_begin               0000000000023b30 f   fb.obj
+ 0001:00002b50       fb_bb_init                 0000000000023b50 f   fb.obj
+ 0001:00002bc0       fb_present                 0000000000023bc0 f   fb.obj
+ 0001:00002c80       fb_present_rect            0000000000023c80 f   fb.obj
+ 0001:00002da0       fb_pixel                   0000000000023da0 f   fb.obj
+ 0001:00002e00       fb_lfb_pixel               0000000000023e00 f   fb.obj
+ 0001:00002e60       fb_pixel_get               0000000000023e60 f   fb.obj
+ 0001:00002ec0       fb_fill_rect               0000000000023ec0 f   fb.obj
+ 0001:00003010       fb_blend_rect              0000000000024010 f   fb.obj
+ 0001:000031b0       fb_vgrad                   00000000000241b0 f   fb.obj
+ 0001:000033a0       fb_round_rect              00000000000243a0 f   fb.obj
+ 0001:000037d0       fb_blit                    00000000000247d0 f   fb.obj
+ 0001:00003910       fb_text_rgb                0000000000024910 f   fb.obj
+ 0001:00003bb0       gfx_selftest               0000000000024bb0 f   gfx.obj
+ 0001:00003db0       gfx_desktop_preview        0000000000024db0 f   gfx.obj
+ 0001:00004230       gfx_mode_stamp             0000000000025230 f   gfx.obj
+ 0001:00004590       idt_init                   0000000000025590 f   idt.obj
+ 0001:00004640       idt_reload                 0000000000025640 f   idt.obj
+ 0001:00004760       isr_handler                0000000000025760 f   idt.obj
+ 0001:00004aa0       ioapic_present             0000000000025aa0 f   ioapic.obj
+ 0001:00004ac0       ioapic_count               0000000000025ac0 f   ioapic.obj
+ 0001:00004ae0       ioapic_mask_all            0000000000025ae0 f   ioapic.obj
+ 0001:00004b90       ioapic_route_irq           0000000000025b90 f   ioapic.obj
+ 0001:00004cc0       ioapic_mask_irq            0000000000025cc0 f   ioapic.obj
+ 0001:00004fc0       irq_init                   0000000000025fc0 f   irq.obj
+ 0001:000050c0       irq_dispatch               00000000000260c0 f   irq.obj
+ 0001:00005140       irq_count                  0000000000026140 f   irq.obj
+ 0001:00005160       irq_source                 0000000000026160 f   irq.obj
+ 0001:00005930       kmain                      0000000000026930 f   kmain.obj
+ 0001:00006590       memcpy                     0000000000027590 f   kstring.obj
+ 0001:000065c0       memset                     00000000000275c0 f   kstring.obj
+ 0001:000065f0       kmemset                    00000000000275f0 f   kstring.obj
+ 0001:00006620       kmemcpy                    0000000000027620 f   kstring.obj
+ 0001:00006650       kstrlen                    0000000000027650 f   kstring.obj
+ 0001:00006670       kstrcmp                    0000000000027670 f   kstring.obj
+ 0001:000066b0       u32_to_str                 00000000000276b0 f   kstring.obj
+ 0001:00006750       u64_to_str                 0000000000027750 f   kstring.obj
+ 0001:000069a0       kstrcpy                    00000000000279a0 f   kstring.obj
+ 0001:000069e0       lapic_init                 00000000000279e0 f   lapic.obj
+ 0001:00006a10       lapic_eoi                  0000000000027a10 f   lapic.obj
+ 0001:00006a30       lapic_send_ipi             0000000000027a30 f   lapic.obj
+ 0001:00006a90       lapic_send_ipi_raw         0000000000027a90 f   lapic.obj
+ 0001:00006ad0       lapic_self_id              0000000000027ad0 f   lapic.obj
+ 0001:00006b00       lapic_timer_calibrate      0000000000027b00 f   lapic.obj
+ 0001:00006c90       lapic_timer_start          0000000000027c90 f   lapic.obj
+ 0001:00006d30       lapic_timer_hz             0000000000027d30 f   lapic.obj
+ 0001:00006d40       lapic_timer_rate           0000000000027d40 f   lapic.obj
+ 0001:00006d50       lapic_timer_tsc_per_us     0000000000027d50 f   lapic.obj
+ 0001:00006ea0       le_reset                   0000000000027ea0 f   lineedit.obj
+ 0001:00006ed0       le_feed                    0000000000027ed0 f   lineedit.obj
+ 0001:00007120       le_lines                   0000000000028120 f   lineedit.obj
+ 0001:00007130       le_last_line               0000000000028130 f   lineedit.obj
+ 0001:00007160       le_stats                   0000000000028160 f   lineedit.obj
+ 0001:000077e0       mm_init                    00000000000287e0 f   mm.obj
+ 0001:00007890       mm_alloc_frame             0000000000028890 f   mm.obj
+ 0001:00007930       mm_free_frame              0000000000028930 f   mm.obj
+ 0001:00007990       mm_reserve_range           0000000000028990 f   mm.obj
+ 0001:000079e0       kmalloc                    00000000000289e0 f   mm.obj
+ 0001:00007c40       kfree                      0000000000028c40 f   mm.obj
+ 0001:00007d90       mm_heap_stats              0000000000028d90 f   mm.obj
+ 0001:00007dd0       mm_heap_top                0000000000028dd0 f   mm.obj
+ 0001:00007de0       mm_total_frames            0000000000028de0 f   mm.obj
+ 0001:00007df0       mm_used_frames             0000000000028df0 f   mm.obj
+ 0001:00008040       pg_query                   0000000000029040 f   paging.obj
+ 0001:000080f0       pg_cow_break               00000000000290f0 f   paging.obj
+ 0001:00008290       pg_cow_copies              0000000000029290 f   paging.obj
+ 0001:000082a0       as_va_alloc                00000000000292a0 f   paging.obj
+ 0001:00008300       as_region_flags            0000000000029300 f   paging.obj
+ 0001:00008340       as_clone                   0000000000029340 f   paging.obj
+ 0001:00008700       pg_init                    0000000000029700 f   paging.obj
+ 0001:000087e0       pg_selftest                00000000000297e0 f   paging.obj
+ 0001:00008d70       pg_kernel_pml4             0000000000029d70 f   paging.obj
+ 0001:00008d80       pg_current_pml4            0000000000029d80 f   paging.obj
+ 0001:00008db0       pg_map                     0000000000029db0 f   paging.obj
+ 0001:00008e70       pg_unmap                   0000000000029e70 f   paging.obj
+ 0001:00008f70       pg_translate               0000000000029f70 f   paging.obj
+ 0001:00009030       pg_protect                 000000000002a030 f   paging.obj
+ 0001:000090e0       as_create                  000000000002a0e0 f   paging.obj
+ 0001:00009210       as_destroy                 000000000002a210 f   paging.obj
+ 0001:00009300       as_switch                  000000000002a300 f   paging.obj
+ 0001:000093a0       as_current                 000000000002a3a0 f   paging.obj
+ 0001:000093e0       as_kernel                  000000000002a3e0 f   paging.obj
+ 0001:000093f0       as_map_alloc               000000000002a3f0 f   paging.obj
+ 0001:00009490       pg_user_range              000000000002a490 f   paging.obj
+ 0001:00009590       pg_probe_write             000000000002a590 f   paging.obj
+ 0001:00009690       pg_fault_recover           000000000002a690 f   paging.obj
+ 0001:00009750       pg_stats                   000000000002a750 f   paging.obj
+ 0001:0000a1d0       ps2_init                   000000000002b1d0 f   ps2.obj
+ 0001:0000a620       ps2_keyboard_ok            000000000002b620 f   ps2.obj
+ 0001:0000a630       ps2_mouse_ok               000000000002b630 f   ps2.obj
+ 0001:0000a640       ps2_irq_count              000000000002b640 f   ps2.obj
+ 0001:0000a650       ps2_key_events             000000000002b650 f   ps2.obj
+ 0001:0000a660       ps2_mouse_packets          000000000002b660 f   ps2.obj
+ 0001:0000a670       ps2_mouse_wheel            000000000002b670 f   ps2.obj
+ 0001:0000a680       ps2_irq_kbd                000000000002b680 f   ps2.obj
+ 0001:0000a850       ps2_irq_mouse              000000000002b850 f   ps2.obj
+ 0001:0000a860       ps2_get_key                000000000002b860 f   ps2.obj
+ 0001:0000a910       ps2_get_mouse              000000000002b910 f   ps2.obj
+ 0001:0000b3e0       sched_init                 000000000002c3e0 f   sched.obj
+ 0001:0000b530       sched_enqueue              000000000002c530 f   sched.obj
+ 0001:0000b560       sched_dequeue              000000000002c560 f   sched.obj
+ 0001:0000b5a0       sched_pick_next            000000000002c5a0 f   sched.obj
+ 0001:0000b5b0       sched_pick_next_except     000000000002c5b0 f   sched.obj
+ 0001:0000b5c0       sched_cancel               000000000002c5c0 f   sched.obj
+ 0001:0000b5f0       sched_idle_task            000000000002c5f0 f   sched.obj
+ 0001:0000b610       sched_runnable_count       000000000002c610 f   sched.obj
+ 0001:0000b6a0       sched_current              000000000002c6a0 f   sched.obj
+ 0001:0000b6c0       sched_switch_to            000000000002c6c0 f   sched.obj
+ 0001:0000b800       sched_bind_current         000000000002c800 f   sched.obj
+ 0001:0000b820       sched_bind_boot            000000000002c820 f   sched.obj
+ 0001:0000b880       sched_yield                000000000002c880 f   sched.obj
+ 0001:0000b920       sched_create_task          000000000002c920 f   sched.obj
+ 0001:0000b990       sched_create_task_on       000000000002c990 f   sched.obj
+ 0001:0000bb00       sched_start_task           000000000002cb00 f   sched.obj
+ 0001:0000bb60       sched_create_user_task     000000000002cb60 f   sched.obj
+ 0001:0000bbf0       sched_create_user_task_rax 000000000002cbf0 f   sched.obj
+ 0001:0000bc80       sched_wait_child           000000000002cc80 f   sched.obj
+ 0001:0000bd70       sched_exit_current         000000000002cd70 f   sched.obj
+ 0001:0000bef0       sched_exit_count           000000000002cef0 f   sched.obj
+ 0001:0000bf00       sched_user_tick_count      000000000002cf00 f   sched.obj
+ 0001:0000bf10       sched_user_cpu_count       000000000002cf10 f   sched.obj
+ 0001:0000bf40       sched_cpu_run              000000000002cf40 f   sched.obj
+ 0001:0000c0f0       sched_tick                 000000000002d0f0 f   sched.obj
+ 0001:0000c290       sched_migrate              000000000002d290 f   sched.obj
+ 0001:0000c340       sched_pick_cpu_for         000000000002d340 f   sched.obj
+ 0001:0000c460       sched_cpu_of_self          000000000002d460 f   sched.obj
+ 0001:0000cc20       serial_init                000000000002dc20 f   serial.obj
+ 0001:0000cc90       serial_putc                000000000002dc90 f   serial.obj
+ 0001:0000ccf0       serial_puts                000000000002dcf0 f   serial.obj
+ 0001:0000cd70       serial_put_hex             000000000002dd70 f   serial.obj
+ 0001:0000cf70       smp_init                   000000000002df70 f   smp.obj
+ 0001:0000d910       ap_entry                   000000000002e910 f   smp.obj
+ 0001:0000da90       this_cpu                   000000000002ea90 f   smp.obj
+ 0001:0000daa0       smp_self_id                000000000002eaa0 f   smp.obj
+ 0001:0000dab0       udelay_us                  000000000002eab0 f   smp.obj
+ 0001:0000db00       smp_cpu_online             000000000002eb00 f   smp.obj
+ 0001:0000db30       gdt_reload                 000000000002eb30 f   smp.obj
+ 0001:0000db60       tss_selector               000000000002eb60 f   smp.obj
+ 0001:0000db70       user_code_selector         000000000002eb70 f   smp.obj
+ 0001:0000db80       user_data_selector         000000000002eb80 f   smp.obj
+ 0001:0000db90       smp_gdt_desc               000000000002eb90 f   smp.obj
+ 0001:0000dbb0       smp_gdt_limit              000000000002ebb0 f   smp.obj
+ 0001:0000dbc0       smp_gdt_base               000000000002ebc0 f   smp.obj
+ 0001:0000dbd0       smp_broadcast_resched      000000000002ebd0 f   smp.obj
+ 0001:0000dc30       smp_send_resched           000000000002ec30 f   smp.obj
+ 0001:0000dc80       smp_shootdown_ipi          000000000002ec80 f   smp.obj
+ 0001:0000dcc0       smp_shootdown_batch        000000000002ecc0 f   smp.obj
+ 0001:0000dd60       smp_shootdown_all          000000000002ed60 f   smp.obj
+ 0001:0000de50       smp_ipi_count              000000000002ee50 f   smp.obj
+ 0001:0000de80       smp_tlb_batches            000000000002ee80 f   smp.obj
+ 0001:0000deb0       smp_need_resched           000000000002eeb0 f   smp.obj
+ 0001:0000dee0       smp_ticks                  000000000002eee0 f   smp.obj
+ 0001:0000df10       smp_timer_hz               000000000002ef10 f   smp.obj
+ 0001:0000df20       smp_dump_irq_frame         000000000002ef20 f   smp.obj
+ 0001:0000e190       user_task_entry            000000000002f190 f   user.obj
+ 0001:0000e220       user_fault_exit            000000000002f220 f   user.obj
+ 0001:0000e2a0       user_demand_fault          000000000002f2a0 f   user.obj
+ 0001:0000e3b0       syscall_handler            000000000002f3b0 f   user.obj
+ 0001:0000e9e0       user_init_tests            000000000002f9e0 f   user.obj
+ 0001:0000ec30       user_launch                000000000002fc30 f   user.obj
+ 0001:0000ec50       user_on_task_exit          000000000002fc50 f   user.obj
+ 0001:0000ec60       user_syscall_count         000000000002fc60 f   user.obj
+ 0001:0000ec70       user_fault_count           000000000002fc70 f   user.obj
+ 0001:0000ec80       user_task_exits            000000000002fc80 f   user.obj
+ 0001:0000ec90       user_badptr_count          000000000002fc90 f   user.obj
+ 0001:0000eca0       user_exit_bad_count        000000000002fca0 f   user.obj
+ 0001:0000ecb0       user_fork_count            000000000002fcb0 f   user.obj
+ 0001:0000ecc0       user_exec_count            000000000002fcc0 f   user.obj
+ 0001:0000ecd0       user_wait_count            000000000002fcd0 f   user.obj
+ 0001:0000ece0       user_demand_count          000000000002fce0 f   user.obj
+ 0001:0000ecf0       user_cow_count             000000000002fcf0 f   user.obj
+ 0001:0000f770       vga_init                   0000000000030770 f   vga.obj
+ 0001:0000f7b0       vga_clear                  00000000000307b0 f   vga.obj
+ 0001:0000f880       vga_setcolor               0000000000030880 f   vga.obj
+ 0001:0000f890       vga_putc                   0000000000030890 f   vga.obj
+ 0001:0000fac0       vga_puts                   0000000000030ac0 f   vga.obj
+ 0001:0000fd70       vga_gotoxy                 0000000000030d70 f   vga.obj
+ 0001:0000fe50       vga_getpos                 0000000000030e50 f   vga.obj
+ 0001:0000feb0       vga_cursor                 0000000000030eb0 f   vga.obj
+ 0001:0000ff20       vga_attr                   0000000000030f20 f   vga.obj
+ 0001:00010220       wm_init                    0000000000031220 f   wm.obj
+ 0001:00010510       wm_active                  0000000000031510 f   wm.obj
+ 0001:00010520       wm_window_count            0000000000031520 f   wm.obj
+ 0001:00010530       wm_console_active          0000000000031530 f   wm.obj
+ 0001:00010560       wm_console_putc            0000000000031560 f   wm.obj
+ 0001:000106d0       wm_console_gotoxy          00000000000316d0 f   wm.obj
+ 0001:000107c0       wm_console_getpos          00000000000317c0 f   wm.obj
+ 0001:00010810       wm_console_clear           0000000000031810 f   wm.obj
+ 0001:000108a0       wm_mouse                   00000000000318a0 f   wm.obj
+ 0001:00010af0       wm_focus_next              0000000000031af0 f   wm.obj
+ 0001:00010c30       wm_key                     0000000000031c30 f   wm.obj
+ 0001:00010f40       wm_damage                  0000000000031f40 f   wm.obj
+ 0001:000110f0       wm_flush                   00000000000320f0 f   wm.obj
+ 0001:00011310       wm_redraw_all              0000000000032310 f   wm.obj
+ 0001:00011340       wm_tick                    0000000000032340 f   wm.obj
+ 0001:00011410       wm_selftest                0000000000032410 f   wm.obj
+ 0001:00011800       wm_probe_line              0000000000032800 f   wm.obj
+ 0001:00011850       wm_shell_selftest          0000000000032850 f   wm.obj
+ 0001:00011d50       wm_shell_probe             0000000000032d50 f   wm.obj
+ 0001:00011dc0       wm_dump_windows            0000000000032dc0 f   wm.obj
+ 0001:00011e60       wm_uw_open                 0000000000032e60 f   wm.obj
+ 0001:000121f0       wm_uw_info                 00000000000331f0 f   wm.obj
+ 0001:000122f0       wm_uw_blit                 00000000000332f0 f   wm.obj
+ 0001:00012400       wm_uw_poll                 0000000000033400 f   wm.obj
+ 0001:00012590       wm_uw_close                0000000000033590 f   wm.obj
+ 0001:00012640       wm_uw_owner_exited         0000000000033640 f   wm.obj
+ 0001:00012700       wm_uwm_selftest            0000000000033700 f   wm.obj
+ 0001:00012a30       wm_uwm_probe               0000000000033a30 f   wm.obj
+ 0001:00018230       grab_end                   0000000000039230 f   wm.obj
+ 0002:00000000       isr_table                  000000000003d000     asm64.obj
+ 0003:00000000       ??_C@_0DA@DADABLL@?5?5topo?5leaf?$DN?$CFx?5lv?$DN?$CFu?5type?$DN?$CFu?5sh@ 000000000003e000     acpi.obj
+ 0003:00000030       ??_C@_0CH@HDMGFFKG@?5?5topo?5lv?$CFu?5type?$DN?$CFu?5shift?$DN?$CFu?5co@ 000000000003e030     acpi.obj
+ 0003:00000058       ??_C@_0CA@PKMLIJGF@CPUID?41F?5?$CIV2?5extended?5topology?$CJ@ 000000000003e058     acpi.obj
+ 0003:00000078       ??_C@_0BN@NEHAHFEE@CPUID?40B?5?$CIextended?5topology?$CJ@ 000000000003e078     acpi.obj
+ 0003:00000098       ??_C@_0BP@OMPKAIBD@CPUID?41?5logical?9count?5fallback@ 000000000003e098     acpi.obj
+ 0003:000000b8       ??_C@_01JOAMLHOP@?9@       000000000003e0b8     console.obj
+ 0003:000000bc       ??_C@_02MDDDDAID@0x@       000000000003e0bc     console.obj
+ 0003:000000c0       ??_C@_06OJHGLDPL@?$CInull?$CJ@ 000000000003e0c0     console.obj
+ 0003:000000c8       ??_C@_01FGNFDNOH@?$CF@     000000000003e0c8     console.obj
+ 0003:000000cc       ??_C@_01OGPIMHDM@?$DP@     000000000003e0cc     console.obj
+ 0003:00001220       ??_C@_0BJ@NJGPMCIK@MyOS?5?564?9bit?5?5Alpha?51?477@ 000000000003f220     gfx.obj
+ 0003:00001240       ??_C@_0DJ@BGEHOBPG@VBE?532bpp?5mode?0?5software?5back?5b@ 000000000003f240     gfx.obj
+ 0003:00001280       ??_C@_0CB@DNPCKFHA@fill?5?1?5blend?5?1?5vertical?5gradien@ 000000000003f280     gfx.obj
+ 0003:000012a8       ??_C@_0BP@CCGGEDFE@antialiased?5rounded?5rectangles@ 000000000003f2a8     gfx.obj
+ 0003:000012c8       ??_C@_0BM@GHBGKJKJ@present?3?5back?5buffer?5?9?$DO?5LFB@ 000000000003f2c8     gfx.obj
+ 0003:000012e8       ??_C@_0CF@JMPHFEOA@16?9colour?5text?5palette?5mapped?5t@ 000000000003f2e8     gfx.obj
+ 0003:00001310       ??_C@_0M@GABOLCM@glass?5layer@ 000000000003f310     gfx.obj
+ 0003:00001320       ??_C@_0BE@IDDAKLFA@alpha?546?5over?5panel@ 000000000003f320     gfx.obj
+ 0003:00001338       ??_C@_0BF@HALJNKED@alpha?518?5double?5pass@ 000000000003f338     gfx.obj
+ 0003:00001350       ??_C@_05FHMJPCKA@Start@    000000000003f350     gfx.obj
+ 0003:00001358       ??_C@_04GMGOKAFF@mode@     000000000003f358     gfx.obj
+ 0003:00001360       ??_C@_01FJMABOPO@x@        000000000003f360     gfx.obj
+ 0003:00001364       ??_C@_05NCNFOFLM@pitch@    000000000003f364     gfx.obj
+ 0003:00001370       ??_C@_0N@BGCLDDDG@Divide?5Error@ 000000000003f370     idt.obj
+ 0003:00001380       ??_C@_05GCIPIGEI@Debug@    000000000003f380     idt.obj
+ 0003:00001388       ??_C@_0L@DEJAMIEF@Breakpoint@ 000000000003f388     idt.obj
+ 0003:00001398       ??_C@_08KJPBNJGC@Overflow@ 000000000003f398     idt.obj
+ 0003:000013a8       ??_C@_0P@KGCCEOKB@Invalid?5Opcode@ 000000000003f3a8     idt.obj
+ 0003:000013b8       ??_C@_0BF@KMMGKPEH@Device?5Not?5Available@ 000000000003f3b8     idt.obj
+ 0003:000013d0       ??_C@_0N@ELNDBHKC@Double?5Fault@ 000000000003f3d0     idt.obj
+ 0003:000013e0       ??_C@_0M@OLMALBPG@Invalid?5TSS@ 000000000003f3e0     idt.obj
+ 0003:000013f0       ??_C@_0BE@LOLILDAD@Segment?5Not?5Present@ 000000000003f3f0     idt.obj
+ 0003:00001408       ??_C@_0M@LDOPKONH@Stack?5Fault@ 000000000003f408     idt.obj
+ 0003:00001418       ??_C@_0BD@OHPMMJOI@General?5Protection@ 000000000003f418     idt.obj
+ 0003:00001430       ??_C@_0L@JGHLOOMD@Page?5Fault@ 000000000003f430     idt.obj
+ 0003:00001440       ??_C@_0BA@DLJHEABO@Alignment?5Check@ 000000000003f440     idt.obj
+ 0003:00001450       ??_C@_0O@LALCKNGJ@Machine?5Check@ 000000000003f450     idt.obj
+ 0003:00001460       ??_C@_07OAMMAADK@SIMD?5FP@ 000000000003f460     idt.obj
+ 0003:00001468       ??_C@_09FBNMMHMJ@Exception@ 000000000003f468     idt.obj
+ 0003:00001474       ??_C@_06BBIICBDO@EXC?5v?$DN@ 000000000003f474     idt.obj
+ 0003:0000147c       ??_C@_05OEOIDPMA@?5err?$DN@ 000000000003f47c     idt.obj
+ 0003:00001484       ??_C@_06NNOOKNBH@?5core?$DN@ 000000000003f484     idt.obj
+ 0003:0000148c       ??_C@_05LCLEHAKC@?5rip?$DN@ 000000000003f48c     idt.obj
+ 0003:00001494       ??_C@_04ONNAOBLM@?5cs?$DN@ 000000000003f494     idt.obj
+ 0003:0000149c       ??_C@_04MNHEPFMD@?5fl?$DN@ 000000000003f49c     idt.obj
+ 0003:000014a4       ??_C@_05BLDCEHKA@?5cr2?$DN@ 000000000003f4a4     idt.obj
+ 0003:000014ac       ??_C@_01EEMJAFIK@?6@       000000000003f4ac     idt.obj
+ 0003:000014b0       ??_C@_0DB@IENOJIGG@?6?$CK?$CK?$CK?5CPU?5EXCEPTION?5?$CFu?5?3?5?$CFs?5?$CIerr@ 000000000003f4b0     idt.obj
+ 0003:000014e8       ??_C@_0CM@CIGBHPNM@RIP?$DN?$CFp?5CS?$DN?$CFx?5RFLAGS?$DN?$CFx?5CR2?$DN?$CFp?5G@ 000000000003f4e8     idt.obj
+ 0003:00001518       ??_C@_0BD@KAKNJMAO@?5instruction?9fetch@ 000000000003f518     idt.obj
+ 0003:0000152b       ??_C@_00CNPNBAHC@@         000000000003f52b     idt.obj
+ 0003:00001530       ??_C@_0O@IDNNBCNL@?5reserved?9bit@ 000000000003f530     idt.obj
+ 0003:00001540       ??_C@_04CCHAHKJA@user@     000000000003f540     idt.obj
+ 0003:00001548       ??_C@_06GMKELIII@kernel@   000000000003f548     idt.obj
+ 0003:00001550       ??_C@_05NGFEDHGN@write@    000000000003f550     idt.obj
+ 0003:00001558       ??_C@_04POLDLDMI@read@     000000000003f558     idt.obj
+ 0003:00001560       ??_C@_0L@JGEBLCFO@protection@ 000000000003f560     idt.obj
+ 0003:00001570       ??_C@_0M@DOHHKNOD@not?9present@ 000000000003f570     idt.obj
+ 0003:00001580       ??_C@_0CA@NOFHIBNP@PF?5detail?5?5?5?5?5?5?5?3?5?$CFs?5?$CFs?5?$CFs?$CFs?$CFs?6@ 000000000003f580     idt.obj
+ 0003:000015a0       ??_C@_0BL@IINHEKIJ@system?5halted?5on?5core?5?$CFu?4?6@ 000000000003f5a0     idt.obj
+ 0003:000015c0       ??_C@_0BE@HKAAOHHA@EXCEPTION?5?9?5halted?6@ 000000000003f5c0     idt.obj
+ 0003:000015d8       ??_C@_0BH@NBALGPNL@worker?5tick?5?$CFu?5cpu?$DN?$CFu?6@ 000000000003f5d8     kmain.obj
+ 0003:000015f0       ??_C@_0BH@CIFMJMMG@xcore?5?5tick?5?$CFu?5cpu?$DN?$CFu?6@ 000000000003f5f0     kmain.obj
+ 0003:00001608       ??_C@_0BH@EMMFBCE@apwork?5tick?5?$CFu?5cpu?$DN?$CFu?6@ 000000000003f608     kmain.obj
+ 0003:00001620       ??_C@_0BI@COKDFNNO@preempt?5tick?5?$CFu?5cpu?$DN?$CFu?6@ 000000000003f620     kmain.obj
+ 0003:00001638       ??_C@_04JMOKAGMG@down@     000000000003f638     kmain.obj
+ 0003:00001640       ??_C@_02HNLLPFKA@up@       000000000003f640     kmain.obj
+ 0003:00001648       ??_C@_0CF@LBCIDBME@?6Click?5?5?5?5?5?5?5?5?5?5?5?3?5left?5?$CFs?5at?5?$CF@ 000000000003f648     kmain.obj
+ 0003:00001670       ??_C@_0DG@MGMGPJOJ@?6Pointer?5?5?5?5?5?5?5?5?5?3?5live?5at?5?$CFd?0?$CF@ 000000000003f670     kmain.obj
+ 0003:000016a8       ??_C@_0BG@BOKELOBP@Topology?5?5?5?5?5?5?5?5?3?5?$CFs?6@ 000000000003f6a8     kmain.obj
+ 0003:000016c0       ??_C@_0DE@FKHFLEHB@?5?5shifts?5?5?5?5?5?5?5?5?3?5smt?$DN?$CFu?5core?$DN?$CF@ 000000000003f6c0     kmain.obj
+ 0003:000016f4       ??_C@_06DNLKKFKD@E?9core@  000000000003f6f4     kmain.obj
+ 0003:000016fc       ??_C@_06IFMBGMK@P?9core@   000000000003f6fc     kmain.obj
+ 0003:00001708       ??_C@_0DN@KBPKPEBD@?5?5cpu?$CFu?5apic?$DN?$CFu?5acpi?$DN?$CFu?5pkg?$DN?$CFu?5@ 000000000003f708     kmain.obj
+ 0003:00001750       ??_C@_0EE@CIMJCCLM@?5?5cpu?$DN?$CFu?5online?$DN?$CFu?5cur?$DN?$CFu?1?$CFu?5ru@ 000000000003f750     kmain.obj
+ 0003:00001798       ??_C@_0CP@CIDFFBKJ@?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN@ 000000000003f798     kmain.obj
+ 0003:000017c8       ??_C@_0L@LIDHJNJO@Alpha?51?480@ 000000000003f7c8     kmain.obj
+ 0003:000017d8       ??_C@_0CL@HGIFPHGA@?5?5?5MyOS?564?5?5?5?9?9?5?5?5true?5x86?964?5k@ 000000000003f7d8     kmain.obj
+ 0003:00001808       ??_C@_0CL@EBKEBOAI@?5?5?5long?5mode?5?1?564?9bit?5paging?5?1?5@ 000000000003f808     kmain.obj
+ 0003:00001838       ??_C@_0DA@FFMNMGJH@?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN?$DN@ 000000000003f838     kmain.obj
+ 0003:00001868       ??_C@_03MOMNJCHD@VBE@      000000000003f868     kmain.obj
+ 0003:00001870       ??_C@_0BB@HNPFDCFE@none?5?$CItext?5mode?$CJ@ 000000000003f870     kmain.obj
+ 0003:00001888       ??_C@_0DA@PLJLLPFB@Framebuffer?5?3?5?$CFs?5?5?$CFdx?$CFd?5bpp?$DN?$CFd?5@ 000000000003f888     kmain.obj
+ 0003:000018b8       ??_C@_0CP@GGEEIDII@EFER?5?5?5?5?5?5?5?5?5?5?5?5?3?50x?$CFx?5?5?5LMA?$DN?$CFu@ 000000000003f8b8     kmain.obj
+ 0003:000018e8       ??_C@_0BI@PAHOGBMH@CS?5selector?5?5?5?5?5?3?50x?$CFx?6@ 000000000003f8e8     kmain.obj
+ 0003:00001900       ??_C@_0BI@LJAIGFAI@RFLAGS?5?5?5?5?5?5?5?5?5?5?3?50x?$CFx?6@ 000000000003f900     kmain.obj
+ 0003:00001918       ??_C@_0BG@GILEOMJI@CPU?5vendor?5?5?5?5?5?5?3?5?$CFs?6@ 000000000003f918     kmain.obj
+ 0003:00001930       ??_C@_0BI@ILPIMKMG@CPUID?5max?5leaf?5?5?3?50x?$CFx?6@ 000000000003f930     kmain.obj
+ 0003:00001948       ??_C@_0BG@LFHHCBEL@CPU?5brand?5?5?5?5?5?5?5?3?5?$CFs?6@ 000000000003f948     kmain.obj
+ 0003:00001960       ??_C@_0CC@GNOFPNAG@Long?5mode?5?5?5?5?5?5?5?3?5?$CFu?5?5?5NX?5bit?$DN?$CF@ 000000000003f960     kmain.obj
+ 0003:00001988       ??_C@_0DH@JEJEAMJD@FPU?5?1?5SSE?5?5?5?5?5?5?5?3?5initialized?5?$CI@ 000000000003f988     kmain.obj
+ 0003:000019c0       ??_C@_0DH@NFIJNNEO@IDT?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5256?5vectors?0?5@ 000000000003f9c0     kmain.obj
+ 0003:000019f8       ??_C@_0DM@MOMJAANP@Memory?5?5?5?5?5?5?5?5?5?5?3?5total?5?$CFu?5fram@ 000000000003f9f8     kmain.obj
+ 0003:00001a40       ??_C@_0EC@NMDDLBNI@Heap?5?5?5?5?5?5?5?5?5?5?5?5?3?5alloc?5?$CFu?5byte@ 000000000003fa40     kmain.obj
+ 0003:00001a88       ??_C@_0DP@CCKKPECF@Paging?5?5?5?5?5?5?5?5?5?5?3?54K?5tables?5?$CL?5a@ 000000000003fa88     kmain.obj
+ 0003:00001ac8       ??_C@_0DA@PPLNNDLF@ACPI?5?5?5?5?5?5?5?5?5?5?5?5?3?5CPUs?$DN?$CFu?5?5LAPI@ 000000000003fac8     kmain.obj
+ 0003:00001af8       ??_C@_0DK@JNJBJFFC@PIC?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5remapped?5to?50@ 000000000003faf8     kmain.obj
+ 0003:00001b38       ??_C@_0O@HMEMIJHK@controller?5ok@ 000000000003fb38     kmain.obj
+ 0003:00001b48       ??_C@_0O@PBKDFOFP@no?5controller@ 000000000003fb48     kmain.obj
+ 0003:00001b60       ??_C@_0EB@FAFLLMDC@PS?12?5?5?5?5?5?5?5?5?5?5?5?5?3?5?$CFs?5?5keyboard?$DN@ 000000000003fb60     kmain.obj
+ 0003:00001ba8       ??_C@_0CE@JEMPINCK@IOAPIC?5pins?5programmed?0?58259?5ma@ 000000000003fba8     kmain.obj
+ 0003:00001bd0       ??_C@_0BB@NHOHGLLM@8259?5legacy?5mode@ 000000000003fbd0     kmain.obj
+ 0003:00001be8       ??_C@_0DP@FHOADLBH@IRQ?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5?$CFs?0?5kbd?$DNIRQ1?5@ 000000000003fbe8     kmain.obj
+ 0003:00001c30       ??_C@_0EM@HANPFNDL@Line?5edit?5?5?5?5?5?5?5?3?5ready?5?$CIarrows@ 000000000003fc30     kmain.obj
+ 0003:00001c80       ??_C@_0EC@GJFFDKGP@Heap?5?$CIpost?9SMP?$CJ?5?3?5alloc?5?$CFu?5byte@ 000000000003fc80     kmain.obj
+ 0003:00001cd0       ??_C@_0EH@NKLKLGM@Sched?5?5?5?5?5?5?5?5?5?5?5?3?5?$CFu?5cpus?0?5per?9@ 000000000003fcd0     kmain.obj
+ 0003:00001d18       ??_C@_0DK@IGGGJJIP@?5?5placement?5?5?5?5?5?3?5high?9prio?5cor@ 000000000003fd18     kmain.obj
+ 0003:00001d58       ??_C@_0DD@MMNJJOLF@Kernel?5base?5?5?5?5?5?3?50x20000?5?$CIload@ 000000000003fd58     kmain.obj
+ 0003:00001d90       ??_C@_0BM@OGFBMPDJ@Stack?5?5?5?5?5?5?5?5?5?5?5?3?50x200000?6@ 000000000003fd90     kmain.obj
+ 0003:00001db0       ??_C@_0EF@CKEMCFKK@Page?5tables?5?5?5?5?5?3?5PML4?$EA0x1000?0?5@ 000000000003fdb0     kmain.obj
+ 0003:00001e00       ??_C@_0EE@NFCIJFHC@?5?5tables?$DN?$CFu?5maps4k?$DN?$CFu?5split1G?$DN?$CF@ 000000000003fe00     kmain.obj
+ 0003:00001e48       ??_C@_0P@CAAJNKH@kernel?5alive?4?6@ 000000000003fe48     kmain.obj
+ 0003:00001e58       ??_C@_0DL@DAOEMLIA@Migrate?5?5?5?5?5?5?5?5?5?3?5tid?$DN?$CFu?5?9?$DO?5cpu@ 000000000003fe58     kmain.obj
+ 0003:00001e98       ??_C@_0CL@NIJJFPC@AP?5task?5?5?5?5?5?5?5?5?5?3?5tid?$DN?$CFu?5pinned@ 000000000003fe98     kmain.obj
+ 0003:00001ed0       ??_C@_0EG@BAMJCKII@Preempt?5probe?5?5?5?3?5tid?$DN?$CFu?$CIspin?0n@ 000000000003fed0     kmain.obj
+ 0003:00001f18       ??_C@_0DM@CHKPBBJJ@Tasks?5?5?5?5?5?5?5?5?5?5?5?3?5worker?$CIBSP?$CJ?5?$CL@ 000000000003ff18     kmain.obj
+ 0003:00001f58       ??_C@_0DJ@GBBJBBHP@Input?5task?5?5?5?5?5?5?3?5tid?$DN?$CFu?5?$CIdrain@ 000000000003ff58     kmain.obj
+ 0003:00001f98       ??_C@_0BJ@IFMAENBP@Timer?5ticks?5?5?5?5?5?3?5hz?$DN?$CFu?6@ 000000000003ff98     kmain.obj
+ 0003:00001fb8       ??_C@_0BD@CPHGCFAF@?5?5cpu?$DN?$CFu?5ticks?$DN?$CFu?6@ 000000000003ffb8     kmain.obj
+ 0003:00001fcc       ??_C@_04NNAKGGAP@PASS@     000000000003ffcc     kmain.obj
+ 0003:00001fd4       ??_C@_06OHCJKBJM@FAILED@   000000000003ffd4     kmain.obj
+ 0003:00001fe0       ??_C@_0CL@NFHKMKDI@Timer?5?5?5?5?5?5?5?5?5?5?5?3?5?$CFs?5?$CI?$CFu?1?$CFu?5cor@ 000000000003ffe0     kmain.obj
+ 0003:00002010       ??_C@_0CJ@LJBBBHFG@Preempt?5?5?5?5?5?5?5?5?5?3?5?$CFs?5?5spin?$DN?$CFu?5t@ 0000000000040010     kmain.obj
+ 0003:00002040       ??_C@_0DE@NDGLINGC@?5?5?$CIticker?5yields?5every?5iteratio@ 0000000000040040     kmain.obj
+ 0003:00002078       ??_C@_0CK@EOFPKLIH@Preempt?5?5?5?5?5?5?5?5?5?3?5skipped?5?$CIneed@ 0000000000040078     kmain.obj
+ 0003:000020a8       ??_C@_0DL@DEIGGEPK@CPU?5stats?5?5?5?5?5?5?5?3?5?$CIafter?5400?5ms@ 00000000000400a8     kmain.obj
+ 0003:000020e8       ??_C@_0DE@PMDCBAEL@Sched?5guards?5?5?5?5?3?5double_queued@ 00000000000400e8     kmain.obj
+ 0003:00002120       ??_C@_0EA@OJMGPLNG@Gfx?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5?$CFs?5?5?$CFdx?$CFdx32?5@ 0000000000040120     kmain.obj
+ 0003:00002160       ??_C@_0DI@OADPMGDO@WM?5?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5FAILED?5rc?$DN?$CFd?5@ 0000000000040160     kmain.obj
+ 0003:000021a0       ??_C@_0EI@GGBBJIDC@Console?5window?5?5?3?5text?5grid?5?$CL?5d@ 00000000000401a0     kmain.obj
+ 0003:000021e8       ??_C@_0CA@IDMBBDOF@Shell?5?5?5?5?5?5?5?5?5?5?5?3?5FAILED?5rc?$DN?$CFd?6@ 00000000000401e8     kmain.obj
+ 0003:00002208       ??_C@_0CM@GNJHMFGB@Uwm?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5ring?93?5app?5di@ 0000000000040208     kmain.obj
+ 0003:00002238       ??_C@_0CP@NNNNPDGP@Uwm?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5ring?93?5app?5ti@ 0000000000040238     kmain.obj
+ 0003:00002268       ??_C@_0CA@KKAKIJAM@Uwm?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5FAILED?5rc?$DN?$CFd?6@ 0000000000040268     kmain.obj
+ 0003:00002288       ??_C@_0CM@JLOLBDJP@Desktop?5?5?5?5?5?5?5?5?5?3?5cpu?$DN?$CFu?5?5frame@ 0000000000040288     kmain.obj
+ 0003:000022b8       ??_C@_0CK@ECHFHDBI@?6MyOS?564?9bit?5?5?$CFs?5?5?5M4b?5user?9mod@ 00000000000402b8     kmain.obj
+ 0003:000022f0       ??_C@_0EJ@KMMELHBJ@Start?5menu?5?1?5icons?5?1?5Notepad?5?1?5@ 00000000000402f0     kmain.obj
+ 0003:00002340       ??_C@_0M@KGOGDJCH@c?3?2system?$DO?5@ 0000000000040340     kmain.obj
+ 0003:00002350       ??_C@_0DD@POHPOGFN@Gfx?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5FAILED?5?$CIback?5@ 0000000000040350     kmain.obj
+ 0003:00002388       ??_C@_0DM@BMEMDFGD@Gfx?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5skipped?5?$CI?$CFd?5b@ 0000000000040388     kmain.obj
+ 0003:000023c8       ??_C@_0BB@JCEFLFJE@0123456789abcdef@ 00000000000403c8     kstring.obj
+ 0003:000023e0       ??_C@_0L@FPFMPDDA@0123456789@ 00000000000403e0     kstring.obj
+ 0003:000023f0       ??_C@_0DD@DEEIPDAB@Heap?3?5free?9list?5cut?5after?5a?5bad@ 00000000000403f0     mm.obj
+ 0003:00002430       ??_C@_0EB@PIEFLJFK@Paging?5?5?5?5?5?5?5?5?5?5?3?54K?5tables?5onl@ 0000000000040430     paging.obj
+ 0003:00002478       ??_C@_0CK@JFMDOAKC@Paging?5test?5?5?5?5?5?3?5FAILED?5?$CIout?5o@ 0000000000040478     paging.obj
+ 0003:000024a8       ??_C@_0CJ@JEGONHOF@?5?5split?51G?9?$DO2M?9?$DO4K?5?3?5?$CFs?5?5va?$DN?$CFp?5@ 00000000000404a8     paging.obj
+ 0003:000024d8       ??_C@_0DC@EBDDGAHN@?5?5identity?5intact?5?3?5?$CFs?5?5code?$DN?$CFp@ 00000000000404d8     paging.obj
+ 0003:00002510       ??_C@_0DH@HGKCNMJF@?5?5unmap?5?$CL?5?$CDPF?5?5?5?5?5?3?5?$CFs?5?5old?$DN?$CFp?5@ 0000000000040510     paging.obj
+ 0003:00002548       ??_C@_0DB@LKDDJPKI@?5?5addrspace?$CLalias?5?3?5?$CFs?5?5pml4?$DN?$CFp@ 0000000000040548     paging.obj
+ 0003:00002580       ??_C@_0EH@EHNIPNNK@Paging?5test?5?5?5?5?5?3?5?$CFs?5?5tables?$DN?$CFu@ 0000000000040580     paging.obj
+ 0003:000025d0       __xmm@00000000000000800000000000000080 00000000000405d0     paging.obj
+ 0003:000025e0       __xmm@00000003000000020000000100000000 00000000000405e0     paging.obj
+ 0003:00002670       ??_C@_0CE@OHAJKNFL@Sched?3?5rq?$FL?$CFu?$FN?5chain?5cut?5?$CI?$CFu?$CJ?5at@ 0000000000040670     sched.obj
+ 0003:00002698       ??_C@_0DI@CKBCACLO@Sched?3?5zombie?5tid?$DN?$CFu?5still?5queu@ 0000000000040698     sched.obj
+ 0003:00002800       ??_C@_0CO@DKBDMKMM@AP?$CFu?3?5stack?5?$CFp?5not?5in?5?$FL?$CFp?0?$CFp?$CJ?5?9@ 0000000000040800     smp.obj
+ 0003:00002830       ??_C@_0DA@CBLPHOAD@IRQ?5frame?5check?5failed?5?$CFu?5time?$CI@ 0000000000040830     smp.obj
+ 0003:00002860       ??_C@_08PGFEIDAF@?5?5words?3@ 0000000000040860     smp.obj
+ 0003:0000286c       ??_C@_03GPDAHCCA@?5?$CFp@  000000000004086c     smp.obj
+ 0003:00002870       ??_C@_0L@EDNJCHBM@calibrated@ 0000000000040870     smp.obj
+ 0003:00002880       ??_C@_0BO@GMEDCNBG@UNCALIBRATED?5?$CIfallback?5clock?$CJ@ 0000000000040880     smp.obj
+ 0003:000028a0       ??_C@_0CE@OGFJFLBD@LAPIC?5timer?5?3?5?$CFs?5rate?$DN?$CFu?5counts@ 00000000000408a0     smp.obj
+ 0003:000028c8       ??_C@_0BM@IBPDEDFM@?5?5bsp?5percpu?$DN?$CFp?5gs_apic?$DN?$CFu?6@ 00000000000408c8     smp.obj
+ 0003:000028e8       ??_C@_0CG@MDGGMBAH@SMP?3?5self?$DN?$CFu?0?5present?$DN?$CFu?0?5skipp@ 00000000000408e8     smp.obj
+ 0003:00002910       ??_C@_0CD@NLPKNFAC@?5?5apic?$DN?$CFu?3?5out?5of?5memory?0?5skipp@ 0000000000040910     smp.obj
+ 0003:00002938       ??_C@_0CA@FCHBPBNP@?5?5wake?5apic?$DN?$CFu?5stk?$DN?$CFp?5entry?$DN?$CFp?6@ 0000000000040938     smp.obj
+ 0003:00002958       ??_C@_0CN@DBFCONGE@?5?5apic?$DN?$CFu?3?5no?5trampoline?5ack?0?5S@ 0000000000040958     smp.obj
+ 0003:00002988       ??_C@_0CP@FMEDHPCA@?5?5apic?$DN?$CFu?3?5never?5left?5real?5mode@ 0000000000040988     smp.obj
+ 0003:000029b8       ??_C@_0DF@JGMJIMFD@?5?5apic?$DN?$CFu?3?5acks?5but?5never?5reach@ 00000000000409b8     smp.obj
+ 0003:000029f0       ??_C@_0CB@NOAGPPEM@SMP?3?5?$CFu?5AP?5online?5?$CIexpected?5?$CFu?$CJ@ 00000000000409f0     smp.obj
+ 0003:00002a18       ??_C@_0CA@FCGAAJGG@?5?5apic?$DN?$CFu?3?50x80?5never?5serviced?6@ 0000000000040a18     smp.obj
+ 0003:00002a38       ??_C@_0CA@LNDCLPIH@?5?5apic?$DN?$CFu?3?50x81?5never?5serviced?6@ 0000000000040a38     smp.obj
+ 0003:00002a58       ??_C@_0CL@FBKGMJLD@?5?5apic?$DN?$CFu?3?5batch?5shootdown?5neve@ 0000000000040a58     smp.obj
+ 0003:00002a88       ??_C@_0CE@IKALJMIJ@?5?5apic?$DN?$CFu?3?5stress?5round?5trips?5?$CF@ 0000000000040a88     smp.obj
+ 0003:00002ab0       ??_C@_0DO@FKKKFONN@SMP?3?5self?9test?5online?$DN?$CFu?1?$CFu?5ipi@ 0000000000040ab0     smp.obj
+ 0003:00002af0       ??_C@_0BF@JCHLKONO@SMP?3?5self?9test?5PASS?6@ 0000000000040af0     smp.obj
+ 0003:00002b08       ??_C@_0BH@JKPHGIPK@SMP?3?5self?9test?5FAILED?6@ 0000000000040b08     smp.obj
+ 0003:00002b20       ??_C@_0CM@OEKIOHFD@Timer?5?5?5?5?5?5?5?3?5?$CFu?5Hz?5periodic?5on@ 0000000000040b20     smp.obj
+ 0003:00003480       ??_C@_08NOCIJKDK@p0_hello@ 0000000000041480     user.obj
+ 0003:00003490       ??_C@_08NEILKC@p1_crash@   0000000000041490     user.obj
+ 0003:000034a0       ??_C@_07JNJMDDFK@p2_spin@  00000000000414a0     user.obj
+ 0003:000034a8       ??_C@_08FHBCIKAJ@p3_fpu_a@ 00000000000414a8     user.obj
+ 0003:000034b8       ??_C@_08HGPKNAND@p4_fpu_b@ 00000000000414b8     user.obj
+ 0003:000034c8       ??_C@_07ELBLNHA@p5_proc@   00000000000414c8     user.obj
+ 0003:000034d0       ??_C@_08FODKIODG@p6_child@ 00000000000414d0     user.obj
+ 0003:000034e0       ??_C@_09KKEKMDGM@p7_demand@ 00000000000414e0     user.obj
+ 0003:000034ec       ??_C@_06NGPHBGLB@p8_cow@   00000000000414ec     user.obj
+ 0003:000034f8       ??_C@_07INAMKKLJ@p9_uwin@  00000000000414f8     user.obj
+ 0003:00003500       ??_C@_02DKCKIIND@?$CFs@    0000000000041500     user.obj
+ 0003:00003510       ??_C@_0EG@NDPGJNCA@User?5fault?5?5?5?5?5?5?3?5tid?$DN?$CFu?5vec?$DN?$CFu@ 0000000000041510     user.obj
+ 0003:00003560       ??_C@_0GD@FJDJHOI@Ring3?5progress?5?5?3?5t?$DN?$CFums?5syscal@ 0000000000041560     user.obj
+ 0003:000035c8       ??_C@_07GCMJHCKE@PENDING@  00000000000415c8     user.obj
+ 0003:000035d0       ??_C@_0JI@FMFJOLH@Proc?5?5?5?5?5?5?5?5?5?5?5?5?3?5?$CFs?5?5syscalls?$DN@ 00000000000415d0     user.obj
+ 0003:00003670       ??_C@_0EG@PALLGKHF@?5?5?$CIfork?5shares?5pages?5COW?5?$CI2?5wri@ 0000000000041670     user.obj
+ 0003:000036c0       ??_C@_0EK@FCBAAMLP@?5?5?5wait?5reaped?5exit?$DN7?$DL?5stack?5fa@ 00000000000416c0     user.obj
+ 0003:00003710       ??_C@_0CL@NLKLEBHA@Ring3?5?5?5?5?5?5?5?5?5?5?5?3?5spawn?5failed?5@ 0000000000041710     user.obj
+ 0003:00003740       ??_C@_0GM@DGCEGDLF@Proc?5?5?5?5?5?5?5?5?5?5?5?5?3?5hello?5tid?$DN?$CFu?5@ 0000000000041740     user.obj
+ 0003:000037b0       ??_C@_0FL@OBAEFJOG@Proc?5?5?5?5?5?5?5?5?5?5?5?5?3?5placed?5cpu?5he@ 00000000000417b0     user.obj
+ 0003:00003810       ??_C@_0CI@MJGEGHLF@Proc?5?5?5?5?5?5?5?5?5?5?5?5?3?5reporter?5not?5@ 0000000000041810     user.obj
+ 0003:00004e7c       ??_C@_02IGABPKMB@My@       0000000000042e7c     wm.obj
+ 0003:00004e80       ??_C@_08JABLAMKL@Computer@ 0000000000042e80     wm.obj
+ 0003:00004e90       ??_C@_07FFLLKOAD@Command@  0000000000042e90     wm.obj
+ 0003:00004e98       ??_C@_06MKCAHOBM@Prompt@   0000000000042e98     wm.obj
+ 0003:00004ea0       ??_C@_07DJOONEIH@Notepad@  0000000000042ea0     wm.obj
+ 0003:00004ea8       ??_C@_05DIOAMJFE@Files@    0000000000042ea8     wm.obj
+ 0003:00004eb0       ??_C@_04GKGJFGJO@APPS@     0000000000042eb0     wm.obj
+ 0003:00004eb8       ??_C@_0L@FEKIFMOP@README?4TXT@ 0000000000042eb8     wm.obj
+ 0003:00004ec8       ??_C@_0L@MMDBEJAD@SYSTEM?4INI@ 0000000000042ec8     wm.obj
+ 0003:00004ed8       ??_C@_09IAGMAIEL@HELLO?4TXT@ 0000000000042ed8     wm.obj
+ 0003:00004ee8       ??_C@_0M@CCDLOIHO@NOTEPAD?4EXE@ 0000000000042ee8     wm.obj
+ 0003:00004ef8       ??_C@_09CCGBFPDF@FILES?4EXE@ 0000000000042ef8     wm.obj
+ 0003:00004f08       ??_C@_09OEOLGGKE@PAINT?4EXE@ 0000000000042f08     wm.obj
+ 0003:00004f18       ??_C@_0BD@PBCBOIGD@MyOS?564?9bit?5kernel@ 0000000000042f18     wm.obj
+ 0003:00004f2c       ??_C@_05BPFJLLEL@video@    0000000000042f2c     wm.obj
+ 0003:00004f38       ??_C@_0CF@FEFAHNBI@VBE?5LFB?0?532bpp?0?5software?5back?5b@ 0000000000042f38     wm.obj
+ 0003:00004f60       ??_C@_07EKMDLNDL@windows@  0000000000042f60     wm.obj
+ 0003:00004f68       ??_C@_05PEEJIKOE@focus@    0000000000042f68     wm.obj
+ 0003:00004f70       ??_C@_06GJOIPFFF@damage@   0000000000042f70     wm.obj
+ 0003:00004f78       ??_C@_08IONJDAPA@presents@ 0000000000042f78     wm.obj
+ 0003:00004f84       ??_C@_05OFGPHOPK@moves@    0000000000042f84     wm.obj
+ 0003:00004f90       ??_C@_07PKDONMGM@resizes@  0000000000042f90     wm.obj
+ 0003:00004f98       ??_C@_06FKNKPKPN@clicks@   0000000000042f98     wm.obj
+ 0003:00004fa0       ??_C@_08BPBPBNA@z?9raises@ 0000000000042fa0     wm.obj
+ 0003:00004fac       ??_C@_06NKHJIOED@pushed@   0000000000042fac     wm.obj
+ 0003:00004fb8       ??_C@_08HNKAKMIJ@k?5pixels@ 0000000000042fb8     wm.obj
+ 0003:00004fc8       ??_C@_0CC@CJOAMJLB@alpha?5compositing?5inside?5a?5wind@ 0000000000042fc8     wm.obj
+ 0003:00004ff0       ??_C@_0BA@MCJJCKA@glass?0?5alpha?574@ 0000000000042ff0     wm.obj
+ 0003:00005000       ??_C@_0BB@BICLLODN@over?5three?5cards@ 0000000000043000     wm.obj
+ 0003:00005018       ??_C@_0BC@MCJIFDLB@vertical?5gradient@ 0000000000043018     wm.obj
+ 0003:00005030       ??_C@_0BG@MKFEGOFP@rounded?5?$CL?5antialiased@ 0000000000043030     wm.obj
+ 0003:00005048       ??_C@_0DG@BGMKJJOH@?6WM?5close?5?5?5?5?5?5?5?5?3?5refused?0?5?8?$CFs@ 0000000000043048     wm.obj
+ 0003:00005080       ??_C@_0CP@PICGEEEB@?6Uwm?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5close?5win?$DN?$CFu@ 0000000000043080     wm.obj
+ 0003:000050b0       ??_C@_0CO@BLLHCJKI@?6Uwm?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5close?5reques@ 00000000000430b0     wm.obj
+ 0003:000050e0       ??_C@_0CG@MBOMLCDI@?6WM?5button?5?5?5?5?5?5?5?3?5close?5win?$DN?$CFu@ 00000000000430e0     wm.obj
+ 0003:00005108       ??_C@_0DH@DGFLNIJM@?6Uwm?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5zoom?5ignored@ 0000000000043108     wm.obj
+ 0003:00005140       ??_C@_08IHECAEFP@restored@ 0000000000043140     wm.obj
+ 0003:00005150       ??_C@_09HJKIOAJF@maximized@ 0000000000043150     wm.obj
+ 0003:00005160       ??_C@_0CL@KBOKFFCF@?6WM?5button?5?5?5?5?5?5?5?3?5zoom?5win?$DN?$CFu?5@ 0000000000043160     wm.obj
+ 0003:00005190       ??_C@_0CJ@IMINFDPN@?6WM?5button?5?5?5?5?5?5?5?3?5minimize?5win@ 0000000000043190     wm.obj
+ 0003:000051c0       ??_C@_0CI@MGDJIFNC@?6WM?5taskstrip?5?5?5?5?3?5restore?5win?$DN@ 00000000000431c0     wm.obj
+ 0003:000051e8       ??_C@_0CJ@BNBKENMN@?6WM?5taskstrip?5?5?5?5?3?5minimize?5win@ 00000000000431e8     wm.obj
+ 0003:00005218       ??_C@_0CG@CEEDGFI@?6WM?5taskstrip?5?5?5?5?3?5focus?5win?$DN?$CFu@ 0000000000043218     wm.obj
+ 0003:00005240       ??_C@_0CJ@GELBLFLI@?6WM?5click?5?5?5?5?5?5?5?5?3?5win?$DN?$CFu?5?8?$CFs?8?5@ 0000000000043240     wm.obj
+ 0003:00005270       ??_C@_0CM@MMHIKKKH@?6WM?5resize?5?5?5?5?5?5?5?3?5begin?5win?$DN?$CFu@ 0000000000043270     wm.obj
+ 0003:000052a0       ??_C@_0CJ@HJOIEBAF@?6WM?5drag?5?5?5?5?5?5?5?5?5?3?5win?$DN?$CFu?5?8?$CFs?8?5@ 00000000000432a0     wm.obj
+ 0003:000052d0       ??_C@_0DE@ODMLGELO@?6WM?5resize?5?5?5?5?5?5?5?3?5win?$DN?$CFu?5?8?$CFs?8?5@ 00000000000432d0     wm.obj
+ 0003:00005308       ??_C@_0CL@JCDGPMPL@?6WM?5key?5?5?5?5?5?5?5?5?5?5?3?5alt?9tab?5?9?$DO?5w@ 0000000000043308     wm.obj
+ 0003:00005338       ??_C@_0P@NIPPJAFN@Command?5Prompt@ 0000000000043338     wm.obj
+ 0003:00005348       ??_C@_0M@KPHCINGG@System?5Info@ 0000000000043348     wm.obj
+ 0003:00005358       ??_C@_09CNPOGJIM@Aero?5demo@ 0000000000043358     wm.obj
+ 0003:00005368       ??_C@_0L@HCEJMLHK@About?5MyOS@ 0000000000043368     wm.obj
+ 0003:00005378       ??_C@_09PHOBOJKA@Shut?5down@ 0000000000043378     wm.obj
+ 0003:00005388       ??_C@_0BJ@KDIHEINI@terminal?0?5kernel?5console@ 0000000000043388     wm.obj
+ 0003:000053a8       ??_C@_0BC@DDFCGKOB@plain?5text?5editor@ 00000000000433a8     wm.obj
+ 0003:000053c0       ??_C@_0BC@DAJDEAFA@browse?5the?5volume@ 00000000000433c0     wm.obj
+ 0003:000053d8       ??_C@_0BA@HAJPBPI@video?0?5counters@ 00000000000433d8     wm.obj
+ 0003:000053e8       ??_C@_0BB@OFMLLGGD@compositing?5demo@ 00000000000433e8     wm.obj
+ 0003:00005400       ??_C@_0BE@PIJPILKA@version?5and?5credits@ 0000000000043400     wm.obj
+ 0003:00005418       ??_C@_0BG@MOEFEDAM@no?5ACPI?5power?9off?5yet@ 0000000000043418     wm.obj
+ 0003:00005430       ??_C@_04GFNJLPGG@MyOS@     0000000000043430     wm.obj
+ 0003:00005438       ??_C@_0P@ELFMGGNC@MyOS?564?9bit?5?5?5@ 0000000000043438     wm.obj
+ 0003:00005448       ??_C@_04PMOCAHAA@open@     0000000000043448     wm.obj
+ 0003:00005450       ??_C@_06IKJOPBFO@closed@   0000000000043450     wm.obj
+ 0003:00005458       ??_C@_0CC@DJKJOKNH@?6Shell?5?5?5?5?5?5?5?5?5?5?5?3?5start?5menu?5?$CF@ 0000000000043458     wm.obj
+ 0003:00005480       ??_C@_0M@ICOCONID@MyOS?564?9bit@ 0000000000043480     wm.obj
+ 0003:00005490       ??_C@_0BB@MNJEEFPP@M4?5desktop?5shell@ 0000000000043490     wm.obj
+ 0003:000054a8       ??_C@_0DF@CHPKFMCD@?6About?5?5?5?5?5?5?5?5?5?5?5?3?5MyOS?564?9bit?5@ 00000000000434a8     wm.obj
+ 0003:000054e0       ??_C@_0EJ@OKGMJILL@?5?5?5?5?5?5?5?5?5?5?5?5?5?5?5?5?5?5one?5composito@ 00000000000434e0     wm.obj
+ 0003:00005530       ??_C@_0EF@KNBPEMMN@?6Shell?5?5?5?5?5?5?5?5?5?5?5?3?5shut?5down?5re@ 0000000000043530     wm.obj
+ 0003:00005578       ??_C@_0CD@GJILPAOI@?6Shell?5?5?5?5?5?5?5?5?5?5?5?3?5menu?5item?5?8?$CF@ 0000000000043578     wm.obj
+ 0003:0000559c       ??_C@_01CLKCMJKC@?5@       000000000004359c     wm.obj
+ 0003:000055a0       ??_C@_0CH@IODAEPLM@?6Shell?5?5?5?5?5?5?5?5?5?5?5?3?5icon?5?8?$CFs?$CFs?$CFs@ 00000000000435a0     wm.obj
+ 0003:000055c8       ??_C@_06JIODDOFH@System@   00000000000435c8     wm.obj
+ 0003:000055d0       ??_C@_04OFKGLFHM@Aero@     00000000000435d0     wm.obj
+ 0003:000055d8       ??_C@_0L@EDLPJMHH@Notepad?5?9?5@ 00000000000435d8     wm.obj
+ 0003:000055f0       ??_C@_0FO@GEMFOIIO@?6Notepad?5?5?5?5?5?5?5?5?5?3?5save?5is?5a?5no@ 00000000000435f0     wm.obj
+ 0003:00005650       ??_C@_03GIOIKFCO@C?3?2@    0000000000043650     wm.obj
+ 0003:00005658       ??_C@_07BJCEIJHE@C?3?2APPS@ 0000000000043658     wm.obj
+ 0003:00005660       ??_C@_08CGIMFHM@?5item?$CIs?$CJ@ 0000000000043660     wm.obj
+ 0003:0000566c       ??_C@_05FIBHJBBH@?$DMDIR?$DO@ 000000000004366c     wm.obj
+ 0003:00005674       ??_C@_04DAMGJPCA@file@     0000000000043674     wm.obj
+ 0003:00005680       ??_C@_0CL@OBAJKFBK@Enter?5opens?0?5Backspace?5goes?5up?0@ 0000000000043680     wm.obj
+ 0003:000056b0       ??_C@_0BP@FPHMKPPP@?6Files?5?5?5?5?5?5?5?5?5?5?5?3?5cd?5C?3?2APPS?6@ 00000000000436b0     wm.obj
+ 0003:000056d0       ??_C@_0CJ@NEJJJGJB@?6Files?5?5?5?5?5?5?5?5?5?5?5?3?5open?5?8?$CFs?8?5in@ 00000000000436d0     wm.obj
+ 0003:00005700       ??_C@_0DB@OJIOBLKF@?6Files?5?5?5?5?5?5?5?5?5?5?5?3?5launch?5?8?$CFs?8?5@ 0000000000043700     wm.obj
+ 0003:00005738       ??_C@_0CJ@OIDENEL@?6Files?5?5?5?5?5?5?5?5?5?5?5?3?5?8?$CFs?8?5failed?5@ 0000000000043738     wm.obj
+ 0003:00005768       ??_C@_0CN@NIGJPPEH@?6Files?5?5?5?5?5?5?5?5?5?5?5?3?5launch?5?8?$CFs?8?5@ 0000000000043768     wm.obj
+ 0003:00005798       ??_C@_0DK@OFBLCIAH@?6Files?5?5?5?5?5?5?5?5?5?5?5?3?5?8?$CFs?8?5cannot?5@ 0000000000043798     wm.obj
+ 0003:000057d8       ??_C@_0BL@MNECHLKK@?6Files?5?5?5?5?5?5?5?5?5?5?5?3?5cd?5C?3?2?6@ 00000000000437d8     wm.obj
+ 0003:000057f8       ??_C@_0M@IMAALAOG@Files?5?9?5C?3?2@ 00000000000437f8     wm.obj
+ 0003:00005808       ??_C@_0CM@FBHDKFNI@?6Shell?5?5?5?5?5?5?5?5?5?5?5?3?5start?5menu?5c@ 0000000000043808     wm.obj
+ 0003:00005834       ??_C@_02MKAICKHL@Hi@       0000000000043834     wm.obj
+ 0003:00005838       ??_C@_02MFDMBIJM@ok@       0000000000043838     wm.obj
+ 0003:00005840       ??_C@_0BA@KOMFDFJJ@You?5are?5looking@ 0000000000043840     wm.obj
+ 0003:00005850       ??_C@_0DG@DMMLGKJ@?5?5win?$FL?$CFd?$FN?5used?$DN?$CFd?5id?$DN?$CFu?5app?$DN?$CFd?5@ 0000000000043850     wm.obj
+ 0003:00005888       ??_C@_03ICICOMAL@yes@      0000000000043888     wm.obj
+ 0003:0000588c       ??_C@_02KAJCLHKP@no@       000000000004388c     wm.obj
+ 0003:00005890       ??_C@_0EK@PNKMHKPK@Shell?5?5?5?5?5?5?5?5?5?5?5?3?5PASS?5menu?$DN?$CFu?5@ 0000000000043890     wm.obj
+ 0003:000058e0       ??_C@_0EH@KGBNPNFG@WM?5?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5PASS?5windows?$DN@ 00000000000438e0     wm.obj
+ 0003:00005928       ??_C@_0M@OAFIBMCM@User?5window@ 0000000000043928     wm.obj
+ 0003:00005938       ??_C@_0DN@JPOONELF@?6Uwm?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5open?5win?$DN?$CFu?5@ 0000000000043938     wm.obj
+ 0003:00005978       ??_C@_0DG@MNOPDALF@?6Uwm?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5win?$DN?$CFu?5close@ 0000000000043978     wm.obj
+ 0003:000059b0       ??_C@_0DI@LDNPPNHF@?6Uwm?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5win?$DN?$CFu?5dropp@ 00000000000439b0     wm.obj
+ 0003:000059e8       ??_C@_05KJNFOKAH@Paint@    00000000000439e8     wm.obj
+ 0003:000059f0       ??_C@_0EO@CKKHHNFB@Uwm?5?5?5?5?5?5?5?5?5?5?5?5?5?3?5PASS?5open?$DN?$CFu?5@ 00000000000439f0     wm.obj
+ 0003:00005a40       ??_C@_0EM@HIBIPHB@?5?5?$CIring?93?5app?3?5SYS_ALLOC?5buffer@ 0000000000043a40     wm.obj
+ 0003:00005aa8       __volatile_metadata        0000000000043aa8     <linker-defined>
+ 0004:00000000       irq_dbg_rsp                0000000000047000     asm64.obj
+ 0004:00000008       irq_dbg_bad                0000000000047008     asm64.obj
+ 0004:00000010       irq_dbg_q                  0000000000047010     asm64.obj
+ 0004:00000060       syscall_frame_rip          0000000000047060     asm64.obj
+ 0004:00000860       syscall_frame_rsp          0000000000047860     asm64.obj
+ 0004:00037c60       fpu_slot                   000000000007ec60     <common>
+ 0004:00038460       sched_retired              000000000007f460     <common>
+ 0004:00038464       sched_guard_ds             000000000007f464     <common>
+ 0004:00038468       sched_guard_dq             000000000007f468     <common>
+ 0004:0003846c       mm_list_repairs            000000000007f46c     <common>
+ 0004:00038470       fb                         000000000007f470     <common>
+
+ entry point at        0001:00005930
+
+ Static symbols
+
+ 0001:000000a1       con_lock.spin              00000000000210a1     asm64.obj
+ 0001:000000b5       con_lock.steal             00000000000210b5     asm64.obj
+ 0001:000000bb       con_lock.got               00000000000210bb     asm64.obj
+ 0001:000000c5       cpu_halt.ch                00000000000210c5     asm64.obj
+ 0001:0000017d       smp_lock.spin              000000000002117d     asm64.obj
+ 0001:00000187       smp_lock.got               0000000000021187     asm64.obj
+ 0001:0000019c       spin_irqsave.again         000000000002119c     asm64.obj
+ 0001:000001ac       spin_irqsave.have          00000000000211ac     asm64.obj
+ 0001:0000022f       ..@46.kframe               000000000002122f     asm64.obj
+ 0001:0000025c       ..@46.bad                  000000000002125c     asm64.obj
+ 0001:0000027b       ..@47.snap                 000000000002127b     asm64.obj
+ 0001:00000290       ..@46.park                 0000000000021290     asm64.obj
+ 0001:00000294       ..@46.done                 0000000000021294     asm64.obj
+ 0001:000002be       isr_ipi_tlb.n_ok           00000000000212be     asm64.obj
+ 0001:000002c0       isr_ipi_tlb.loop           00000000000212c0     asm64.obj
+ 0001:000002e2       isr_ipi_tlb.next           00000000000212e2     asm64.obj
+ 0001:000002e6       isr_ipi_tlb.done           00000000000212e6     asm64.obj
+ 0001:00000334       ..@49.kframe               0000000000021334     asm64.obj
+ 0001:00000361       ..@49.bad                  0000000000021361     asm64.obj
+ 0001:00000380       ..@50.snap                 0000000000021380     asm64.obj
+ 0001:00000395       ..@49.park                 0000000000021395     asm64.obj
+ 0001:00000399       ..@49.done                 0000000000021399     asm64.obj
+ 0001:000003f5       isr_lapic_timer.fpu_saved  00000000000213f5     asm64.obj
+ 0001:00000421       isr_lapic_timer.fpu_restored 0000000000021421     asm64.obj
+ 0001:00000453       ..@53.kframe               0000000000021453     asm64.obj
+ 0001:00000480       ..@53.bad                  0000000000021480     asm64.obj
+ 0001:0000049f       ..@54.snap                 000000000002149f     asm64.obj
+ 0001:000004b4       ..@53.park                 00000000000214b4     asm64.obj
+ 0001:000004b8       ..@53.done                 00000000000214b8     asm64.obj
+ 0001:00000520       isr_syscall.fpu_saved      0000000000021520     asm64.obj
+ 0001:00000588       isr_syscall.fpu_restored   0000000000021588     asm64.obj
+ 0001:00000fe0       isr_common                 0000000000021fe0     asm64.obj
+ 0001:00001045       isr_common.resync          0000000000022045     asm64.obj
+ 0001:00001055       isr_common.frame_ok        0000000000022055     asm64.obj
+ 0001:000019a0       topo_probe                 00000000000229a0 f   acpi.obj
+ 0001:00001c70       topo_apply                 0000000000022c70 f   acpi.obj
+ 0001:00001d70       rsdp_signature             0000000000022d70 f   acpi.obj
+ 0001:00001db0       rsdp_check                 0000000000022db0 f   acpi.obj
+ 0001:00001e40       find_rsdp                  0000000000022e40 f   acpi.obj
+ 0001:00001fa0       find_madt                  0000000000022fa0 f   acpi.obj
+ 0001:0000223c       $LN45                      000000000002323c     console.obj
+ 0001:0000225c       $LN44                      000000000002325c     console.obj
+ 0001:00002340       kputs_u                    0000000000023340 f   console.obj
+ 0001:000025b0       erase                      00000000000235b0 f   cursor.obj
+ 0001:000025f0       paint                      00000000000235f0 f   cursor.obj
+ 0001:00003a60       put_px                     0000000000024a60 f   fb.obj
+ 0001:00003ab0       get_px                     0000000000024ab0 f   fb.obj
+ 0001:00003af0       mix                        0000000000024af0 f   fb.obj
+ 0001:00004320       test_blend                 0000000000025320 f   gfx.obj
+ 0001:00004400       test_round                 0000000000025400 f   gfx.obj
+ 0001:00004490       test_present               0000000000025490 f   gfx.obj
+ 0001:00004500       text_u32                   0000000000025500 f   gfx.obj
+ 0001:00004660       exc_name                   0000000000025660 f   idt.obj
+ 0001:00004700       $LN21                      0000000000025700     idt.obj
+ 0001:00004a4c       $LN42                      0000000000025a4c     idt.obj
+ 0001:00004d70       mmio_read32                0000000000025d70 f   ioapic.obj
+ 0001:00004d80       mmio_write32               0000000000025d80 f   ioapic.obj
+ 0001:00004d90       ioap_read                  0000000000025d90 f   ioapic.obj
+ 0001:00004db0       ioap_write                 0000000000025db0 f   ioapic.obj
+ 0001:00004dd0       ioap_probe                 0000000000025dd0 f   ioapic.obj
+ 0001:00004e90       ioap_for_gsi               0000000000025e90 f   ioapic.obj
+ 0001:00004f10       ioap_write_entry           0000000000025f10 f   ioapic.obj
+ 0001:00005170       pic_mask_all               0000000000026170 f   irq.obj
+ 0001:000051a0       pic_eoi                    00000000000261a0 f   irq.obj
+ 0001:000051d0       route                      00000000000261d0 f   irq.obj
+ 0001:00005240       cpuid                      0000000000026240 f   kmain.obj
+ 0001:000052a0       worker_thread              00000000000262a0 f   kmain.obj
+ 0001:000052f0       migrated_thread            00000000000262f0 f   kmain.obj
+ 0001:00005340       ap_thread                  0000000000026340 f   kmain.obj
+ 0001:00005390       spin_thread                0000000000026390 f   kmain.obj
+ 0001:000053c0       preempt_thread             00000000000263c0 f   kmain.obj
+ 0001:00005410       input_thread               0000000000026410 f   kmain.obj
+ 0001:000055e0       pic_init                   00000000000265e0 f   kmain.obj
+ 0001:00005690       topology_report            0000000000026690 f   kmain.obj
+ 0001:000057f0       cpu_stats_report           00000000000267f0 f   kmain.obj
+ 0001:00006d60       lapic_regs                 0000000000027d60 f   lapic.obj
+ 0001:00006d70       lapic_rd                   0000000000027d70 f   lapic.obj
+ 0001:00006d90       lapic_wr                   0000000000027d90 f   lapic.obj
+ 0001:00006dc0       pit_wait_us                0000000000027dc0 f   lapic.obj
+ 0001:000070d4       $LN29                      00000000000280d4     lineedit.obj
+ 0001:00007190       slen                       0000000000028190 f   lineedit.obj
+ 0001:000071c0       scopy                      00000000000281c0 f   lineedit.obj
+ 0001:00007200       park                       0000000000028200 f   lineedit.obj
+ 0001:00007230       open_line                  0000000000028230 f   lineedit.obj
+ 0001:00007290       repaint                    0000000000028290 f   lineedit.obj
+ 0001:00007330       insert_ch                  0000000000028330 f   lineedit.obj
+ 0001:00007430       delete_at                  0000000000028430 f   lineedit.obj
+ 0001:00007520       push_history               0000000000028520 f   lineedit.obj
+ 0001:00007710       recall                     0000000000028710 f   lineedit.obj
+ 0001:00007e90       blk_from_payload           0000000000028e90 f   mm.obj
+ 0001:00007ea0       blk_next                   0000000000028ea0 f   mm.obj
+ 0001:00007ec0       blk_plausible              0000000000028ec0 f   mm.obj
+ 0001:00007f10       free_list_trim             0000000000028f10 f   mm.obj
+ 0001:00007f40       mark_range                 0000000000028f40 f   mm.obj
+ 0001:00007fa0       free_list_unlink           0000000000028fa0 f   mm.obj
+ 0001:000097d0       pg_release_frame           000000000002a7d0 f   paging.obj
+ 0001:00009820       pg_table                   000000000002a820 f   paging.obj
+ 0001:00009840       pg_flush                   000000000002a840 f   paging.obj
+ 0001:000098a0       pg_flush_all               000000000002a8a0 f   paging.obj
+ 0001:000098c0       pg_new_table               000000000002a8c0 f   paging.obj
+ 0001:00009980       pg_split_1g                000000000002a980 f   paging.obj
+ 0001:00009b60       pg_split_2m                000000000002ab60 f   paging.obj
+ 0001:00009d20       pg_ensure_leaf             000000000002ad20 f   paging.obj
+ 0001:00009e50       as_cpu_slot                000000000002ae50 f   paging.obj
+ 0001:00009e70       pg_free_subtree            000000000002ae70 f   paging.obj
+ 0001:00009fd0       as_note_map                000000000002afd0 f   paging.obj
+ 0001:0000a0c0       cow_table                  000000000002b0c0 f   paging.obj
+ 0001:0000a120       cow_share                  000000000002b120 f   paging.obj
+ 0001:0000a9f0       io_wait_write              000000000002b9f0 f   ps2.obj
+ 0001:0000aa30       io_wait_read               000000000002ba30 f   ps2.obj
+ 0001:0000aa70       ctrl_cmd                   000000000002ba70 f   ps2.obj
+ 0001:0000aac0       dev_write                  000000000002bac0 f   ps2.obj
+ 0001:0000ab10       dev_read                   000000000002bb10 f   ps2.obj
+ 0001:0000ab50       flush_output               000000000002bb50 f   ps2.obj
+ 0001:0000aba0       aux_write                  000000000002bba0 f   ps2.obj
+ 0001:0000ac60       ext_code                   000000000002bc60 f   ps2.obj
+ 0001:0000acb8       $LN21                      000000000002bcb8     ps2.obj
+ 0001:0000acf4       $LN20                      000000000002bcf4     ps2.obj
+ 0001:0000ad40       fn_code                    000000000002bd40 f   ps2.obj
+ 0001:0000ad70       mods_now                   000000000002bd70 f   ps2.obj
+ 0001:0000adb0       push_key                   000000000002bdb0 f   ps2.obj
+ 0001:0000aea0       decode_key                 000000000002bea0 f   ps2.obj
+ 0001:0000b168       $LN65                      000000000002c168     ps2.obj
+ 0001:0000b1a4       $LN64                      000000000002c1a4     ps2.obj
+ 0001:0000b1f0       decode_mouse               000000000002c1f0 f   ps2.obj
+ 0001:0000b350       mouse_enable_wheel         000000000002c350 f   ps2.obj
+ 0001:0000c480       sched_apply_as             000000000002d480 f   sched.obj
+ 0001:0000c520       task_allowed_on            000000000002d520 f   sched.obj
+ 0001:0000c560       task_ptr_plausible         000000000002d560 f   sched.obj
+ 0001:0000c5a0       rq_repair                  000000000002d5a0 f   sched.obj
+ 0001:0000c5e0       rq_push_tail_locked        000000000002d5e0 f   sched.obj
+ 0001:0000c740       rq_unlink_locked           000000000002d740 f   sched.obj
+ 0001:0000c7a0       rq_push_tail               000000000002d7a0 f   sched.obj
+ 0001:0000c920       rq_unlink                  000000000002d920 f   sched.obj
+ 0001:0000c9d0       pick_best                  000000000002d9d0 f   sched.obj
+ 0001:0000caf0       sched_drain_misfits        000000000002daf0 f   sched.obj
+ 0001:0000dfb0       udelay                     000000000002efb0 f   smp.obj
+ 0001:0000e000       wait_ge                    000000000002f000 f   smp.obj
+ 0001:0000e0b0       gdt_set_tss                000000000002f0b0 f   smp.obj
+ 0001:0000e110       gdt_build_flat             000000000002f110 f   smp.obj
+ 0001:0000e994       $LN84                      000000000002f994     user.obj
+ 0001:0000ed00       sys_write                  000000000002fd00 f   user.obj
+ 0001:0000edf0       load_image                 000000000002fdf0 f   user.obj
+ 0001:0000ef80       sys_exec                   000000000002ff80 f   user.obj
+ 0001:0000f0b0       sys_fork                   00000000000300b0 f   user.obj
+ 0001:0000f1b0       sys_wait                   00000000000301b0 f   user.obj
+ 0001:0000f210       sys_alloc                  0000000000030210 f   user.obj
+ 0001:0000f2e0       user_spawn                 00000000000302e0 f   user.obj
+ 0001:0000f4a0       user_tests_done            00000000000304a0 f   user.obj
+ 0001:0000f560       user_report_thread         0000000000030560 f   user.obj
+ 0001:0000ff30       fb_active                  0000000000030f30 f   vga.obj
+ 0001:0000ff50       update_hw_cursor           0000000000030f50 f   vga.obj
+ 0001:0000ffd0       fb_newline                 0000000000030fd0 f   vga.obj
+ 0001:00010030       fb_putc                    0000000000031030 f   vga.obj
+ 0001:00010170       text_putc                  0000000000031170 f   vga.obj
+ 0001:00012b00       paint_desktop              0000000000033b00 f   wm.obj
+ 0001:00012c60       paint_taskbar              0000000000033c60 f   wm.obj
+ 0001:00012f00       paint_overlay              0000000000033f00 f   wm.obj
+ 0001:00012f20       sm_click                   0000000000033f20 f   wm.obj
+ 0001:000130fc       $LN45                      00000000000340fc     wm.obj
+ 0001:00013120       sm_hover_at                0000000000034120 f   wm.obj
+ 0001:00013220       sm_toggle                  0000000000034220 f   wm.obj
+ 0001:000132b0       desk_click                 00000000000342b0 f   wm.obj
+ 0001:000133f0       start_rect                 00000000000343f0 f   wm.obj
+ 0001:00013420       uw_push                    0000000000034420 f   wm.obj
+ 0001:000134e0       paint_userwin              00000000000344e0 f   wm.obj
+ 0001:00013650       r_empty                    0000000000034650 f   wm.obj
+ 0001:00013670       r_isect                    0000000000034670 f   wm.obj
+ 0001:00013710       r_clip                     0000000000034710 f   wm.obj
+ 0001:000137f0       bset                       00000000000347f0 f   wm.obj
+ 0001:00013860       bget                       0000000000034860 f   wm.obj
+ 0001:000138c0       mixc                       00000000000348c0 f   wm.obj
+ 0001:00013980       fill_r                     0000000000034980 f   wm.obj
+ 0001:00013ab0       blend_r                    0000000000034ab0 f   wm.obj
+ 0001:00013d30       grad_r                     0000000000034d30 f   wm.obj
+ 0001:00013f90       corner_cov                 0000000000034f90 f   wm.obj
+ 0001:00014090       mask_rect                  0000000000035090 f   wm.obj
+ 0001:000145f0       solid_round                00000000000355f0 f   wm.obj
+ 0001:00014670       glyph_r                    0000000000035670 f   wm.obj
+ 0001:00014790       text_r                     0000000000035790 f   wm.obj
+ 0001:00014830       text_u32                   0000000000035830 f   wm.obj
+ 0001:000148e0       text_w                     00000000000358e0 f   wm.obj
+ 0001:00014910       find_win                   0000000000035910 f   wm.obj
+ 0001:00014960       nth_win                    0000000000035960 f   wm.obj
+ 0001:000149a0       win_relayout               00000000000359a0 f   wm.obj
+ 0001:00014bb0       win_new                    0000000000035bb0 f   wm.obj
+ 0001:00014d90       win_drop                   0000000000035d90 f   wm.obj
+ 0001:00014e70       btn_rect                   0000000000035e70 f   wm.obj
+ 0001:00014eb0       task_rect                  0000000000035eb0 f   wm.obj
+ 0001:00014ee0       desk_color                 0000000000035ee0 f   wm.obj
+ 0001:00015000       paint_taskstrip            0000000000036000 f   wm.obj
+ 0001:000151c0       paint_background           00000000000361c0 f   wm.obj
+ 0001:00015540       paint_btn_glyph            0000000000036540 f   wm.obj
+ 0001:00015800       paint_buttons              0000000000036800 f   wm.obj
+ 0001:00015980       paint_grid                 0000000000036980 f   wm.obj
+ 0001:00015bf0       paint_sysinfo              0000000000036bf0 f   wm.obj
+ 0001:000163b0       paint_aero                 00000000000373b0 f   wm.obj
+ 0001:000166c0       paint_win                  00000000000376c0 f   wm.obj
+ 0001:00016bd0       r_touch                    0000000000037bd0 f   wm.obj
+ 0001:00016c30       r_union                    0000000000037c30 f   wm.obj
+ 0001:00016cc0       paint_scene                0000000000037cc0 f   wm.obj
+ 0001:00016db0       win_damage_all             0000000000037db0 f   wm.obj
+ 0001:00016df0       wm_set_focus               0000000000037df0 f   wm.obj
+ 0001:00016ef0       wm_raise                   0000000000037ef0 f   wm.obj
+ 0001:00016f40       win_set_geom               0000000000037f40 f   wm.obj
+ 0001:00017000       win_zoom                   0000000000038000 f   wm.obj
+ 0001:00017170       win_min                    0000000000038170 f   wm.obj
+ 0001:00017290       win_unmin                  0000000000038290 f   wm.obj
+ 0001:00017310       win_close                  0000000000038310 f   wm.obj
+ 0001:000174a0       wm_hit                     00000000000384a0 f   wm.obj
+ 0001:00017540       btn_action                 0000000000038540 f   wm.obj
+ 0001:000176d0       task_click                 00000000000386d0 f   wm.obj
+ 0001:000177f0       grab_begin                 00000000000387f0 f   wm.obj
+ 0001:00017fe8       $LN155                     0000000000038fe8     wm.obj
+ 0001:00018010       grab_move                  0000000000039010 f   wm.obj
+ 0001:00018330       con_cell_damage            0000000000039330 f   wm.obj
+ 0001:00018380       con_scroll                 0000000000039380 f   wm.obj
+ 0001:000185c0       note_open                  00000000000395c0 f   wm.obj
+ 0001:000186e0       files_open                 00000000000396e0 f   wm.obj
+ 0001:00018760       shell_launch               0000000000039760 f   wm.obj
+ 0001:00018a90       win_by_app                 0000000000039a90 f   wm.obj
+ 0001:00018ae0       icon_rect                  0000000000039ae0 f   wm.obj
+ 0001:00018b10       sm_height                  0000000000039b10 f   wm.obj
+ 0001:00018b20       sm_rect                    0000000000039b20 f   wm.obj
+ 0001:00018b50       sm_item_rect               0000000000039b50 f   wm.obj
+ 0001:00018b90       sm_label                   0000000000039b90 f   wm.obj
+ 0001:00018be4       $LN12                      0000000000039be4     wm.obj
+ 0001:00018c10       sm_badge                   0000000000039c10 f   wm.obj
+ 0001:00018c50       sm_hint                    0000000000039c50 f   wm.obj
+ 0001:00018ca4       $LN12                      0000000000039ca4     wm.obj
+ 0001:00018cd0       paint_icon_tile            0000000000039cd0 f   wm.obj
+ 0001:00019150       paint_icon                 000000000003a150 f   wm.obj
+ 0001:00019400       paint_clock                000000000003a400 f   wm.obj
+ 0001:00019500       cmos_in                    000000000003a500 f   wm.obj
+ 0001:00019530       bcd2bin                    000000000003a530 f   wm.obj
+ 0001:00019550       two                        000000000003a550 f   wm.obj
+ 0001:000195a0       streq8                     000000000003a5a0 f   wm.obj
+ 0001:000195e0       clock_update               000000000003a5e0 f   wm.obj
+ 0001:00019a90       sm_set                     000000000003aa90 f   wm.obj
+ 0001:00019af0       paint_startmenu            000000000003aaf0 f   wm.obj
+ 0001:0001a0d4       $LN127                     000000000003b0d4     wm.obj
+ 0001:0001a100       sm_action                  000000000003b100 f   wm.obj
+ 0001:0001a198       $LN12                      000000000003b198     wm.obj
+ 0001:0001a1c0       note_title_apply           000000000003b1c0 f   wm.obj
+ 0001:0001a360       note_render                000000000003b360 f   wm.obj
+ 0001:0001a5a0       note_set_title             000000000003b5a0 f   wm.obj
+ 0001:0001a7c0       note_insch                 000000000003b7c0 f   wm.obj
+ 0001:0001a870       note_split                 000000000003b870 f   wm.obj
+ 0001:0001a9f0       note_back                  000000000003b9f0 f   wm.obj
+ 0001:0001aba0       note_del                   000000000003bba0 f   wm.obj
+ 0001:0001ad30       note_load                  000000000003bd30 f   wm.obj
+ 0001:0001ae30       note_key                   000000000003be30 f   wm.obj
+ 0001:0001b2f0       files_tab                  000000000003c2f0 f   wm.obj
+ 0001:0001b310       files_count                000000000003c310 f   wm.obj
+ 0001:0001b350       files_render               000000000003c350 f   wm.obj
+ 0001:0001b7b0       name_is                    000000000003c7b0 f   wm.obj
+ 0001:0001b7f0       files_enter                000000000003c7f0 f   wm.obj
+ 0001:0001ba00       files_key                  000000000003ca00 f   wm.obj
+ 0001:0001bb40       note_line_prefix           000000000003cb40 f   wm.obj
+ 0001:0001bbc0       note_has                   000000000003cbc0 f   wm.obj
+ 0001:0001bcc0       key1                       000000000003ccc0 f   wm.obj
+ 0001:0001bce0       click_at                   000000000003cce0 f   wm.obj
+ 0001:0001bd20       uw_first                   000000000003cd20 f   wm.obj
+ 0001:0001bd70       uw_wait_for                000000000003cd70 f   wm.obj
+ 0001:0001bdf0       uw_title_has               000000000003cdf0 f   wm.obj
+ 0003:000000d0       shape                      000000000003e0d0     cursor.obj
+ 0003:000001d0       hankaku_bin                000000000003e1d0     fb.obj
+ 0003:000011d0       hankaku_len                000000000003f1d0     fb.obj
+ 0003:000011e0       pal16                      000000000003f1e0     fb.obj
+ 0003:000025f0       map_lo                     00000000000405f0     ps2.obj
+ 0003:00002630       map_lo_shift               0000000000040630     ps2.obj
+ 0003:000026d0       ?hex@?1??serial_put_hex@@9@9 00000000000406d0     serial.obj
+ 0003:000026f0       trampoline_bin             00000000000406f0     smp.obj
+ 0003:000027f8       trampoline_len             00000000000407f8     smp.obj
+ 0003:00002b50       up_0                       0000000000040b50     user.obj
+ 0003:00002b90       up_1                       0000000000040b90     user.obj
+ 0003:00002bd0       up_2                       0000000000040bd0     user.obj
+ 0003:00002be8       user_prog_len              0000000000040be8     user.obj
+ 0003:00002c10       up_3                       0000000000040c10     user.obj
+ 0003:00002c60       up_4                       0000000000040c60     user.obj
+ 0003:00002cb0       up_5                       0000000000040cb0     user.obj
+ 0003:00002d30       up_6                       0000000000040d30     user.obj
+ 0003:00002d80       up_7                       0000000000040d80     user.obj
+ 0003:00002e00       up_8                       0000000000040e00     user.obj
+ 0003:00002ea8       user_prog_count            0000000000040ea8     user.obj
+ 0003:00002eb0       up_9                       0000000000040eb0     user.obj
+ 0003:000033e0       user_prog_data             00000000000413e0     user.obj
+ 0003:00003430       user_prog_name             0000000000041430     user.obj
+ 0003:00003840       dicons                     0000000000041840     wm.obj
+ 0003:000038a0       note_demo                  00000000000418a0     wm.obj
+ 0003:00003b28       hankaku_len                0000000000041b28     wm.obj
+ 0003:00003b30       fs_readme                  0000000000041b30     wm.obj
+ 0003:00003ce0       fs_ini                     0000000000041ce0     wm.obj
+ 0003:00003d60       fs_hello                   0000000000041d60     wm.obj
+ 0003:00003d90       fs_root                    0000000000041d90     wm.obj
+ 0003:00003e10       fs_apps                    0000000000041e10     wm.obj
+ 0003:00003e70       hankaku_bin                0000000000041e70     wm.obj
+ 0003:00004e70       ?cols@?1??paint_aero@@9@9  0000000000042e70     wm.obj
+ 0003:000061f4       $unwind$acpi_init          00000000000441f4     acpi.obj
+ 0003:000061fc       $chain$2$acpi_init         00000000000441fc     acpi.obj
+ 0003:00006218       $chain$3$acpi_init         0000000000044218     acpi.obj
+ 0003:0000622c       $chain$6$acpi_init         000000000004422c     acpi.obj
+ 0003:00006248       $chain$7$acpi_init         0000000000044248     acpi.obj
+ 0003:00006258       $chain$8$acpi_init         0000000000044258     acpi.obj
+ 0003:00006268       $chain$9$acpi_init         0000000000044268     acpi.obj
+ 0003:00006278       $unwind$acpi_smt_sibling   0000000000044278     acpi.obj
+ 0003:00006280       $unwind$topo_probe         0000000000044280     acpi.obj
+ 0003:0000628c       $chain$3$topo_probe        000000000004428c     acpi.obj
+ 0003:000062ac       $chain$5$topo_probe        00000000000442ac     acpi.obj
+ 0003:000062c4       $chain$6$topo_probe        00000000000442c4     acpi.obj
+ 0003:000062d8       $chain$7$topo_probe        00000000000442d8     acpi.obj
+ 0003:000062e8       $chain$8$topo_probe        00000000000442e8     acpi.obj
+ 0003:000062f8       $unwind$topo_apply         00000000000442f8     acpi.obj
+ 0003:00006300       $chain$1$topo_apply        0000000000044300     acpi.obj
+ 0003:00006318       $chain$2$topo_apply        0000000000044318     acpi.obj
+ 0003:00006328       $unwind$find_rsdp          0000000000044328     acpi.obj
+ 0003:00006330       $unwind$kprintf            0000000000044330     console.obj
+ 0003:0000633c       $chain$1$kprintf           000000000004433c     console.obj
+ 0003:00006354       $chain$2$kprintf           0000000000044354     console.obj
+ 0003:00006364       $unwind$kputs              0000000000044364     console.obj
+ 0003:00006370       $unwind$kputs_u            0000000000044370     console.obj
+ 0003:00006378       $unwind$cursor_hide        0000000000044378     cursor.obj
+ 0003:00006380       $unwind$cursor_move_to     0000000000044380     cursor.obj
+ 0003:0000638c       $chain$0$cursor_move_to    000000000004438c     cursor.obj
+ 0003:000063a0       $chain$1$cursor_move_to    00000000000443a0     cursor.obj
+ 0003:000063b0       $unwind$cursor_redraw      00000000000443b0     cursor.obj
+ 0003:000063b8       $unwind$erase              00000000000443b8     cursor.obj
+ 0003:000063c0       $unwind$paint              00000000000443c0     cursor.obj
+ 0003:000063d8       $unwind$fb_clear           00000000000443d8     fb.obj
+ 0003:000063e0       $chain$0$fb_clear          00000000000443e0     fb.obj
+ 0003:000063f4       $chain$1$fb_clear          00000000000443f4     fb.obj
+ 0003:00006404       $unwind$fb_scroll_up       0000000000044404     fb.obj
+ 0003:0000640c       $chain$1$fb_scroll_up      000000000004440c     fb.obj
+ 0003:00006424       $chain$2$fb_scroll_up      0000000000044424     fb.obj
+ 0003:00006434       $unwind$fb_draw_char       0000000000044434     fb.obj
+ 0003:0000643c       $chain$2$fb_draw_char      000000000004443c     fb.obj
+ 0003:00006458       $chain$4$fb_draw_char      0000000000044458     fb.obj
+ 0003:00006474       $chain$5$fb_draw_char      0000000000044474     fb.obj
+ 0003:00006488       $chain$6$fb_draw_char      0000000000044488     fb.obj
+ 0003:00006498       $unwind$fb_bb_init         0000000000044498     fb.obj
+ 0003:000064a0       $unwind$fb_present         00000000000444a0     fb.obj
+ 0003:000064a8       $chain$0$fb_present        00000000000444a8     fb.obj
+ 0003:000064bc       $chain$3$fb_present        00000000000444bc     fb.obj
+ 0003:000064d8       $chain$4$fb_present        00000000000444d8     fb.obj
+ 0003:000064e8       $chain$5$fb_present        00000000000444e8     fb.obj
+ 0003:000064f8       $unwind$fb_present_rect    00000000000444f8     fb.obj
+ 0003:00006500       $chain$0$fb_present_rect   0000000000044500     fb.obj
+ 0003:00006514       $chain$3$fb_present_rect   0000000000044514     fb.obj
+ 0003:00006530       $chain$4$fb_present_rect   0000000000044530     fb.obj
+ 0003:00006544       $chain$5$fb_present_rect   0000000000044544     fb.obj
+ 0003:00006554       $chain$6$fb_present_rect   0000000000044554     fb.obj
+ 0003:00006564       $chain$7$fb_present_rect   0000000000044564     fb.obj
+ 0003:00006574       $unwind$fb_fill_rect       0000000000044574     fb.obj
+ 0003:00006580       $chain$1$fb_fill_rect      0000000000044580     fb.obj
+ 0003:00006598       $chain$3$fb_fill_rect      0000000000044598     fb.obj
+ 0003:000065b0       $chain$4$fb_fill_rect      00000000000445b0     fb.obj
+ 0003:000065c0       $unwind$fb_blend_rect      00000000000445c0     fb.obj
+ 0003:000065c8       $chain$0$fb_blend_rect     00000000000445c8     fb.obj
+ 0003:000065dc       $chain$2$fb_blend_rect     00000000000445dc     fb.obj
+ 0003:000065f4       $chain$7$fb_blend_rect     00000000000445f4     fb.obj
+ 0003:00006618       $chain$8$fb_blend_rect     0000000000044618     fb.obj
+ 0003:00006628       $chain$9$fb_blend_rect     0000000000044628     fb.obj
+ 0003:00006638       $chain$10$fb_blend_rect    0000000000044638     fb.obj
+ 0003:00006648       $chain$11$fb_blend_rect    0000000000044648     fb.obj
+ 0003:00006660       $unwind$fb_vgrad           0000000000044660     fb.obj
+ 0003:0000666c       $chain$1$fb_vgrad          000000000004466c     fb.obj
+ 0003:00006684       $chain$4$fb_vgrad          0000000000044684     fb.obj
+ 0003:000066a0       $chain$5$fb_vgrad          00000000000446a0     fb.obj
+ 0003:000066b0       $chain$6$fb_vgrad          00000000000446b0     fb.obj
+ 0003:000066c0       $unwind$fb_round_rect      00000000000446c0     fb.obj
+ 0003:000066c8       $chain$7$fb_round_rect     00000000000446c8     fb.obj
+ 0003:000066f8       $chain$8$fb_round_rect     00000000000446f8     fb.obj
+ 0003:00006708       $unwind$fb_blit            0000000000044708     fb.obj
+ 0003:00006714       $chain$1$fb_blit           0000000000044714     fb.obj
+ 0003:0000672c       $chain$5$fb_blit           000000000004472c     fb.obj
+ 0003:0000674c       $chain$6$fb_blit           000000000004474c     fb.obj
+ 0003:0000675c       $chain$7$fb_blit           000000000004475c     fb.obj
+ 0003:0000676c       $unwind$fb_text_rgb        000000000004476c     fb.obj
+ 0003:00006778       $chain$4$fb_text_rgb       0000000000044778     fb.obj
+ 0003:0000679c       $chain$5$fb_text_rgb       000000000004479c     fb.obj
+ 0003:000067ac       $unwind$mix                00000000000447ac     fb.obj
+ 0003:000067bc       $unwind$gfx_selftest       00000000000447bc     gfx.obj
+ 0003:000067c4       $chain$0$gfx_selftest      00000000000447c4     gfx.obj
+ 0003:000067d8       $chain$1$gfx_selftest      00000000000447d8     gfx.obj
+ 0003:000067e8       $unwind$gfx_desktop_preview 00000000000447e8     gfx.obj
+ 0003:000067f4       $chain$5$gfx_desktop_preview 00000000000447f4     gfx.obj
+ 0003:0000681c       $chain$6$gfx_desktop_preview 000000000004481c     gfx.obj
+ 0003:0000682c       $unwind$gfx_mode_stamp     000000000004482c     gfx.obj
+ 0003:00006834       $unwind$test_blend         0000000000044834     gfx.obj
+ 0003:0000683c       $unwind$test_round         000000000004483c     gfx.obj
+ 0003:00006844       $unwind$test_present       0000000000044844     gfx.obj
+ 0003:0000684c       $unwind$text_u32           000000000004484c     gfx.obj
+ 0003:00006858       $unwind$idt_init           0000000000044858     idt.obj
+ 0003:00006864       $unwind$isr_handler        0000000000044864     idt.obj
+ 0003:00006880       $unwind$ioapic_present     0000000000044880     ioapic.obj
+ 0003:00006888       $unwind$ioapic_count       0000000000044888     ioapic.obj
+ 0003:00006890       $unwind$ioapic_mask_all    0000000000044890     ioapic.obj
+ 0003:00006898       $chain$0$ioapic_mask_all   0000000000044898     ioapic.obj
+ 0003:000068ac       $chain$1$ioapic_mask_all   00000000000448ac     ioapic.obj
+ 0003:000068bc       $unwind$ioapic_route_irq   00000000000448bc     ioapic.obj
+ 0003:000068d4       $unwind$ioapic_mask_irq    00000000000448d4     ioapic.obj
+ 0003:000068e0       $unwind$ioap_probe         00000000000448e0     ioapic.obj
+ 0003:000068e8       $chain$1$ioap_probe        00000000000448e8     ioapic.obj
+ 0003:00006900       $chain$2$ioap_probe        0000000000044900     ioapic.obj
+ 0003:00006910       $unwind$ioap_for_gsi       0000000000044910     ioapic.obj
+ 0003:0000691c       $unwind$ioap_write_entry   000000000004491c     ioapic.obj
+ 0003:0000692c       $unwind$irq_init           000000000004492c     irq.obj
+ 0003:00006934       $unwind$irq_dispatch       0000000000044934     irq.obj
+ 0003:0000693c       $unwind$pic_mask_all       000000000004493c     irq.obj
+ 0003:00006944       $unwind$pic_eoi            0000000000044944     irq.obj
+ 0003:0000694c       $unwind$route              000000000004494c     irq.obj
+ 0003:00006958       $unwind$cpuid              0000000000044958     kmain.obj
+ 0003:00006968       $unwind$worker_thread      0000000000044968     kmain.obj
+ 0003:00006970       $unwind$migrated_thread    0000000000044970     kmain.obj
+ 0003:00006978       $unwind$ap_thread          0000000000044978     kmain.obj
+ 0003:00006980       $unwind$spin_thread        0000000000044980     kmain.obj
+ 0003:00006988       $unwind$preempt_thread     0000000000044988     kmain.obj
+ 0003:00006990       $unwind$input_thread       0000000000044990     kmain.obj
+ 0003:0000699c       $unwind$pic_init           000000000004499c     kmain.obj
+ 0003:000069a4       $unwind$topology_report    00000000000449a4     kmain.obj
+ 0003:000069b4       $chain$3$topology_report   00000000000449b4     kmain.obj
+ 0003:000069d4       $chain$4$topology_report   00000000000449d4     kmain.obj
+ 0003:000069e4       $unwind$cpu_stats_report   00000000000449e4     kmain.obj
+ 0003:000069ec       $chain$6$cpu_stats_report  00000000000449ec     kmain.obj
+ 0003:00006a18       $chain$7$cpu_stats_report  0000000000044a18     kmain.obj
+ 0003:00006a28       $unwind$kmain              0000000000044a28     kmain.obj
+ 0003:00006a40       $unwind$memset             0000000000044a40     kstring.obj
+ 0003:00006a48       $chain$0$memset            0000000000044a48     kstring.obj
+ 0003:00006a5c       $chain$1$memset            0000000000044a5c     kstring.obj
+ 0003:00006a6c       $unwind$kmemset            0000000000044a6c     kstring.obj
+ 0003:00006a74       $unwind$u32_to_str         0000000000044a74     kstring.obj
+ 0003:00006a80       $chain$0$u32_to_str        0000000000044a80     kstring.obj
+ 0003:00006a94       $chain$1$u32_to_str        0000000000044a94     kstring.obj
+ 0003:00006aa4       $unwind$u64_to_str         0000000000044aa4     kstring.obj
+ 0003:00006ab8       $unwind$lapic_init         0000000000044ab8     lapic.obj
+ 0003:00006ac0       $unwind$lapic_eoi          0000000000044ac0     lapic.obj
+ 0003:00006ac8       $unwind$lapic_send_ipi     0000000000044ac8     lapic.obj
+ 0003:00006ad8       $unwind$lapic_send_ipi_raw 0000000000044ad8     lapic.obj
+ 0003:00006ae4       $unwind$lapic_self_id      0000000000044ae4     lapic.obj
+ 0003:00006aec       $unwind$lapic_timer_calibrate 0000000000044aec     lapic.obj
+ 0003:00006afc       $unwind$lapic_timer_start  0000000000044afc     lapic.obj
+ 0003:00006b08       $unwind$lapic_rd           0000000000044b08     lapic.obj
+ 0003:00006b10       $unwind$lapic_wr           0000000000044b10     lapic.obj
+ 0003:00006b1c       $unwind$pit_wait_us        0000000000044b1c     lapic.obj
+ 0003:00006b28       $unwind$le_feed            0000000000044b28     lineedit.obj
+ 0003:00006b30       $chain$0$le_feed           0000000000044b30     lineedit.obj
+ 0003:00006b44       $chain$2$le_feed           0000000000044b44     lineedit.obj
+ 0003:00006b58       $chain$4$le_feed           0000000000044b58     lineedit.obj
+ 0003:00006b6c       $chain$6$le_feed           0000000000044b6c     lineedit.obj
+ 0003:00006b80       $chain$8$le_feed           0000000000044b80     lineedit.obj
+ 0003:00006b94       $chain$10$le_feed          0000000000044b94     lineedit.obj
+ 0003:00006ba8       $chain$12$le_feed          0000000000044ba8     lineedit.obj
+ 0003:00006bbc       $chain$14$le_feed          0000000000044bbc     lineedit.obj
+ 0003:00006bd0       $chain$16$le_feed          0000000000044bd0     lineedit.obj
+ 0003:00006be4       $chain$18$le_feed          0000000000044be4     lineedit.obj
+ 0003:00006bf8       $chain$20$le_feed          0000000000044bf8     lineedit.obj
+ 0003:00006c0c       $chain$22$le_feed          0000000000044c0c     lineedit.obj
+ 0003:00006c20       $chain$23$le_feed          0000000000044c20     lineedit.obj
+ 0003:00006c30       $unwind$park               0000000000044c30     lineedit.obj
+ 0003:00006c38       $unwind$open_line          0000000000044c38     lineedit.obj
+ 0003:00006c40       $unwind$repaint            0000000000044c40     lineedit.obj
+ 0003:00006c48       $chain$0$repaint           0000000000044c48     lineedit.obj
+ 0003:00006c5c       $chain$1$repaint           0000000000044c5c     lineedit.obj
+ 0003:00006c6c       $unwind$insert_ch          0000000000044c6c     lineedit.obj
+ 0003:00006c74       $chain$0$insert_ch         0000000000044c74     lineedit.obj
+ 0003:00006c88       $chain$1$insert_ch         0000000000044c88     lineedit.obj
+ 0003:00006c9c       $chain$2$insert_ch         0000000000044c9c     lineedit.obj
+ 0003:00006cac       $chain$3$insert_ch         0000000000044cac     lineedit.obj
+ 0003:00006cbc       $unwind$delete_at          0000000000044cbc     lineedit.obj
+ 0003:00006cc4       $chain$1$delete_at         0000000000044cc4     lineedit.obj
+ 0003:00006cdc       $chain$2$delete_at         0000000000044cdc     lineedit.obj
+ 0003:00006cf0       $chain$3$delete_at         0000000000044cf0     lineedit.obj
+ 0003:00006d00       $chain$4$delete_at         0000000000044d00     lineedit.obj
+ 0003:00006d14       $chain$5$delete_at         0000000000044d14     lineedit.obj
+ 0003:00006d24       $unwind$push_history       0000000000044d24     lineedit.obj
+ 0003:00006d2c       $chain$0$push_history      0000000000044d2c     lineedit.obj
+ 0003:00006d40       $chain$1$push_history      0000000000044d40     lineedit.obj
+ 0003:00006d50       $unwind$recall             0000000000044d50     lineedit.obj
+ 0003:00006d58       $unwind$mm_init            0000000000044d58     mm.obj
+ 0003:00006d60       $unwind$mm_alloc_frame     0000000000044d60     mm.obj
+ 0003:00006d68       $unwind$mm_free_frame      0000000000044d68     mm.obj
+ 0003:00006d70       $unwind$kmalloc            0000000000044d70     mm.obj
+ 0003:00006d78       $chain$2$kmalloc           0000000000044d78     mm.obj
+ 0003:00006d94       $chain$4$kmalloc           0000000000044d94     mm.obj
+ 0003:00006db0       $chain$6$kmalloc           0000000000044db0     mm.obj
+ 0003:00006dcc       $unwind$kfree              0000000000044dcc     mm.obj
+ 0003:00006dd4       $chain$1$kfree             0000000000044dd4     mm.obj
+ 0003:00006dec       $chain$2$kfree             0000000000044dec     mm.obj
+ 0003:00006dfc       $unwind$pg_cow_break       0000000000044dfc     paging.obj
+ 0003:00006e10       $chain$0$pg_cow_break      0000000000044e10     paging.obj
+ 0003:00006e24       $chain$1$pg_cow_break      0000000000044e24     paging.obj
+ 0003:00006e34       $chain$2$pg_cow_break      0000000000044e34     paging.obj
+ 0003:00006e48       $chain$3$pg_cow_break      0000000000044e48     paging.obj
+ 0003:00006e58       $unwind$as_clone           0000000000044e58     paging.obj
+ 0003:00006e64       $chain$5$as_clone          0000000000044e64     paging.obj
+ 0003:00006e8c       $chain$7$as_clone          0000000000044e8c     paging.obj
+ 0003:00006eb4       $chain$8$as_clone          0000000000044eb4     paging.obj
+ 0003:00006ec4       $unwind$pg_init            0000000000044ec4     paging.obj
+ 0003:00006ecc       $unwind$pg_selftest        0000000000044ecc     paging.obj
+ 0003:00006eec       $unwind$pg_current_pml4    0000000000044eec     paging.obj
+ 0003:00006ef4       $unwind$pg_map             0000000000044ef4     paging.obj
+ 0003:00006f08       $unwind$pg_unmap           0000000000044f08     paging.obj
+ 0003:00006f18       $unwind$pg_protect         0000000000044f18     paging.obj
+ 0003:00006f28       $unwind$as_create          0000000000044f28     paging.obj
+ 0003:00006f30       $chain$0$as_create         0000000000044f30     paging.obj
+ 0003:00006f44       $chain$2$as_create         0000000000044f44     paging.obj
+ 0003:00006f58       $unwind$as_destroy         0000000000044f58     paging.obj
+ 0003:00006f60       $chain$0$as_destroy        0000000000044f60     paging.obj
+ 0003:00006f74       $chain$3$as_destroy        0000000000044f74     paging.obj
+ 0003:00006f88       $chain$2$as_destroy        0000000000044f88     paging.obj
+ 0003:00006f9c       $chain$4$as_destroy        0000000000044f9c     paging.obj
+ 0003:00006fac       $unwind$as_switch          0000000000044fac     paging.obj
+ 0003:00006fb4       $unwind$as_current         0000000000044fb4     paging.obj
+ 0003:00006fbc       $unwind$as_map_alloc       0000000000044fbc     paging.obj
+ 0003:00006fd0       $unwind$pg_probe_write     0000000000044fd0     paging.obj
+ 0003:00006fe0       $chain$0$pg_probe_write    0000000000044fe0     paging.obj
+ 0003:00006ff4       $chain$1$pg_probe_write    0000000000044ff4     paging.obj
+ 0003:00007004       $unwind$pg_fault_recover   0000000000045004     paging.obj
+ 0003:00007014       $unwind$pg_flush           0000000000045014     paging.obj
+ 0003:00007020       $unwind$pg_flush_all       0000000000045020     paging.obj
+ 0003:00007028       $unwind$pg_new_table       0000000000045028     paging.obj
+ 0003:0000703c       $unwind$pg_split_1g        000000000004503c     paging.obj
+ 0003:00007048       $chain$0$pg_split_1g       0000000000045048     paging.obj
+ 0003:0000705c       $chain$5$pg_split_1g       000000000004505c     paging.obj
+ 0003:0000707c       $chain$6$pg_split_1g       000000000004507c     paging.obj
+ 0003:0000708c       $unwind$pg_split_2m        000000000004508c     paging.obj
+ 0003:00007098       $chain$0$pg_split_2m       0000000000045098     paging.obj
+ 0003:000070ac       $chain$4$pg_split_2m       00000000000450ac     paging.obj
+ 0003:000070c8       $chain$5$pg_split_2m       00000000000450c8     paging.obj
+ 0003:000070d8       $unwind$pg_ensure_leaf     00000000000450d8     paging.obj
+ 0003:000070ec       $unwind$as_cpu_slot        00000000000450ec     paging.obj
+ 0003:000070f4       $unwind$pg_free_subtree    00000000000450f4     paging.obj
+ 0003:0000710c       $chain$2$pg_free_subtree   000000000004510c     paging.obj
+ 0003:00007120       $chain$3$pg_free_subtree   0000000000045120     paging.obj
+ 0003:00007130       $unwind$as_note_map        0000000000045130     paging.obj
+ 0003:0000713c       $chain$0$as_note_map       000000000004513c     paging.obj
+ 0003:00007150       $chain$1$as_note_map       0000000000045150     paging.obj
+ 0003:00007160       $chain$2$as_note_map       0000000000045160     paging.obj
+ 0003:00007174       $chain$4$as_note_map       0000000000045174     paging.obj
+ 0003:00007188       $unwind$cow_table          0000000000045188     paging.obj
+ 0003:00007190       $unwind$cow_share          0000000000045190     paging.obj
+ 0003:00007198       $unwind$ps2_init           0000000000045198     ps2.obj
+ 0003:000071ac       $chain$0$ps2_init          00000000000451ac     ps2.obj
+ 0003:000071c0       $chain$1$ps2_init          00000000000451c0     ps2.obj
+ 0003:000071d0       $unwind$ps2_irq_kbd        00000000000451d0     ps2.obj
+ 0003:000071ec       $unwind$ps2_get_mouse      00000000000451ec     ps2.obj
+ 0003:00007204       $unwind$io_wait_write      0000000000045204     ps2.obj
+ 0003:0000720c       $unwind$io_wait_read       000000000004520c     ps2.obj
+ 0003:00007214       $unwind$ctrl_cmd           0000000000045214     ps2.obj
+ 0003:00007220       $unwind$dev_write          0000000000045220     ps2.obj
+ 0003:0000722c       $unwind$dev_read           000000000004522c     ps2.obj
+ 0003:00007234       $unwind$flush_output       0000000000045234     ps2.obj
+ 0003:0000723c       $unwind$aux_write          000000000004523c     ps2.obj
+ 0003:00007250       $unwind$push_key           0000000000045250     ps2.obj
+ 0003:0000725c       $unwind$decode_mouse       000000000004525c     ps2.obj
+ 0003:00007264       $chain$3$decode_mouse      0000000000045264     ps2.obj
+ 0003:00007284       $chain$4$decode_mouse      0000000000045284     ps2.obj
+ 0003:00007294       $unwind$mouse_enable_wheel 0000000000045294     ps2.obj
+ 0003:0000729c       $unwind$sched_init         000000000004529c     sched.obj
+ 0003:000072b4       $unwind$sched_dequeue      00000000000452b4     sched.obj
+ 0003:000072bc       $unwind$sched_runnable_count 00000000000452bc     sched.obj
+ 0003:000072c4       $chain$2$sched_runnable_count 00000000000452c4     sched.obj
+ 0003:000072e0       $chain$3$sched_runnable_count 00000000000452e0     sched.obj
+ 0003:000072f4       $unwind$sched_switch_to    00000000000452f4     sched.obj
+ 0003:000072fc       $chain$0$sched_switch_to   00000000000452fc     sched.obj
+ 0003:00007310       $chain$3$sched_switch_to   0000000000045310     sched.obj
+ 0003:0000732c       $chain$4$sched_switch_to   000000000004532c     sched.obj
+ 0003:00007340       $chain$5$sched_switch_to   0000000000045340     sched.obj
+ 0003:00007350       $chain$6$sched_switch_to   0000000000045350     sched.obj
+ 0003:00007360       $chain$7$sched_switch_to   0000000000045360     sched.obj
+ 0003:00007370       $unwind$sched_yield        0000000000045370     sched.obj
+ 0003:00007378       $chain$0$sched_yield       0000000000045378     sched.obj
+ 0003:0000738c       $chain$2$sched_yield       000000000004538c     sched.obj
+ 0003:000073a0       $chain$3$sched_yield       00000000000453a0     sched.obj
+ 0003:000073b0       $unwind$sched_create_task  00000000000453b0     sched.obj
+ 0003:000073b8       $chain$0$sched_create_task 00000000000453b8     sched.obj
+ 0003:000073cc       $chain$1$sched_create_task 00000000000453cc     sched.obj
+ 0003:000073dc       $unwind$sched_create_task_on 00000000000453dc     sched.obj
+ 0003:000073f0       $chain$0$sched_create_task_on 00000000000453f0     sched.obj
+ 0003:00007404       $chain$1$sched_create_task_on 0000000000045404     sched.obj
+ 0003:00007414       $unwind$sched_start_task   0000000000045414     sched.obj
+ 0003:0000741c       $chain$0$sched_start_task  000000000004541c     sched.obj
+ 0003:00007430       $chain$1$sched_start_task  0000000000045430     sched.obj
+ 0003:00007440       $unwind$sched_create_user_task 0000000000045440     sched.obj
+ 0003:00007450       $unwind$sched_create_user_task_rax 0000000000045450     sched.obj
+ 0003:00007464       $unwind$sched_wait_child   0000000000045464     sched.obj
+ 0003:00007478       $unwind$sched_exit_current 0000000000045478     sched.obj
+ 0003:00007490       $unwind$sched_cpu_run      0000000000045490     sched.obj
+ 0003:00007498       $chain$2$sched_cpu_run     0000000000045498     sched.obj
+ 0003:000074b4       $chain$5$sched_cpu_run     00000000000454b4     sched.obj
+ 0003:000074d0       $chain$6$sched_cpu_run     00000000000454d0     sched.obj
+ 0003:000074e0       $chain$7$sched_cpu_run     00000000000454e0     sched.obj
+ 0003:000074fc       $chain$8$sched_cpu_run     00000000000454fc     sched.obj
+ 0003:0000750c       $chain$9$sched_cpu_run     000000000004550c     sched.obj
+ 0003:0000751c       $unwind$sched_tick         000000000004551c     sched.obj
+ 0003:00007524       $chain$2$sched_tick        0000000000045524     sched.obj
+ 0003:00007540       $chain$4$sched_tick        0000000000045540     sched.obj
+ 0003:0000755c       $chain$6$sched_tick        000000000004555c     sched.obj
+ 0003:00007578       $chain$7$sched_tick        0000000000045578     sched.obj
+ 0003:00007588       $unwind$sched_migrate      0000000000045588     sched.obj
+ 0003:00007594       $chain$0$sched_migrate     0000000000045594     sched.obj
+ 0003:000075a8       $chain$1$sched_migrate     00000000000455a8     sched.obj
+ 0003:000075b8       $unwind$sched_pick_cpu_for 00000000000455b8     sched.obj
+ 0003:000075c8       $chain$3$sched_pick_cpu_for 00000000000455c8     sched.obj
+ 0003:000075e8       $chain$4$sched_pick_cpu_for 00000000000455e8     sched.obj
+ 0003:000075f8       $unwind$sched_cpu_of_self  00000000000455f8     sched.obj
+ 0003:00007600       $unwind$sched_apply_as     0000000000045600     sched.obj
+ 0003:00007608       $chain$0$sched_apply_as    0000000000045608     sched.obj
+ 0003:0000761c       $chain$1$sched_apply_as    000000000004561c     sched.obj
+ 0003:0000762c       $unwind$task_allowed_on    000000000004562c     sched.obj
+ 0003:00007634       $unwind$task_ptr_plausible 0000000000045634     sched.obj
+ 0003:0000763c       $unwind$rq_repair          000000000004563c     sched.obj
+ 0003:00007644       $unwind$rq_push_tail_locked 0000000000045644     sched.obj
+ 0003:00007658       $chain$2$rq_push_tail_locked 0000000000045658     sched.obj
+ 0003:0000766c       $chain$4$rq_push_tail_locked 000000000004566c     sched.obj
+ 0003:00007680       $chain$5$rq_push_tail_locked 0000000000045680     sched.obj
+ 0003:00007690       $unwind$rq_push_tail       0000000000045690     sched.obj
+ 0003:000076a8       $chain$0$rq_push_tail      00000000000456a8     sched.obj
+ 0003:000076bc       $chain$1$rq_push_tail      00000000000456bc     sched.obj
+ 0003:000076cc       $unwind$rq_unlink          00000000000456cc     sched.obj
+ 0003:000076e0       $unwind$pick_best          00000000000456e0     sched.obj
+ 0003:000076fc       $unwind$sched_drain_misfits 00000000000456fc     sched.obj
+ 0003:00007718       $unwind$serial_init        0000000000045718     serial.obj
+ 0003:00007720       $unwind$serial_putc        0000000000045720     serial.obj
+ 0003:0000772c       $unwind$serial_puts        000000000004572c     serial.obj
+ 0003:00007738       $chain$0$serial_puts       0000000000045738     serial.obj
+ 0003:0000774c       $chain$1$serial_puts       000000000004574c     serial.obj
+ 0003:0000775c       $unwind$serial_put_hex     000000000004575c     serial.obj
+ 0003:00007770       $unwind$smp_init           0000000000045770     smp.obj
+ 0003:00007788       $unwind$ap_entry           0000000000045788     smp.obj
+ 0003:0000779c       $unwind$udelay_us          000000000004579c     smp.obj
+ 0003:000077a8       $unwind$smp_broadcast_resched 00000000000457a8     smp.obj
+ 0003:000077b4       $unwind$smp_send_resched   00000000000457b4     smp.obj
+ 0003:000077bc       $unwind$smp_shootdown_batch 00000000000457bc     smp.obj
+ 0003:000077c4       $unwind$smp_shootdown_all  00000000000457c4     smp.obj
+ 0003:000077d8       $chain$0$smp_shootdown_all 00000000000457d8     smp.obj
+ 0003:000077ec       $chain$1$smp_shootdown_all 00000000000457ec     smp.obj
+ 0003:000077fc       $unwind$smp_dump_irq_frame 00000000000457fc     smp.obj
+ 0003:00007804       $chain$1$smp_dump_irq_frame 0000000000045804     smp.obj
+ 0003:0000781c       $chain$2$smp_dump_irq_frame 000000000004581c     smp.obj
+ 0003:0000782c       $unwind$udelay             000000000004582c     smp.obj
+ 0003:00007838       $unwind$wait_ge            0000000000045838     smp.obj
+ 0003:00007854       $unwind$user_task_entry    0000000000045854     user.obj
+ 0003:00007860       $unwind$user_fault_exit    0000000000045860     user.obj
+ 0003:00007870       $unwind$user_demand_fault  0000000000045870     user.obj
+ 0003:00007880       $unwind$syscall_handler    0000000000045880     user.obj
+ 0003:00007894       $chain$0$syscall_handler   0000000000045894     user.obj
+ 0003:000078a8       $chain$2$syscall_handler   00000000000458a8     user.obj
+ 0003:000078bc       $chain$3$syscall_handler   00000000000458bc     user.obj
+ 0003:000078cc       $unwind$user_init_tests    00000000000458cc     user.obj
+ 0003:000078ec       $unwind$sys_write          00000000000458ec     user.obj
+ 0003:000078f4       $chain$0$sys_write         00000000000458f4     user.obj
+ 0003:00007908       $chain$2$sys_write         0000000000045908     user.obj
+ 0003:0000791c       $chain$3$sys_write         000000000004591c     user.obj
+ 0003:0000792c       $unwind$load_image         000000000004592c     user.obj
+ 0003:00007944       $unwind$sys_exec           0000000000045944     user.obj
+ 0003:00007950       $unwind$sys_fork           0000000000045950     user.obj
+ 0003:00007964       $unwind$sys_wait           0000000000045964     user.obj
+ 0003:0000796c       $unwind$sys_alloc          000000000004596c     user.obj
+ 0003:00007984       $unwind$user_spawn         0000000000045984     user.obj
+ 0003:000079a8       $unwind$user_tests_done    00000000000459a8     user.obj
+ 0003:000079b0       $unwind$user_report_thread 00000000000459b0     user.obj
+ 0003:000079c0       $unwind$vga_init           00000000000459c0     vga.obj
+ 0003:000079c8       $unwind$vga_clear          00000000000459c8     vga.obj
+ 0003:000079d0       $unwind$vga_putc           00000000000459d0     vga.obj
+ 0003:000079d8       $chain$0$vga_putc          00000000000459d8     vga.obj
+ 0003:000079ec       $chain$2$vga_putc          00000000000459ec     vga.obj
+ 0003:00007a00       $chain$4$vga_putc          0000000000045a00     vga.obj
+ 0003:00007a14       $chain$6$vga_putc          0000000000045a14     vga.obj
+ 0003:00007a2c       $chain$7$vga_putc          0000000000045a2c     vga.obj
+ 0003:00007a3c       $chain$8$vga_putc          0000000000045a3c     vga.obj
+ 0003:00007a4c       $unwind$vga_puts           0000000000045a4c     vga.obj
+ 0003:00007a58       $chain$4$vga_puts          0000000000045a58     vga.obj
+ 0003:00007a7c       $chain$5$vga_puts          0000000000045a7c     vga.obj
+ 0003:00007a8c       $unwind$vga_gotoxy         0000000000045a8c     vga.obj
+ 0003:00007a98       $unwind$vga_getpos         0000000000045a98     vga.obj
+ 0003:00007aa4       $unwind$vga_cursor         0000000000045aa4     vga.obj
+ 0003:00007aac       $unwind$update_hw_cursor   0000000000045aac     vga.obj
+ 0003:00007ab4       $chain$0$update_hw_cursor  0000000000045ab4     vga.obj
+ 0003:00007ac8       $chain$1$update_hw_cursor  0000000000045ac8     vga.obj
+ 0003:00007ad8       $unwind$fb_newline         0000000000045ad8     vga.obj
+ 0003:00007ae0       $unwind$fb_putc            0000000000045ae0     vga.obj
+ 0003:00007aec       $chain$1$fb_putc           0000000000045aec     vga.obj
+ 0003:00007b04       $chain$2$fb_putc           0000000000045b04     vga.obj
+ 0003:00007b14       $unwind$wm_init            0000000000045b14     wm.obj
+ 0003:00007b1c       $chain$2$wm_init           0000000000045b1c     wm.obj
+ 0003:00007b38       $chain$3$wm_init           0000000000045b38     wm.obj
+ 0003:00007b4c       $chain$4$wm_init           0000000000045b4c     wm.obj
+ 0003:00007b5c       $chain$6$wm_init           0000000000045b5c     wm.obj
+ 0003:00007b78       $chain$7$wm_init           0000000000045b78     wm.obj
+ 0003:00007b88       $unwind$wm_console_putc    0000000000045b88     wm.obj
+ 0003:00007b94       $chain$1$wm_console_putc   0000000000045b94     wm.obj
+ 0003:00007bac       $chain$2$wm_console_putc   0000000000045bac     wm.obj
+ 0003:00007bbc       $unwind$wm_console_gotoxy  0000000000045bbc     wm.obj
+ 0003:00007bc4       $chain$0$wm_console_gotoxy 0000000000045bc4     wm.obj
+ 0003:00007bd8       $chain$2$wm_console_gotoxy 0000000000045bd8     wm.obj
+ 0003:00007bf0       $chain$3$wm_console_gotoxy 0000000000045bf0     wm.obj
+ 0003:00007c00       $chain$4$wm_console_gotoxy 0000000000045c00     wm.obj
+ 0003:00007c10       $unwind$wm_console_clear   0000000000045c10     wm.obj
+ 0003:00007c18       $unwind$wm_mouse           0000000000045c18     wm.obj
+ 0003:00007c28       $chain$0$wm_mouse          0000000000045c28     wm.obj
+ 0003:00007c3c       $chain$1$wm_mouse          0000000000045c3c     wm.obj
+ 0003:00007c50       $chain$2$wm_mouse          0000000000045c50     wm.obj
+ 0003:00007c60       $chain$3$wm_mouse          0000000000045c60     wm.obj
+ 0003:00007c70       $unwind$wm_focus_next      0000000000045c70     wm.obj
+ 0003:00007c78       $chain$0$wm_focus_next     0000000000045c78     wm.obj
+ 0003:00007c8c       $chain$2$wm_focus_next     0000000000045c8c     wm.obj
+ 0003:00007ca0       $chain$3$wm_focus_next     0000000000045ca0     wm.obj
+ 0003:00007cb4       $chain$4$wm_focus_next     0000000000045cb4     wm.obj
+ 0003:00007cc4       $chain$5$wm_focus_next     0000000000045cc4     wm.obj
+ 0003:00007cd4       $unwind$wm_key             0000000000045cd4     wm.obj
+ 0003:00007cdc       $unwind$wm_damage          0000000000045cdc     wm.obj
+ 0003:00007ce8       $chain$0$wm_damage         0000000000045ce8     wm.obj
+ 0003:00007cfc       $chain$3$wm_damage         0000000000045cfc     wm.obj
+ 0003:00007d18       $chain$4$wm_damage         0000000000045d18     wm.obj
+ 0003:00007d28       $chain$6$wm_damage         0000000000045d28     wm.obj
+ 0003:00007d3c       $chain$7$wm_damage         0000000000045d3c     wm.obj
+ 0003:00007d4c       $unwind$wm_flush           0000000000045d4c     wm.obj
+ 0003:00007d54       $chain$0$wm_flush          0000000000045d54     wm.obj
+ 0003:00007d68       $chain$7$wm_flush          0000000000045d68     wm.obj
+ 0003:00007d94       $chain$8$wm_flush          0000000000045d94     wm.obj
+ 0003:00007da4       $chain$9$wm_flush          0000000000045da4     wm.obj
+ 0003:00007db4       $unwind$wm_redraw_all      0000000000045db4     wm.obj
+ 0003:00007dbc       $unwind$wm_tick            0000000000045dbc     wm.obj
+ 0003:00007dc4       $chain$2$wm_tick           0000000000045dc4     wm.obj
+ 0003:00007de0       $chain$3$wm_tick           0000000000045de0     wm.obj
+ 0003:00007df0       $unwind$wm_selftest        0000000000045df0     wm.obj
+ 0003:00007df8       $chain$0$wm_selftest       0000000000045df8     wm.obj
+ 0003:00007e0c       $chain$2$wm_selftest       0000000000045e0c     wm.obj
+ 0003:00007e20       $chain$5$wm_selftest       0000000000045e20     wm.obj
+ 0003:00007e38       $chain$7$wm_selftest       0000000000045e38     wm.obj
+ 0003:00007e50       $chain$12$wm_selftest      0000000000045e50     wm.obj
+ 0003:00007e74       $chain$15$wm_selftest      0000000000045e74     wm.obj
+ 0003:00007e90       $chain$16$wm_selftest      0000000000045e90     wm.obj
+ 0003:00007ea4       $chain$18$wm_selftest      0000000000045ea4     wm.obj
+ 0003:00007ecc       $chain$19$wm_selftest      0000000000045ecc     wm.obj
+ 0003:00007ee4       $chain$21$wm_selftest      0000000000045ee4     wm.obj
+ 0003:00007ef8       $unwind$wm_probe_line      0000000000045ef8     wm.obj
+ 0003:00007f00       $unwind$wm_shell_selftest  0000000000045f00     wm.obj
+ 0003:00007f08       $chain$2$wm_shell_selftest 0000000000045f08     wm.obj
+ 0003:00007f24       $chain$4$wm_shell_selftest 0000000000045f24     wm.obj
+ 0003:00007f40       $chain$7$wm_shell_selftest 0000000000045f40     wm.obj
+ 0003:00007f60       $chain$9$wm_shell_selftest 0000000000045f60     wm.obj
+ 0003:00007f78       $chain$10$wm_shell_selftest 0000000000045f78     wm.obj
+ 0003:00007f8c       $chain$11$wm_shell_selftest 0000000000045f8c     wm.obj
+ 0003:00007f9c       $chain$12$wm_shell_selftest 0000000000045f9c     wm.obj
+ 0003:00007fb0       $chain$13$wm_shell_selftest 0000000000045fb0     wm.obj
+ 0003:00007fc0       $unwind$wm_shell_probe     0000000000045fc0     wm.obj
+ 0003:00007fc8       $unwind$wm_dump_windows    0000000000045fc8     wm.obj
+ 0003:00007fd0       $chain$0$wm_dump_windows   0000000000045fd0     wm.obj
+ 0003:00007fe4       $chain$1$wm_dump_windows   0000000000045fe4     wm.obj
+ 0003:00007ff4       $unwind$wm_uw_open         0000000000045ff4     wm.obj
+ 0003:00008008       $chain$0$wm_uw_open        0000000000046008     wm.obj
+ 0003:0000801c       $chain$1$wm_uw_open        000000000004601c     wm.obj
+ 0003:0000802c       $unwind$wm_uw_info         000000000004602c     wm.obj
+ 0003:0000803c       $unwind$wm_uw_blit         000000000004603c     wm.obj
+ 0003:0000804c       $unwind$wm_uw_poll         000000000004604c     wm.obj
+ 0003:00008064       $unwind$wm_uw_close        0000000000046064     wm.obj
+ 0003:0000806c       $unwind$wm_uw_owner_exited 000000000004606c     wm.obj
+ 0003:00008078       $chain$1$wm_uw_owner_exited 0000000000046078     wm.obj
+ 0003:00008090       $chain$2$wm_uw_owner_exited 0000000000046090     wm.obj
+ 0003:000080a0       $unwind$wm_uwm_selftest    00000000000460a0     wm.obj
+ 0003:000080a8       $chain$2$wm_uwm_selftest   00000000000460a8     wm.obj
+ 0003:000080c4       $chain$4$wm_uwm_selftest   00000000000460c4     wm.obj
+ 0003:000080e0       $chain$6$wm_uwm_selftest   00000000000460e0     wm.obj
+ 0003:000080fc       $chain$8$wm_uwm_selftest   00000000000460fc     wm.obj
+ 0003:00008118       $chain$10$wm_uwm_selftest  0000000000046118     wm.obj
+ 0003:00008134       $chain$13$wm_uwm_selftest  0000000000046134     wm.obj
+ 0003:00008154       $chain$15$wm_uwm_selftest  0000000000046154     wm.obj
+ 0003:00008174       $unwind$wm_uwm_probe       0000000000046174     wm.obj
+ 0003:0000817c       $unwind$paint_desktop      000000000004617c     wm.obj
+ 0003:00008194       $unwind$paint_taskbar      0000000000046194     wm.obj
+ 0003:000081ac       $unwind$sm_click           00000000000461ac     wm.obj
+ 0003:000081b4       $chain$0$sm_click          00000000000461b4     wm.obj
+ 0003:000081c8       $chain$2$sm_click          00000000000461c8     wm.obj
+ 0003:000081dc       $chain$4$sm_click          00000000000461dc     wm.obj
+ 0003:000081f0       $chain$6$sm_click          00000000000461f0     wm.obj
+ 0003:00008204       $chain$8$sm_click          0000000000046204     wm.obj
+ 0003:00008218       $chain$10$sm_click         0000000000046218     wm.obj
+ 0003:0000822c       $chain$12$sm_click         000000000004622c     wm.obj
+ 0003:00008240       $chain$14$sm_click         0000000000046240     wm.obj
+ 0003:00008254       $chain$15$sm_click         0000000000046254     wm.obj
+ 0003:00008264       $unwind$sm_hover_at        0000000000046264     wm.obj
+ 0003:0000826c       $chain$0$sm_hover_at       000000000004626c     wm.obj
+ 0003:00008280       $chain$1$sm_hover_at       0000000000046280     wm.obj
+ 0003:00008290       $unwind$sm_toggle          0000000000046290     wm.obj
+ 0003:0000829c       $unwind$desk_click         000000000004629c     wm.obj
+ 0003:000082a8       $unwind$paint_userwin      00000000000462a8     wm.obj
+ 0003:000082b0       $chain$0$paint_userwin     00000000000462b0     wm.obj
+ 0003:000082c4       $chain$6$paint_userwin     00000000000462c4     wm.obj
+ 0003:000082ec       $chain$7$paint_userwin     00000000000462ec     wm.obj
+ 0003:000082fc       $chain$8$paint_userwin     00000000000462fc     wm.obj
+ 0003:0000830c       $unwind$r_isect            000000000004630c     wm.obj
+ 0003:00008324       $unwind$r_clip             0000000000046324     wm.obj
+ 0003:0000833c       $unwind$bset               000000000004633c     wm.obj
+ 0003:0000834c       $unwind$bget               000000000004634c     wm.obj
+ 0003:00008358       $unwind$mixc               0000000000046358     wm.obj
+ 0003:00008368       $unwind$fill_r             0000000000046368     wm.obj
+ 0003:0000837c       $chain$1$fill_r            000000000004637c     wm.obj
+ 0003:00008394       $chain$2$fill_r            0000000000046394     wm.obj
+ 0003:000083a4       $unwind$blend_r            00000000000463a4     wm.obj
+ 0003:000083b0       $chain$1$blend_r           00000000000463b0     wm.obj
+ 0003:000083c8       $chain$4$blend_r           00000000000463c8     wm.obj
+ 0003:000083e4       $chain$5$blend_r           00000000000463e4     wm.obj
+ 0003:000083f4       $chain$6$blend_r           00000000000463f4     wm.obj
+ 0003:00008404       $unwind$grad_r             0000000000046404     wm.obj
+ 0003:00008418       $chain$0$grad_r            0000000000046418     wm.obj
+ 0003:0000842c       $chain$1$grad_r            000000000004642c     wm.obj
+ 0003:0000843c       $unwind$corner_cov         000000000004643c     wm.obj
+ 0003:00008444       $unwind$mask_rect          0000000000046444     wm.obj
+ 0003:00008458       $chain$0$mask_rect         0000000000046458     wm.obj
+ 0003:0000846c       $chain$1$mask_rect         000000000004646c     wm.obj
+ 0003:0000847c       $unwind$solid_round        000000000004647c     wm.obj
+ 0003:00008484       $unwind$glyph_r            0000000000046484     wm.obj
+ 0003:000084a0       $unwind$text_r             00000000000464a0     wm.obj
+ 0003:000084b4       $chain$0$text_r            00000000000464b4     wm.obj
+ 0003:000084c8       $chain$1$text_r            00000000000464c8     wm.obj
+ 0003:000084d8       $unwind$text_u32           00000000000464d8     wm.obj
+ 0003:000084ec       $chain$0$text_u32          00000000000464ec     wm.obj
+ 0003:00008500       $chain$1$text_u32          0000000000046500     wm.obj
+ 0003:00008510       $unwind$win_relayout       0000000000046510     wm.obj
+ 0003:00008528       $unwind$win_new            0000000000046528     wm.obj
+ 0003:0000853c       $chain$1$win_new           000000000004653c     wm.obj
+ 0003:00008550       $chain$2$win_new           0000000000046550     wm.obj
+ 0003:00008560       $unwind$win_drop           0000000000046560     wm.obj
+ 0003:00008568       $chain$0$win_drop          0000000000046568     wm.obj
+ 0003:0000857c       $chain$3$win_drop          000000000004657c     wm.obj
+ 0003:00008594       $chain$4$win_drop          0000000000046594     wm.obj
+ 0003:000085a4       $unwind$desk_color         00000000000465a4     wm.obj
+ 0003:000085b0       $unwind$paint_taskstrip    00000000000465b0     wm.obj
+ 0003:000085cc       $unwind$paint_background   00000000000465cc     wm.obj
+ 0003:000085dc       $chain$1$paint_background  00000000000465dc     wm.obj
+ 0003:000085f4       $chain$2$paint_background  00000000000465f4     wm.obj
+ 0003:00008608       $chain$3$paint_background  0000000000046608     wm.obj
+ 0003:00008618       $chain$4$paint_background  0000000000046618     wm.obj
+ 0003:0000862c       $chain$5$paint_background  000000000004662c     wm.obj
+ 0003:0000863c       $unwind$paint_btn_glyph    000000000004663c     wm.obj
+ 0003:0000865c       $unwind$paint_buttons      000000000004665c     wm.obj
+ 0003:00008678       $unwind$paint_grid         0000000000046678     wm.obj
+ 0003:0000868c       $chain$0$paint_grid        000000000004668c     wm.obj
+ 0003:000086a0       $chain$1$paint_grid        00000000000466a0     wm.obj
+ 0003:000086b4       $chain$2$paint_grid        00000000000466b4     wm.obj
+ 0003:000086c4       $chain$3$paint_grid        00000000000466c4     wm.obj
+ 0003:000086d4       $unwind$paint_sysinfo      00000000000466d4     wm.obj
+ 0003:000086ec       $unwind$paint_aero         00000000000466ec     wm.obj
+ 0003:00008708       $unwind$paint_win          0000000000046708     wm.obj
+ 0003:00008718       $chain$3$paint_win         0000000000046718     wm.obj
+ 0003:00008738       $chain$4$paint_win         0000000000046738     wm.obj
+ 0003:00008748       $unwind$r_union            0000000000046748     wm.obj
+ 0003:00008758       $unwind$paint_scene        0000000000046758     wm.obj
+ 0003:00008770       $unwind$wm_set_focus       0000000000046770     wm.obj
+ 0003:0000877c       $unwind$win_set_geom       000000000004677c     wm.obj
+ 0003:00008790       $unwind$win_zoom           0000000000046790     wm.obj
+ 0003:000087a0       $chain$2$win_zoom          00000000000467a0     wm.obj
+ 0003:000087bc       $chain$3$win_zoom          00000000000467bc     wm.obj
+ 0003:000087d0       $chain$4$win_zoom          00000000000467d0     wm.obj
+ 0003:000087e0       $chain$5$win_zoom          00000000000467e0     wm.obj
+ 0003:000087f0       $unwind$win_min            00000000000467f0     wm.obj
+ 0003:00008800       $unwind$win_unmin          0000000000046800     wm.obj
+ 0003:00008808       $unwind$win_close          0000000000046808     wm.obj
+ 0003:00008814       $chain$3$win_close         0000000000046814     wm.obj
+ 0003:00008830       $chain$4$win_close         0000000000046830     wm.obj
+ 0003:00008848       $unwind$wm_hit             0000000000046848     wm.obj
+ 0003:00008858       $unwind$btn_action         0000000000046858     wm.obj
+ 0003:00008860       $unwind$task_click         0000000000046860     wm.obj
+ 0003:00008874       $unwind$grab_begin         0000000000046874     wm.obj
+ 0003:00008884       $chain$0$grab_begin        0000000000046884     wm.obj
+ 0003:00008898       $chain$1$grab_begin        0000000000046898     wm.obj
+ 0003:000088ac       $chain$2$grab_begin        00000000000468ac     wm.obj
+ 0003:000088bc       $chain$3$grab_begin        00000000000468bc     wm.obj
+ 0003:000088cc       $unwind$grab_move          00000000000468cc     wm.obj
+ 0003:000088d4       $chain$3$grab_move         00000000000468d4     wm.obj
+ 0003:000088f4       $chain$4$grab_move         00000000000468f4     wm.obj
+ 0003:00008908       $chain$5$grab_move         0000000000046908     wm.obj
+ 0003:00008918       $chain$6$grab_move         0000000000046918     wm.obj
+ 0003:00008928       $unwind$grab_end           0000000000046928     wm.obj
+ 0003:00008930       $chain$0$grab_end          0000000000046930     wm.obj
+ 0003:00008944       $chain$1$grab_end          0000000000046944     wm.obj
+ 0003:00008954       $unwind$con_scroll         0000000000046954     wm.obj
+ 0003:0000896c       $chain$0$con_scroll        000000000004696c     wm.obj
+ 0003:00008980       $chain$1$con_scroll        0000000000046980     wm.obj
+ 0003:00008990       $unwind$note_open          0000000000046990     wm.obj
+ 0003:000089a0       $unwind$files_open         00000000000469a0     wm.obj
+ 0003:000089a8       $unwind$shell_launch       00000000000469a8     wm.obj
+ 0003:000089b8       $unwind$sm_badge           00000000000469b8     wm.obj
+ 0003:000089c0       $unwind$paint_icon_tile    00000000000469c0     wm.obj
+ 0003:000089dc       $unwind$paint_icon         00000000000469dc     wm.obj
+ 0003:000089f4       $chain$1$paint_icon        00000000000469f4     wm.obj
+ 0003:00008a08       $chain$2$paint_icon        0000000000046a08     wm.obj
+ 0003:00008a18       $unwind$paint_clock        0000000000046a18     wm.obj
+ 0003:00008a30       $unwind$cmos_in            0000000000046a30     wm.obj
+ 0003:00008a38       $unwind$clock_update       0000000000046a38     wm.obj
+ 0003:00008a54       $unwind$sm_set             0000000000046a54     wm.obj
+ 0003:00008a5c       $unwind$paint_startmenu    0000000000046a5c     wm.obj
+ 0003:00008a6c       $chain$4$paint_startmenu   0000000000046a6c     wm.obj
+ 0003:00008a90       $chain$5$paint_startmenu   0000000000046a90     wm.obj
+ 0003:00008aa0       $unwind$sm_action          0000000000046aa0     wm.obj
+ 0003:00008aa8       $unwind$note_title_apply   0000000000046aa8     wm.obj
+ 0003:00008ab8       $chain$0$note_title_apply  0000000000046ab8     wm.obj
+ 0003:00008acc       $chain$1$note_title_apply  0000000000046acc     wm.obj
+ 0003:00008adc       $unwind$note_render        0000000000046adc     wm.obj
+ 0003:00008ae8       $chain$3$note_render       0000000000046ae8     wm.obj
+ 0003:00008b08       $chain$4$note_render       0000000000046b08     wm.obj
+ 0003:00008b1c       $chain$5$note_render       0000000000046b1c     wm.obj
+ 0003:00008b2c       $chain$6$note_render       0000000000046b2c     wm.obj
+ 0003:00008b3c       $unwind$note_set_title     0000000000046b3c     wm.obj
+ 0003:00008b4c       $chain$0$note_set_title    0000000000046b4c     wm.obj
+ 0003:00008b60       $chain$1$note_set_title    0000000000046b60     wm.obj
+ 0003:00008b70       $unwind$note_insch         0000000000046b70     wm.obj
+ 0003:00008b78       $chain$0$note_insch        0000000000046b78     wm.obj
+ 0003:00008b8c       $chain$1$note_insch        0000000000046b8c     wm.obj
+ 0003:00008b9c       $unwind$note_split         0000000000046b9c     wm.obj
+ 0003:00008ba4       $chain$6$note_split        0000000000046ba4     wm.obj
+ 0003:00008bd0       $chain$7$note_split        0000000000046bd0     wm.obj
+ 0003:00008bf0       $chain$8$note_split        0000000000046bf0     wm.obj
+ 0003:00008c00       $unwind$note_back          0000000000046c00     wm.obj
+ 0003:00008c08       $chain$0$note_back         0000000000046c08     wm.obj
+ 0003:00008c1c       $chain$2$note_back         0000000000046c1c     wm.obj
+ 0003:00008c30       $chain$6$note_back         0000000000046c30     wm.obj
+ 0003:00008c50       $chain$7$note_back         0000000000046c50     wm.obj
+ 0003:00008c60       $chain$8$note_back         0000000000046c60     wm.obj
+ 0003:00008c70       $unwind$note_del           0000000000046c70     wm.obj
+ 0003:00008c78       $chain$2$note_del          0000000000046c78     wm.obj
+ 0003:00008c94       $chain$4$note_del          0000000000046c94     wm.obj
+ 0003:00008cb0       $chain$6$note_del          0000000000046cb0     wm.obj
+ 0003:00008cc8       $chain$7$note_del          0000000000046cc8     wm.obj
+ 0003:00008cd8       $chain$8$note_del          0000000000046cd8     wm.obj
+ 0003:00008ce8       $unwind$note_load          0000000000046ce8     wm.obj
+ 0003:00008cf8       $chain$0$note_load         0000000000046cf8     wm.obj
+ 0003:00008d0c       $chain$1$note_load         0000000000046d0c     wm.obj
+ 0003:00008d1c       $unwind$note_key           0000000000046d1c     wm.obj
+ 0003:00008d34       $chain$0$note_key          0000000000046d34     wm.obj
+ 0003:00008d48       $chain$1$note_key          0000000000046d48     wm.obj
+ 0003:00008d58       $unwind$files_render       0000000000046d58     wm.obj
+ 0003:00008d60       $chain$5$files_render      0000000000046d60     wm.obj
+ 0003:00008d88       $chain$7$files_render      0000000000046d88     wm.obj
+ 0003:00008da0       $chain$8$files_render      0000000000046da0     wm.obj
+ 0003:00008db0       $chain$9$files_render      0000000000046db0     wm.obj
+ 0003:00008dc4       $chain$10$files_render     0000000000046dc4     wm.obj
+ 0003:00008dd4       $unwind$files_enter        0000000000046dd4     wm.obj
+ 0003:00008ddc       $chain$0$files_enter       0000000000046ddc     wm.obj
+ 0003:00008df0       $chain$3$files_enter       0000000000046df0     wm.obj
+ 0003:00008e08       $chain$5$files_enter       0000000000046e08     wm.obj
+ 0003:00008e20       $chain$6$files_enter       0000000000046e20     wm.obj
+ 0003:00008e34       $unwind$files_key          0000000000046e34     wm.obj
+ 0003:00008e3c       $unwind$note_line_prefix   0000000000046e3c     wm.obj
+ 0003:00008e44       $unwind$note_has           0000000000046e44     wm.obj
+ 0003:00008e60       $unwind$click_at           0000000000046e60     wm.obj
+ 0003:00008e6c       $unwind$uw_wait_for        0000000000046e6c     wm.obj
+ 0004:00001060       topo_src                   0000000000048060     acpi.obj
+ 0004:00001064       pkg_shift                  0000000000048064     acpi.obj
+ 0004:00001068       cx                         0000000000048068     cursor.obj
+ 0004:0000106c       cy                         000000000004806c     cursor.obj
+ 0004:00001070       boot16                     0000000000048070     fb.obj
+ 0004:00001078       heap_cur                   0000000000048078     mm.obj
+ 0004:00001080       heap_end                   0000000000048080     mm.obj
+ 0004:00001088       tid_next                   0000000000048088     sched.obj
+ 0004:0000108c       cur_attr                   000000000004808c     vga.obj
+ 0004:00001090       focus_id                   0000000000048090     wm.obj
+ 0004:00001094       drag_win                   0000000000048094     wm.obj
+ 0004:00001098       ver_str                    0000000000048098     wm.obj
+ 0004:000010a0       sm_hover                   00000000000480a0     wm.obj
+ 0004:000010a4       sel_icon                   00000000000480a4     wm.obj
+ 0004:000010a8       clock_txt                  00000000000480a8     wm.obj
+ 0004:000010b8       date_txt                   00000000000480b8     wm.obj
+ 0004:000010c8       note_base                  00000000000480c8     wm.obj
+ 0004:00001100       cpu_count                  0000000000048100     acpi.obj
+ 0004:00001104       cpu_skipped                0000000000048104     acpi.obj
+ 0004:00001108       lapic_base                 0000000000048108     acpi.obj
+ 0004:00001110       cpu_tbl                    0000000000048110     acpi.obj
+ 0004:00001d10       smt_shift                  0000000000048d10     acpi.obj
+ 0004:00001d14       core_shift                 0000000000048d14     acpi.obj
+ 0004:00001d18       hybrid                     0000000000048d18     acpi.obj
+ 0004:00001d1c       ioapic_count               0000000000048d1c     acpi.obj
+ 0004:00001d20       ioapic                     0000000000048d20     acpi.obj
+ 0004:00001d60       iso                        0000000000048d60     acpi.obj
+ 0004:00001e80       iso_count                  0000000000048e80     acpi.obj
+ 0004:00001e84       con_lockword               0000000000048e84     console.obj
+ 0004:00001e88       shown                      0000000000048e88     cursor.obj
+ 0004:00001e8c       paints                     0000000000048e8c     cursor.obj
+ 0004:00001e90       ready                      0000000000048e90     cursor.obj
+ 0004:00001e98       bb                         0000000000048e98     fb.obj
+ 0004:00001ea0       draw_base                  0000000000048ea0     fb.obj
+ 0004:00001eb0       idt                        0000000000048eb0     idt.obj
+ 0004:00002eb0       idtp                       0000000000049eb0     idt.obj
+ 0004:00002ec0       ioaps                      0000000000049ec0     ioapic.obj
+ 0004:00002fc0       ioap_n                     0000000000049fc0     ioapic.obj
+ 0004:00002fd0       counts                     0000000000049fd0     irq.obj
+ 0004:00003010       source                     000000000004a010     irq.obj
+ 0004:00003018       ?wcount@?1??worker_thread@@9@9 000000000004a018     kmain.obj
+ 0004:0000301c       ?mcount@?1??migrated_thread@@9@9 000000000004a01c     kmain.obj
+ 0004:00003020       ?acount@?1??ap_thread@@9@9 000000000004a020     kmain.obj
+ 0004:00003024       preempt_ticks              000000000004a024     kmain.obj
+ 0004:00003028       spin_count                 000000000004a028     kmain.obj
+ 0004:00003030       input_keys                 000000000004a030     kmain.obj
+ 0004:00003034       input_moves                000000000004a034     kmain.obj
+ 0004:00003038       input_wheel                000000000004a038     kmain.obj
+ 0004:0000303c       input_clicks               000000000004a03c     kmain.obj
+ 0004:00003040       ?brand@?2??kmain@@9@9      000000000004a040     kmain.obj
+ 0004:00003078       timer_counts_per_ms        000000000004a078     lapic.obj
+ 0004:00003080       timer_tsc_per_us           000000000004a080     lapic.obj
+ 0004:00003088       timer_hz_now               000000000004a088     lapic.obj
+ 0004:00003090       buf                        000000000004a090     lineedit.obj
+ 0004:000030d8       len                        000000000004a0d8     lineedit.obj
+ 0004:000030dc       pos                        000000000004a0dc     lineedit.obj
+ 0004:000030e0       hist                       000000000004a0e0     lineedit.obj
+ 0004:00003320       drawn                      000000000004a320     lineedit.obj
+ 0004:00003324       active                     000000000004a324     lineedit.obj
+ 0004:00003328       hist_n                     000000000004a328     lineedit.obj
+ 0004:0000332c       hist_at                    000000000004a32c     lineedit.obj
+ 0004:00003330       n_lines                    000000000004a330     lineedit.obj
+ 0004:00003334       n_edits                    000000000004a334     lineedit.obj
+ 0004:00003338       n_recalls                  000000000004a338     lineedit.obj
+ 0004:00003340       bitmap                     000000000004a340     mm.obj
+ 0004:00005340       mm_lock                    000000000004c340     mm.obj
+ 0004:00005344       st_used_blocks             000000000004c344     mm.obj
+ 0004:00005348       free_list                  000000000004c348     mm.obj
+ 0004:00005350       bump_prev                  000000000004c350     mm.obj
+ 0004:00005358       st_alloc_bytes             000000000004c358     mm.obj
+ 0004:00005360       st_free_blocks             000000000004c360     mm.obj
+ 0004:00005370       g_kernel_pml4              000000000004c370     paging.obj
+ 0004:00005378       g_as_seq                   000000000004c378     paging.obj
+ 0004:0000537c       st_tables                  000000000004c37c     paging.obj
+ 0004:00005380       g_kernel_as                000000000004c380     paging.obj
+ 0004:00005830       g_as_cur                   000000000004c830     paging.obj
+ 0004:00006030       st_4k                      000000000004d030     paging.obj
+ 0004:00006034       st_split1g                 000000000004d034     paging.obj
+ 0004:00006038       st_split2m                 000000000004d038     paging.obj
+ 0004:0000603c       st_maps                    000000000004d03c     paging.obj
+ 0004:00006040       st_unmaps                  000000000004d040     paging.obj
+ 0004:00006044       st_faults                  000000000004d044     paging.obj
+ 0004:00006048       cow_ref                    000000000004d048     paging.obj
+ 0004:00006050       cow_n                      000000000004d050     paging.obj
+ 0004:00006058       cow_copies                 000000000004d058     paging.obj
+ 0004:00006060       evq                        000000000004d060     ps2.obj
+ 0004:000061e0       evq_head                   000000000004d1e0     ps2.obj
+ 0004:000061e4       evq_tail                   000000000004d1e4     ps2.obj
+ 0004:000061e8       kbd_ok                     000000000004d1e8     ps2.obj
+ 0004:000061ec       mouse_ok                   000000000004d1ec     ps2.obj
+ 0004:000061f0       n_irq                      000000000004d1f0     ps2.obj
+ 0004:000061f4       n_keys                     000000000004d1f4     ps2.obj
+ 0004:000061f8       n_packets                  000000000004d1f8     ps2.obj
+ 0004:000061fc       n_dropped                  000000000004d1fc     ps2.obj
+ 0004:00006200       m_lock                     000000000004d200     ps2.obj
+ 0004:00006204       m_dx                       000000000004d204     ps2.obj
+ 0004:00006208       m_dy                       000000000004d208     ps2.obj
+ 0004:0000620c       m_buttons                  000000000004d20c     ps2.obj
+ 0004:00006210       m_changed                  000000000004d210     ps2.obj
+ 0004:00006214       m_dirty                    000000000004d214     ps2.obj
+ 0004:00006218       kbd_ext                    000000000004d218     ps2.obj
+ 0004:0000621c       kbd_e1                     000000000004d21c     ps2.obj
+ 0004:00006220       kbd_shift                  000000000004d220     ps2.obj
+ 0004:00006224       kbd_caps                   000000000004d224     ps2.obj
+ 0004:00006228       kbd_ctrl                   000000000004d228     ps2.obj
+ 0004:0000622c       kbd_alt                    000000000004d22c     ps2.obj
+ 0004:00006230       mbuf                       000000000004d230     ps2.obj
+ 0004:00006234       midx                       000000000004d234     ps2.obj
+ 0004:00006238       mpkt                       000000000004d238     ps2.obj
+ 0004:0000623c       m_wheel                    000000000004d23c     ps2.obj
+ 0004:00006240       m_dz                       000000000004d240     ps2.obj
+ 0004:00006244       m_lastbtn                  000000000004d244     ps2.obj
+ 0004:00006250       runq                       000000000004d250     sched.obj
+ 0004:00006a50       idle_task                  000000000004da50     sched.obj
+ 0004:00007250       idle_slots                 000000000004e250     sched.obj
+ 0004:00012250       boot_slots                 0000000000059250     sched.obj
+ 0004:0001d250       current                    0000000000064250     sched.obj
+ 0004:0001da50       sched_live                 0000000000064a50     sched.obj
+ 0004:0001da54       user_ticks                 0000000000064a54     sched.obj
+ 0004:0001da58       exit_count                 0000000000064a58     sched.obj
+ 0004:0001da60       user_cpu_ticks             0000000000064a60     sched.obj
+ 0004:0001de60       rq_lock                    0000000000064e60     sched.obj
+ 0004:0001e260       percpu                     0000000000065260     smp.obj
+ 0004:00035260       ap_ready                   000000000007c260     smp.obj
+ 0004:00035270       gdt_tab                    000000000007c270     smp.obj
+ 0004:000362a8       gdtr                       000000000007d2a8     smp.obj
+ 0004:000362b4       n_syscalls                 000000000007d2b4     user.obj
+ 0004:000362b8       n_faults                   000000000007d2b8     user.obj
+ 0004:000362bc       n_exit_ok                  000000000007d2bc     user.obj
+ 0004:000362c0       n_exit_bad                 000000000007d2c0     user.obj
+ 0004:000362c4       n_badptr                   000000000007d2c4     user.obj
+ 0004:000362c8       n_fork_ok                  000000000007d2c8     user.obj
+ 0004:000362cc       n_exec_ok                  000000000007d2cc     user.obj
+ 0004:000362d0       n_wait_ok                  000000000007d2d0     user.obj
+ 0004:000362d4       n_demand                   000000000007d2d4     user.obj
+ 0004:000362d8       n_cow                      000000000007d2d8     user.obj
+ 0004:000362dc       cur_x                      000000000007d2dc     vga.obj
+ 0004:000362e0       cur_y                      000000000007d2e0     vga.obj
+ 0004:000362f0       wins                       000000000007d2f0     wm.obj
+ 0004:000377b0       n_win                      000000000007e7b0     wm.obj
+ 0004:000377b4       id_seq                     000000000007e7b4     wm.obj
+ 0004:000377b8       z_seq                      000000000007e7b8     wm.obj
+ 0004:000377bc       active                     000000000007e7bc     wm.obj
+ 0004:000377c0       con_win                    000000000007e7c0     wm.obj
+ 0004:000377c8       ndirty                     000000000007e7c8     wm.obj
+ 0004:000377cc       wm_lockword                000000000007e7cc     wm.obj
+ 0004:000377d0       dirty                      000000000007e7d0     wm.obj
+ 0004:00037950       clip_cur                   000000000007e950     wm.obj
+ 0004:00037958       drag_mode                  000000000007e958     wm.obj
+ 0004:0003795c       drag_moved                 000000000007e95c     wm.obj
+ 0004:00037960       drag_dx                    000000000007e960     wm.obj
+ 0004:00037964       drag_dy                    000000000007e964     wm.obj
+ 0004:00037968       drag_px                    000000000007e968     wm.obj
+ 0004:0003796c       drag_py                    000000000007e96c     wm.obj
+ 0004:00037970       drag_x0                    000000000007e970     wm.obj
+ 0004:00037974       drag_y0                    000000000007e974     wm.obj
+ 0004:00037978       drag_w0                    000000000007e978     wm.obj
+ 0004:0003797c       drag_h0                    000000000007e97c     wm.obj
+ 0004:00037980       n_dmg                      000000000007e980     wm.obj
+ 0004:00037984       n_present                  000000000007e984     wm.obj
+ 0004:00037988       n_px                       000000000007e988     wm.obj
+ 0004:0003798c       n_move                     000000000007e98c     wm.obj
+ 0004:00037990       n_rsz                      000000000007e990     wm.obj
+ 0004:00037994       n_click                    000000000007e994     wm.obj
+ 0004:00037998       n_raise_n                  000000000007e998     wm.obj
+ 0004:0003799c       n_zoom                     000000000007e99c     wm.obj
+ 0004:000379a0       n_min                      000000000007e9a0     wm.obj
+ 0004:000379a4       n_close                    000000000007e9a4     wm.obj
+ 0004:000379a8       n_denied                   000000000007e9a8     wm.obj
+ 0004:000379ac       n_taskclick                000000000007e9ac     wm.obj
+ 0004:000379b0       n_keysw                    000000000007e9b0     wm.obj
+ 0004:000379b4       sm_open                    000000000007e9b4     wm.obj
+ 0004:000379b8       n_menu_open                000000000007e9b8     wm.obj
+ 0004:000379bc       n_app_open                 000000000007e9bc     wm.obj
+ 0004:000379c0       n_icon_open                000000000007e9c0     wm.obj
+ 0004:000379c4       n_keys_app                 000000000007e9c4     wm.obj
+ 0004:000379c8       n_note_chars               000000000007e9c8     wm.obj
+ 0004:000379cc       note_n                     000000000007e9cc     wm.obj
+ 0004:000379d0       note_buf                   000000000007e9d0     wm.obj
+ 0004:000379d8       note_x                     000000000007e9d8     wm.obj
+ 0004:000379dc       note_y                     000000000007e9dc     wm.obj
+ 0004:000379e0       note_len                   000000000007e9e0     wm.obj
+ 0004:00037be0       note_top                   000000000007ebe0     wm.obj
+ 0004:00037be4       note_dirty_from            000000000007ebe4     wm.obj
+ 0004:00037be8       note_win                   000000000007ebe8     wm.obj
+ 0004:00037bf0       note_title                 000000000007ebf0     wm.obj
+ 0004:00037c18       files_win                  000000000007ec18     wm.obj
+ 0004:00037c20       files_dir                  000000000007ec20     wm.obj
+ 0004:00037c24       files_sel                  000000000007ec24     wm.obj
+ 0004:00037c28       n_uw_open                  000000000007ec28     wm.obj
+ 0004:00037c2c       n_uw_blit                  000000000007ec2c     wm.obj
+ 0004:00037c30       n_uw_poll                  000000000007ec30     wm.obj
+ 0004:00037c34       n_uw_evt                   000000000007ec34     wm.obj
+ 0004:00037c38       n_uw_drop                  000000000007ec38     wm.obj
+ 0004:00037c3c       ?last@?1??wm_tick@@9@9     000000000007ec3c     wm.obj
+ 0004:00037c40       uw_hint                    000000000007ec40     wm.obj

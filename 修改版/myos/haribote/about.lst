@@ -324,7 +324,7 @@
    323 00000026                                 LC2:
    324 00000026 4D 79 4F 53 20 32 30 32 36 00   	DB	"MyOS 2026",0x00
    325 00000030                                 LC3:
-   326 00000030 41 6C 70 68 61 20 31 2E 33 34   	DB	"Alpha 1.34",0x00
+   326 00000030 41 6C 70 68 61 20 31 2E 37 39   	DB	"Alpha 1.79",0x00
        0000003A 00 
    327 0000003B                                 LC4:
    328 0000003B 46 41 54 33 32 20 2F 20 4E 54   	DB	"FAT32 / NTFS / MBR+GPT / PE",0x00
@@ -874,8 +874,8 @@
    860 00000894 EB D5                           	JMP	L122
    861 00000896                                 L126:
    862 00000896 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   863 0000089B 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   864 000008A1 FF B0 [00000604]                	PUSH	DWORD [_lang_tab+1540+EAX]
+   863 0000089B 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   864 000008A1 FF B0 [00000674]                	PUSH	DWORD [_lang_tab+1652+EAX]
    865 000008A7 FF 75 08                        	PUSH	DWORD [8+EBP]
    866 000008AA E8 [00000000]                   	CALL	_window_set_title
    867 000008AF FF 75 08                        	PUSH	DWORD [8+EBP]
@@ -950,12 +950,12 @@
    936 0000099F 8D 45 FC                        	LEA	EAX,DWORD [-4+EBP]
    937 000009A2 50                              	PUSH	EAX
    938 000009A3 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   939 000009A8 69 C0 0000064C                  	IMUL	EAX,EAX,1612
+   939 000009A8 69 C0 000006A8                  	IMUL	EAX,EAX,1704
    940 000009AE 6A 00                           	PUSH	0
    941 000009B0 6A 00                           	PUSH	0
    942 000009B2 68 00000106                     	PUSH	262
    943 000009B7 68 000001AE                     	PUSH	430
-   944 000009BC FF B0 [00000604]                	PUSH	DWORD [_lang_tab+1540+EAX]
+   944 000009BC FF B0 [00000674]                	PUSH	DWORD [_lang_tab+1652+EAX]
    945 000009C2 68 [00000765]                   	PUSH	_about_task
    946 000009C7 E8 [00000000]                   	CALL	_gui_open
    947 000009CC C9                              	LEAVE

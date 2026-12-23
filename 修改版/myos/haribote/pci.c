@@ -58,6 +58,18 @@ int pci_get(int i, unsigned int *id, unsigned int *cls, unsigned int *bsf)
 	return 0;
 }
 
+void pci_cfg_write(int i, int off, unsigned int v)
+{
+	unsigned int bsf;
+
+	if (!pci_done) pci_scan();
+	if (i < 0 || i >= pci_n) return;
+	bsf = pci_base[i];
+	io_out32(PCI_ADDR, 0x80000000 | (bsf & 0xffff00) | ((bsf & 0xff) << 8) | (off & 0xfc));
+	io_out32(PCI_DATA, v);
+	return;
+}
+
 unsigned int pci_cfg_reg(int i, int off)
 {
 	if (!pci_done) pci_scan();

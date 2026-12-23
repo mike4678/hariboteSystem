@@ -91,7 +91,7 @@ static void ab_draw_main(struct SHEET *sht)
 
 	/* 右侧文字 */
 	ab_put(sht, 92, 40, COL8_000000, "MyOS 2026");
-	ab_put(sht, 92, 62, COL8_3c3c3c, "Alpha 1.34");
+	ab_put(sht, 92, 62, COL8_3c3c3c, "Alpha 1.79");
 	ab_put(sht, 92, 86, COL8_3c3c3c, "FAT32 / NTFS / MBR+GPT / PE");
 	ab_put(sht, 92, 108, COL8_3c3c3c, "32-bit protected mode kernel");
 	ab_guid(guid);

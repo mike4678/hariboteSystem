@@ -73,9 +73,12 @@ static int pe_streq(char *a, char *b)
 /* ---------------- DLL æ¨¡å—è¡¨ ---------------- */
 
 #define PE_MAXMOD	8
+#define PE_MAXDEPTH	8
 
 struct PE_MOD {
 	int used;
+	int loading;
+	int bound;
 	unsigned char *img;		/* æ˜ åƒçº¿æ€§åŸºå€ */
 	int total;			/* memman åˆ†é…å¤§å° */
 	int sizeofimage;
@@ -242,6 +245,109 @@ static int pe_export_rva(unsigned char *img, int soi, char *name)
 	return -1;
 }
 
+/* °´ĞòºÅ²éµ¼³öº¯Êı RVA£¬ÕÒ²»µ½·µ»Ø -1 */
+static int pe_export_ord(unsigned char *img, int soi, unsigned int ord)
+{
+	unsigned char *pe, *opt, *ed;
+	int nfun, afun;
+
+	pe = img + pe_u32(img + 0x3c);
+	opt = pe + 24;
+	if (pe_u32(opt + 0x5c) < 1) {
+		return -1;
+	}
+	ed = img + pe_u32(opt + 0x60);
+	if (ed < img || ed + 0x28 > img + soi) {
+		return -1;
+	}
+	nfun = pe_u32(ed + 0x14);
+	afun = pe_u32(ed + 0x1c);
+	if (ord >= (unsigned int) nfun) {
+		return -1;
+	}
+	if (afun == 0 || afun + 4 > soi) {
+		return -1;
+	}
+	return pe_u32(img + afun + ord * 4);
+}
+
+/* ×ÊÔ´Ä¿Â¼£ºÔÚ dir_rva ÏÂ°´ id ÌõÄ¿È¡ OffsetToData£»0=Î´ÕÒµ½¡£¸ßÎ»=1 ×ÓÄ¿Â¼£¬=0 Êı¾İÌõÄ¿ */
+static int pe_res_entry(unsigned char *img, int soi, int dir_rva, int id)
+{
+	int nent, i, name_off, off;
+	unsigned char *dir;
+
+	if (dir_rva <= 0 || dir_rva + 16 > soi) {
+		return 0;
+	}
+	dir = img + dir_rva;
+	nent = pe_u16(dir + 12) + pe_u16(dir + 14);
+	if (nent > 256) {
+		nent = 256;
+	}
+	for (i = 0; i < nent; i++) {
+		unsigned char *e = dir + 16 + i * 8;
+		if (e + 8 > img + soi) {
+			break;
+		}
+		name_off = pe_u32(e);
+		off = pe_u32(e + 4);
+		if ((name_off & 0x80000000) == 0) {
+			if ((int)(name_off & 0xffff) == id) {
+				return off;
+			}
+		}
+	}
+	return 0;
+}
+
+/* ½âÎö×ÊÔ´Èı¼¶Ä¿Â¼£¨type -> name -> id£©£¬È¡Ê×ÌõÊı¾İÌõÄ¿£»³É¹¦·µ»Ø 0 */
+int pe_find_resource(unsigned char *img, int soi, int type_id, int res_id,
+						 unsigned int *out_rva, unsigned int *out_size)
+{
+	unsigned char *pe, *opt, *de;
+	int res_rva, res_sz, l1, l2, l3, data_off;
+
+	if (soi <= 0 || soi > 32 * 1024 * 1024) {
+		return -1;
+	}
+	pe = img + pe_u32(img + 0x3c);
+	if (pe_u32(pe + 0x5c) < 3) {
+		return -1;
+	}
+	opt = pe + 24;
+	res_rva = pe_u32(opt + 0x60 + 2 * 8);
+	res_sz  = pe_u32(opt + 0x60 + 2 * 8 + 4);
+	if (res_rva == 0 || res_sz == 0 || res_rva + res_sz > soi) {
+		return -1;
+	}
+	l1 = pe_res_entry(img, soi, res_rva, type_id);
+	if (l1 == 0 || (l1 & 0x80000000) == 0) {
+		return -1;
+	}
+	l1 = res_rva + (l1 & 0x7fffffff);
+	l2 = pe_res_entry(img, soi, l1, res_id);
+	if (l2 == 0 || (l2 & 0x80000000) == 0) {
+		return -1;
+	}
+	l2 = res_rva + (l2 & 0x7fffffff);
+	l3 = pe_res_entry(img, soi, l2, res_id);
+	if (l3 == 0 || (l3 & 0x80000000) != 0) {
+		return -1;
+	}
+	if (l3 + 16 > soi) {
+		return -1;
+	}
+	de = img + l3;
+	data_off = pe_u32(de);
+	if (data_off == 0 || data_off + pe_u32(de + 4) > soi) {
+		return -1;
+	}
+	*out_rva = (unsigned int) data_off;
+	*out_size = pe_u32(de + 4);
+	return 0;
+}
+
 /* Win32 ç³»ç»Ÿ DLLï¼šMyOS ä¸æä¾›å…¶ API */
 static int pe_is_win32(char *n)
 {
@@ -258,14 +364,20 @@ static int pe_is_win32(char *n)
 }
 
 /* åŠ è½½ DLLï¼ˆå·²åŠ è½½åˆ™ç›´æ¥è¿”å›ï¼‰ */
-static struct PE_MOD *pe_load_module(char *dllname)
+static struct PE_MOD *pe_load_module(char *dllname, int depth)
 {
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
 	unsigned char *p, *img;
-	int size = 0, total = 0, soi = 0, i;
+	int size = 0, total = 0, soi = 0, i, r;
 
+	if (depth >= PE_MAXDEPTH) {
+		return 0;
+	}
 	for (i = 0; i < PE_MAXMOD; i++) {
 		if (pe_mod[i].used != 0 && pe_same(pe_mod[i].name, dllname) != 0) {
+			if (pe_mod[i].loading != 0) {
+				return 0;
+			}
 			return &pe_mod[i];
 		}
 	}
@@ -281,6 +393,8 @@ static struct PE_MOD *pe_load_module(char *dllname)
 	for (i = 0; i < PE_MAXMOD; i++) {
 		if (pe_mod[i].used == 0) {
 			pe_mod[i].used = 1;
+			pe_mod[i].loading = 1;
+			pe_mod[i].bound = 0;
 			pe_mod[i].img = img;
 			pe_mod[i].total = total;
 			pe_mod[i].sizeofimage = soi;
@@ -292,6 +406,14 @@ static struct PE_MOD *pe_load_module(char *dllname)
 				}
 				pe_mod[i].name[k] = 0;
 			}
+			r = pe_bind_imports(img, soi, 0x1000, depth + 1);
+			if (r < 0) {
+				pe_mod[i].used = 0;
+				memman_free_4k(memman, (int) img, total);
+				return 0;
+			}
+			pe_mod[i].loading = 0;
+			pe_mod[i].bound = 1;
 			return &pe_mod[i];
 		}
 	}
@@ -300,14 +422,17 @@ static struct PE_MOD *pe_load_module(char *dllname)
 }
 
 /* ç»‘å®šå¯¼å…¥è¡¨ï¼šæŠŠ IAT å¡«æˆ DLL å‡½æ•°çš„â€œEXE æ®µå†…åç§»â€ */
-static int pe_bind_imports(unsigned char *img, int soi, int userbase_off)
+static int pe_bind_imports(unsigned char *img, int soi, int userbase_off, int depth)
 {
 	unsigned char *pe, *opt, *d;
 	int imp_rva, imp_sz, off, i, oft, ft, name_rva, rva;
-	unsigned int th, v;
+	unsigned int th, v, thunk_rva;
 	struct PE_MOD *mod;
 	char *dllname;
 
+	if (depth >= PE_MAXDEPTH) {
+		return -12;
+	}
 	pe = img + pe_u32(img + 0x3c);
 	opt = pe + 24;
 	if (pe_u32(opt + 0x5c) < 2) {
@@ -336,7 +461,7 @@ static int pe_bind_imports(unsigned char *img, int soi, int userbase_off)
 		if (pe_is_win32(dllname) != 0) {
 			return -6;
 		}
-		mod = pe_load_module(dllname);
+		mod = pe_load_module(dllname, depth);
 		if (mod == 0) {
 			return -8;
 		}
@@ -344,18 +469,29 @@ static int pe_bind_imports(unsigned char *img, int soi, int userbase_off)
 			oft = ft;
 		}
 		for (i = 0; i < 64; i++) {
+			if (oft + i * 4 + 4 > soi) {
+				return -10;
+			}
 			th = pe_u32(img + oft + i * 4);
 			if (th == 0) {
 				break;
 			}
-			if ((th & 0x80000000) != 0) {
-				return -9;		/* åªæ”¯æŒæŒ‰åå­—å¯¼å…¥ */
+			if (ft + i * 4 + 4 > soi) {
+				return -10;
 			}
-			rva = pe_export_rva(mod->img, mod->sizeofimage, (char *) (img + th + 2));
+			if ((th & 0x80000000) != 0) {
+				/* °´ĞòºÅµ¼Èë */
+				rva = pe_export_ord(mod->img, mod->sizeofimage, th & 0xffff);
+			} else {
+				thunk_rva = th & 0x7fffffff;
+				if (thunk_rva + 2 > soi) {
+					return -10;
+				}
+				rva = pe_export_rva(mod->img, mod->sizeofimage, (char *) (img + thunk_rva + 2));
+			}
 			if (rva < 0) {
 				return -10;
 			}
-			/* DLL å‡½æ•°çº¿æ€§åœ°å€ -> ç›¸å¯¹ç”¨æˆ·åŸºå€çš„åç§» */
 			v = (unsigned int) ((mod->img + rva) - (img + userbase_off));
 			pe_st32(img + ft + i * 4, v);
 		}
@@ -364,6 +500,28 @@ static int pe_bind_imports(unsigned char *img, int soi, int userbase_off)
 }
 
 /* åº”ç”¨é€€å‡ºåçš„æ¸…ç†ï¼ˆä¸ cmd_app ä¿æŒä¸€è‡´ï¼‰ */
+/* invoke each DLL entry (reason=1 = DLL_PROCESS_ATTACH); stdcall via nas stub */
+static void pe_invoke_dllmains(void)
+{
+	int i, entry, lfanew;
+	struct PE_MOD *mod;
+
+	for (i = 0; i < PE_MAXMOD; i++) {
+		mod = &pe_mod[i];
+		if (mod->used == 0) {
+			continue;
+		}
+		lfanew = pe_u32(mod->img + 0x3c);
+		entry = pe_u32(mod->img + lfanew + 24 + 0x10);
+		if (entry == 0 || entry >= mod->sizeofimage) {
+			continue;
+		}
+		pe_call_dllmain((unsigned int) mod->img + entry,
+						 (unsigned int) mod->img, 1, 0);
+	}
+	return;
+}
+
 static void pe_cleanup(struct TASK *task, int *img, int size)
 {
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
@@ -439,7 +597,7 @@ int pe_exec(unsigned char *p, int size, struct TASK *task, struct CONSOLE *cons)
 
 	/* å¯¼å…¥è¡¨ï¼šåŠ è½½ DLL å¹¶å¡« IAT */
 	if (imp_rva != 0 && imp_sz != 0) {
-		g = pe_bind_imports(img, sizeofimage, 0x1000);
+		g = pe_bind_imports(img, sizeofimage, 0x1000, 0);
 		if (g < 0) {
 			memman_free_4k(memman, (int) img, total);
 			pe_free_all_mods();
@@ -449,6 +607,7 @@ int pe_exec(unsigned char *p, int size, struct TASK *task, struct CONSOLE *cons)
 
 	/* ç”¨æˆ·æ®µï¼šORG 0 çš„ç¨‹åºå¯¹åº” RVA 0x1000ï¼Œæ‰€ä»¥æ®µåŸºå€ = img + 0x1000ï¼Œ
 	   æ®µé™ 4GB ä»¥ä¾¿ç›´æ¥ call åˆ°å¦ä¸€ä¸ªæ˜ åƒé‡Œçš„ DLL å‡½æ•° */
+	pe_invoke_dllmains();
 	base = (int) img + 0x1000;
 	task->ds_base = base;
 	set_segmdesc(task->ldt + 0, 0xffffffff, base, AR_CODE32_ER + 0x60);
@@ -462,43 +621,85 @@ int pe_exec(unsigned char *p, int size, struct TASK *task, struct CONSOLE *cons)
 	return r;
 }
 
-/* å‘½ä»¤è¡Œï¼šrun xxx.exe / ç›´æ¥è¾“å…¥ xxx.exe */
+/* ÃüÁîĞĞ£ºrun xxx.exe / Ö±½ÓÊäÈë xxx.exe / E:\DIR\APP.EXE */
 int cmd_exe(struct CONSOLE *cons, char *cmdline)
 {
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
 	struct TASK *task = task_now();
-	unsigned char *p;
-	char name[20];
-	int i, size, r, dot = 0;
+	unsigned char *p = 0;
+	char name[80], rp[96], cl[4];
+	int i, k, size = 0, alloc = 0, r, dot = 0, iso = 0;
 
-	for (i = 0; i < 13 && cmdline[i] > ' '; i++) {
-		name[i] = cmdline[i];
-		if (cmdline[i] == '.') {
+	task_set_cmdline(task, cmdline);
+
+	i = 0;
+	while (cmdline[i] == ' ' || cmdline[i] == '\t') {
+		i++;
+	}
+	k = 0;
+	while (cmdline[i] > ' ' && k < 78) {
+		name[k++] = cmdline[i++];
+	}
+	name[k] = 0;
+	if (k == 0) {
+		return -1;
+	}
+	for (i = 0; i < k; i++) {
+		if (name[i] == '.') {
 			dot = 1;
 		}
 	}
-	name[i] = 0;
-	if (dot == 0) {
-		name[i] = '.';
-		name[i + 1] = 'E';
-		name[i + 2] = 'X';
-		name[i + 3] = 'E';
-		name[i + 4] = 0;
+	if (dot == 0 && k < 74) {
+		name[k++] = '.';
+		name[k++] = 'E';
+		name[k++] = 'X';
+		name[k++] = 'E';
+		name[k] = 0;
 	}
-	p = f32_readname(name, &size);
-	if (p == 0) {
-		cons_putstr0(cons, "exe not found: ");
-		cons_putstr0(cons, name);
-		cons_putstr0(cons, "\n\n");
-		return 0;
+	/* "E:\DIR\APP.EXE": read the image straight off the mounted disc so a
+	   program can run from CD without copying it to the hard disk first */
+	if (name[1] == ':' && (name[2] == '\\' || name[2] == '/')) {
+		int j = 0, m = 3;
+		drv_cd_letter(cl);
+		if (name[0] == cl[0] || name[0] == (char) (cl[0] - 'A' + 'a')) {
+			iso = 1;
+		}
+		while (name[m] != 0 && j < 95) {
+			rp[j++] = name[m++];
+		}
+		rp[j] = 0;
+		if (iso == 0) {
+			cons_putstr0(cons, "No volume mounted at that drive letter.\n\n");
+			return -1;
+		}
+		if (iso_sync() <= 0) {
+			cons_putstr0(cons, "CD-ROM: please insert a disc.\n\n");
+			return -1;
+		}
+		p = iso_load(rp, &size, &alloc);
+		if (p == 0) {
+			cons_putstr0(cons, "exe not found on disc: ");
+			cons_putstr0(cons, name);
+			cons_putstr0(cons, "\n\n");
+			return 0;
+		}
+	} else {
+		p = f32_readname(name, &size);
+		if (p == 0) {
+			cons_putstr0(cons, "exe not found: ");
+			cons_putstr0(cons, name);
+			cons_putstr0(cons, "\n\n");
+			return 0;
+		}
+		alloc = size;
 	}
-	/* flat æ˜ åƒï¼ˆé¦–å­—èŠ‚ 0x00 + "Hari"ï¼‰ä¸æ˜¯ PE32ï¼Œäº¤å› cmd_app åŠ è½½ */
+	/* flat Ó³Ïñ£¨Ê××Ö½Ú 0x00 + "Hari"£©²»ÊÇ PE32£¬½»»Ø cmd_app ¼ÓÔØ */
 	if (p[0] == 0x00 && strncmp((char *) p + 4, "Hari", 4) == 0) {
-		memman_free_4k(memman, (int) p, size);
+		memman_free_4k(memman, (int) p, (unsigned int) alloc);
 		return -11;
 	}
 	r = pe_exec(p, size, task, cons);
-	memman_free_4k(memman, (int) p, size);
+	memman_free_4k(memman, (int) p, (unsigned int) alloc);
 	if (r == -6) {
 		cons_putstr0(cons, "This PE imports Win32 system DLLs (KERNEL32/USER32/...),");
 		cons_putstr0(cons, "\nwhich MyOS does not emulate. Only MyOS DLLs (.DLL) are supported.\n");
@@ -508,6 +709,8 @@ int cmd_exe(struct CONSOLE *cons, char *cmdline)
 		cons_putstr0(cons, "PE import error: ordinal imports are not supported (use names).\n");
 	} else if (r == -10) {
 		cons_putstr0(cons, "PE import error: exported function not found in the DLL.\n");
+	} else if (r == -12) {
+		cons_putstr0(cons, "PE import error: dependency cycle or import chain too deep.\n");
 	} else if (r < 0) {
 		cons_putstr0(cons, "Not a valid PE32 image (error ");
 		{
@@ -522,3 +725,4 @@ int cmd_exe(struct CONSOLE *cons, char *cmdline)
 	cons_newline(cons);
 	return 0;
 }
+

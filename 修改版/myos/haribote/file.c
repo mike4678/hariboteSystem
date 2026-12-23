@@ -68,10 +68,10 @@ static int f32_fatset(unsigned int cl, unsigned int val)
 	p[cl] = (p[cl] & 0xf0000000) | (val & 0x0fffffff);
 	s = cl / 128;
 	b = fs.fatmap + s * 512;
-	if (ata_writesect(fs.fat_lba + s, b) != 0) {
+	if (blk_writesect(fs.fat_lba + s, b) != 0) {
 		return -1;
 	}
-	if (ata_writesect(fs.fat_lba + fs.fatsz + s, b) != 0) {
+	if (blk_writesect(fs.fat_lba + fs.fatsz + s, b) != 0) {
 		return -1;
 	}
 	return 0;
@@ -210,7 +210,7 @@ int f32_mount(unsigned int part_lba)
 
 	fs.ok = 0;
 	fs.part = part_lba;
-	if (ata_readsect(part_lba, secbuf) != 0) {
+	if (blk_readsect(part_lba, secbuf) != 0) {
 		f32_dbg[0] = 0xdead;
 		return -1;
 	}
@@ -243,7 +243,7 @@ int f32_mount(unsigned int part_lba)
 		return -1;
 	}
 	for (i = 0; i < fs.fatsz; i++) {
-		if (ata_readsect(fs.fat_lba + i, fs.fatmap + i * 512) != 0) {
+		if (blk_readsect(fs.fat_lba + i, fs.fatmap + i * 512) != 0) {
 			return -1;
 		}
 	}
@@ -282,7 +282,7 @@ int f32_list_at(unsigned int dircl, struct FAT32ENT *list, int max)
 	lfn[0] = 0;
 	while (cl >= 2 && cl < CLUST_END) {
 		for (s = 0; s < fs.spc; s++) {
-			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+			if (blk_readsect(f32_clba(cl) + s, secbuf) != 0) {
 				return (cnt > max) ? max : cnt;
 			}
 			for (off = 0; off < 512; off += 32) {
@@ -364,7 +364,7 @@ int f32_find_at(unsigned int dircl, char *name, struct FAT32ENT *out)
 	lfn[0] = 0;
 	while (cl >= 2 && cl < CLUST_END) {
 		for (s = 0; s < fs.spc; s++) {
-			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+			if (blk_readsect(f32_clba(cl) + s, secbuf) != 0) {
 				return 0;
 			}
 			for (off = 0; off < 512; off += 32) {
@@ -436,7 +436,7 @@ int f32_set_attr_at(unsigned int dircl, char *name, int attr_mask, int attr_val)
 	lfn[0] = 0;
 	while (cl >= 2 && cl < CLUST_END) {
 		for (s = 0; s < fs.spc; s++) {
-			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+			if (blk_readsect(f32_clba(cl) + s, secbuf) != 0) {
 				return 0;
 			}
 			for (off = 0; off < 512; off += 32) {
@@ -475,7 +475,7 @@ int f32_set_attr_at(unsigned int dircl, char *name, int attr_mask, int attr_val)
 				if (hit != 0) {
 					unsigned char na = (unsigned char)((e[11] & ~attr_mask) | (attr_val & attr_mask));
 					e[11] = na;
-					if (ata_writesect(f32_clba(cl) + s, secbuf) != 0) {
+					if (blk_writesect(f32_clba(cl) + s, secbuf) != 0) {
 						return 0;
 					}
 					return 1;
@@ -498,7 +498,7 @@ int f32_count_at(unsigned int dircl)
 	}
 	while (cl >= 2 && cl < CLUST_END) {
 		for (s = 0; s < fs.spc; s++) {
-			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+			if (blk_readsect(f32_clba(cl) + s, secbuf) != 0) {
 				return cnt;
 			}
 			for (off = 0; off < 512; off += 32) {
@@ -544,7 +544,7 @@ int f32_chdir(unsigned int cl)
 		return 0;
 	}
 	/* 允许传 cluster：至少第一扇区要能读出来 */
-	if (ata_readsect(f32_clba(cl), secbuf) != 0) {
+	if (blk_readsect(f32_clba(cl), secbuf) != 0) {
 		return -1;
 	}
 	fs.cwd = cl;
@@ -674,7 +674,7 @@ struct FAT32ENT *f32_find(char *name)
 	make83(target, name);
 	while (cl >= 2 && cl < CLUST_END) {
 		for (s = 0; s < fs.spc; s++) {
-			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+			if (blk_readsect(f32_clba(cl) + s, secbuf) != 0) {
 				return 0;
 			}
 			for (off = 0; off < 512; off += 32) {
@@ -841,7 +841,7 @@ unsigned char *f32_read(struct FAT32ENT *e, int *psize)
 	cl = e->cluster;
 	while (cl >= 2 && cl < CLUST_END && done < size) {
 		for (n = 0; n < fs.spc && done < size; n++) {
-			if (ata_readsect(f32_clba(cl) + n, secbuf2) != 0) {
+			if (blk_readsect(f32_clba(cl) + n, secbuf2) != 0) {
 				return buf;
 			}
 			chunk = size - done;
@@ -924,7 +924,7 @@ static void zero_chain(unsigned int cl)
 			secbuf2[i] = 0;
 		}
 		for (i = 0; i < fs.spc; i++) {
-			ata_writesect(f32_clba(cl) + i, secbuf2);
+			blk_writesect(f32_clba(cl) + i, secbuf2);
 		}
 		cl = f32_fatget(cl);
 	}
@@ -957,7 +957,7 @@ static int find_slot_at(unsigned int dircl, unsigned int *pcl, int *psec, int *p
 	}
 	while (cl >= 2 && cl < CLUST_END) {
 		for (s = 0; s < fs.spc; s++) {
-			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+			if (blk_readsect(f32_clba(cl) + s, secbuf) != 0) {
 				return -1;
 			}
 			for (off = 0; off < 512; off += 32) {
@@ -1035,7 +1035,7 @@ static int find_slots_at(unsigned int dircl, int need, struct SLOT *slots)
 	}
 	while (cl >= 2 && cl < CLUST_END) {
 		for (s = 0; s < fs.spc && n < need; s++) {
-			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+			if (blk_readsect(f32_clba(cl) + s, secbuf) != 0) {
 				return -1;
 			}
 			for (off = 0; off < 512 && n < need; off += 32) {
@@ -1077,7 +1077,7 @@ static int shortname_taken(unsigned int dircl, unsigned char *nm83)
 
 	while (cl >= 2 && cl < CLUST_END) {
 		for (s = 0; s < fs.spc; s++) {
-			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+			if (blk_readsect(f32_clba(cl) + s, secbuf) != 0) {
 				return 0;
 			}
 			for (off = 0; off < 512; off += 32) {
@@ -1212,7 +1212,7 @@ int f32_create_at(unsigned int dircl, char *name, char *data, unsigned int size)
 					chunk = 512;
 				}
 				memcpy(secbuf2, data + done, chunk);
-				if (ata_writesect(f32_clba(cl) + n, secbuf2) != 0) {
+				if (blk_writesect(f32_clba(cl) + n, secbuf2) != 0) {
 					return -1;
 				}
 				done += chunk;
@@ -1227,11 +1227,11 @@ int f32_create_at(unsigned int dircl, char *name, char *data, unsigned int size)
 			slot_cl = slots[i].cl;
 			slot_sec = slots[i].sec;
 			slot_off = slots[i].off;
-			if (ata_readsect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
+			if (blk_readsect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
 				return -1;
 			}
 			lfn_encode(secbuf + slot_off, i + 1, nseg, name, cksum);
-			if (ata_writesect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
+			if (blk_writesect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
 				return -1;
 			}
 		}
@@ -1239,7 +1239,7 @@ int f32_create_at(unsigned int dircl, char *name, char *data, unsigned int size)
 
 	{
 		struct SLOT *s = use_lfn ? &slots[nseg] : &slots[0];
-		if (ata_readsect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
+		if (blk_readsect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
 			return -1;
 		}
 		{
@@ -1260,7 +1260,7 @@ int f32_create_at(unsigned int dircl, char *name, char *data, unsigned int size)
 			e[30] = (size >> 16) & 0xff;
 			e[31] = (size >> 24) & 0xff;
 		}
-		if (ata_writesect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
+		if (blk_writesect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
 			return -1;
 		}
 	}
@@ -1295,7 +1295,7 @@ int f32_mkdir_at(unsigned int dircl, char *name)
 	}
 	zero_chain(newcl);
 	/* 目录内容：".", ".." */
-	if (ata_readsect(f32_clba(newcl), secbuf2) != 0) {
+	if (blk_readsect(f32_clba(newcl), secbuf2) != 0) {
 		return -1;
 	}
 	for (i = 0; i < 64; i++) {
@@ -1322,7 +1322,7 @@ int f32_mkdir_at(unsigned int dircl, char *name)
 	secbuf2[32 + 21] = (dircl >> 24) & 0xff;
 	secbuf2[32 + 26] = dircl & 0xff;
 	secbuf2[32 + 27] = (dircl >> 8) & 0xff;
-	if (ata_writesect(f32_clba(newcl), secbuf2) != 0) {
+	if (blk_writesect(f32_clba(newcl), secbuf2) != 0) {
 		return -1;
 	}
 
@@ -1338,11 +1338,11 @@ int f32_mkdir_at(unsigned int dircl, char *name)
 			slot_cl = slots[i].cl;
 			slot_sec = slots[i].sec;
 			slot_off = slots[i].off;
-			if (ata_readsect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
+			if (blk_readsect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
 				return -1;
 			}
 			lfn_encode(secbuf + slot_off, i + 1, nseg, name, cksum);
-			if (ata_writesect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
+			if (blk_writesect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
 				return -1;
 			}
 		}
@@ -1355,7 +1355,7 @@ int f32_mkdir_at(unsigned int dircl, char *name)
 
 	{
 		struct SLOT *s = use_lfn ? &slots[nseg] : &slots[0];
-		if (ata_readsect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
+		if (blk_readsect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
 			return -1;
 		}
 		{
@@ -1372,7 +1372,7 @@ int f32_mkdir_at(unsigned int dircl, char *name)
 			e[26] = newcl & 0xff;
 			e[27] = (newcl >> 8) & 0xff;
 		}
-		if (ata_writesect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
+		if (blk_writesect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
 			return -1;
 		}
 	}
@@ -1406,7 +1406,7 @@ int f32_delete_at(unsigned int dircl, char *name)
 	lfn[0] = 0;
 	while (cl >= 2 && cl < CLUST_END) {
 		for (s = 0; s < fs.spc; s++) {
-			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+			if (blk_readsect(f32_clba(cl) + s, secbuf) != 0) {
 				return -1;
 			}
 			for (off = 0; off < 512; off += 32) {
@@ -1451,19 +1451,19 @@ int f32_delete_at(unsigned int dircl, char *name)
 				if (hit != 0) {
 					/* 连带清除前置 LFN 组 */
 					for (k = 0; k < lfn_n; k++) {
-						if (ata_readsect(f32_clba(lfn_slots[k].cl) + lfn_slots[k].sec, secbuf) != 0) {
+						if (blk_readsect(f32_clba(lfn_slots[k].cl) + lfn_slots[k].sec, secbuf) != 0) {
 							return -1;
 						}
 						secbuf[lfn_slots[k].off] = 0xe5;
-						if (ata_writesect(f32_clba(lfn_slots[k].cl) + lfn_slots[k].sec, secbuf) != 0) {
+						if (blk_writesect(f32_clba(lfn_slots[k].cl) + lfn_slots[k].sec, secbuf) != 0) {
 							return -1;
 						}
 					}
-					if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+					if (blk_readsect(f32_clba(cl) + s, secbuf) != 0) {
 						return -1;
 					}
 					secbuf[off] = 0xe5;
-					ata_writesect(f32_clba(cl) + s, secbuf);
+					blk_writesect(f32_clba(cl) + s, secbuf);
 					if (target >= 2) {
 						i = free_chain(target);
 						if (i > 0) {
@@ -1497,7 +1497,7 @@ static int f32_unlink_at(unsigned int dircl, char *name)
 	lfn[0] = 0;
 	while (cl >= 2 && cl < CLUST_END) {
 		for (s = 0; s < fs.spc; s++) {
-			if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+			if (blk_readsect(f32_clba(cl) + s, secbuf) != 0) {
 				return -1;
 			}
 			for (off = 0; off < 512; off += 32) {
@@ -1541,19 +1541,19 @@ static int f32_unlink_at(unsigned int dircl, char *name)
 				}
 				if (hit != 0) {
 					for (k = 0; k < lfn_n; k++) {
-						if (ata_readsect(f32_clba(lfn_slots[k].cl) + lfn_slots[k].sec, secbuf) != 0) {
+						if (blk_readsect(f32_clba(lfn_slots[k].cl) + lfn_slots[k].sec, secbuf) != 0) {
 							return -1;
 						}
 						secbuf[lfn_slots[k].off] = 0xe5;
-						if (ata_writesect(f32_clba(lfn_slots[k].cl) + lfn_slots[k].sec, secbuf) != 0) {
+						if (blk_writesect(f32_clba(lfn_slots[k].cl) + lfn_slots[k].sec, secbuf) != 0) {
 							return -1;
 						}
 					}
-					if (ata_readsect(f32_clba(cl) + s, secbuf) != 0) {
+					if (blk_readsect(f32_clba(cl) + s, secbuf) != 0) {
 						return -1;
 					}
 					secbuf[off] = 0xe5;
-					ata_writesect(f32_clba(cl) + s, secbuf);
+					blk_writesect(f32_clba(cl) + s, secbuf);
 					return 0;
 				}
 				lfn_n = 0;
@@ -1590,11 +1590,11 @@ static int f32_mkentry(unsigned int dircl, char *name, unsigned int cluster,
 			slot_cl = slots[i].cl;
 			slot_sec = slots[i].sec;
 			slot_off = slots[i].off;
-			if (ata_readsect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
+			if (blk_readsect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
 				return -1;
 			}
 			lfn_encode(secbuf + slot_off, i + 1, nseg, name, cksum);
-			if (ata_writesect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
+			if (blk_writesect(f32_clba(slot_cl) + slot_sec, secbuf) != 0) {
 				return -1;
 			}
 		}
@@ -1607,7 +1607,7 @@ static int f32_mkentry(unsigned int dircl, char *name, unsigned int cluster,
 	{
 		struct SLOT *s = use_lfn ? &slots[nseg] : &slots[0];
 		unsigned char *e;
-		if (ata_readsect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
+		if (blk_readsect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
 			return -1;
 		}
 		e = secbuf + s->off;
@@ -1631,7 +1631,7 @@ static int f32_mkentry(unsigned int dircl, char *name, unsigned int cluster,
 		e[18] = adate & 0xff;  e[19] = (adate >> 8) & 0xff;
 		e[22] = mtime & 0xff;  e[23] = (mtime >> 8) & 0xff;
 		e[24] = mdate & 0xff;  e[25] = (mdate >> 8) & 0xff;
-		if (ata_writesect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
+		if (blk_writesect(f32_clba(s->cl) + s->sec, secbuf) != 0) {
 			return -1;
 		}
 	}

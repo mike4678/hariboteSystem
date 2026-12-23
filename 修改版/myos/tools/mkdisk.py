@@ -38,6 +38,8 @@ DAP_OFF = 0x1B0
 
 # 根目录文件：[(8.3 名, 相对路径)]（内核 SystemKernel.exe 单独写入，见 build()）
 ROOT_FILES = [
+    ("GB18030.FNT", "assets/GB18030.FNT"),
+    ("U2G.TBL",     "assets/U2G.TBL"),
     ("HZK16.FNT",    "assets/HZK16.FNT"),
     ("WALL.BMP",     "assets/WALL.BMP"),
     ("TEST.JPG",     "assets/TEST.JPG"),
@@ -94,7 +96,9 @@ DIR_FILES = {
         ("CALC.EXE",     "calc/calc.exe"),
         ("TVIEW.EXE",    "tview/tview.exe"),
         ("MMLPLAY.EXE",  "mmlplay/mmlplay.exe"),
-        ("NOTE.EXE",     "note/note.exe"),
+        # 硬限制 7：记事本对外名字与 Windows 一致（NOTEPAD.EXE 是合法 8.3，无需短名截断）。
+        # 构建产物仍叫 note.exe，只有盘上的用户可见名要求同名。
+        ("NOTEPAD.EXE",  "note/note.exe"),
     ],
 }
 
@@ -264,8 +268,8 @@ def build(gpt_mode=False):
     # 内核：连续存放，供引导扇区直接按扇区读
     kern = open(os.path.join(ROOT, "haribote", "SystemKernel.exe"), "rb").read()
     kern_sectors = (len(kern) + SECTOR - 1) // SECTOR
-    if kern_sectors > 1100:
-        # 引导扇区把内核流式读到 0x10000 起，1100 扇区 ≈ 550KB，终点 0x99800，仍在 EBDA(0x9FC00) 之下
+    if kern_sectors > 1148:
+        # 引导扇区把内核流式读到 0x10000 起；1148 扇区终点 0x9F800，仍在 EBDA(0x9FC00) 之下
         raise RuntimeError("kernel too big: %d sectors" % kern_sectors)
     kern_cluster = img.alloc(kern_sectors)
     kern_lba = img.cluster_lba(kern_cluster)

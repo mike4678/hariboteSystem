@@ -7,7 +7,10 @@
 [org 0x7c00]
 
 %define PAYLOAD_SEG   0x1000
-%define TOTAL_SEC     256
+; 1024 sectors = 512 KiB: head.bin (64 KiB) + the whole kernel image. The
+; kernel's .data/.pdata now sit above 0x30000, so the old 256-sector window
+; silently dropped every global. Stops at 0x90000, below the EBDA.
+%define TOTAL_SEC     1024
 %define CHUNK         64
 
 start:

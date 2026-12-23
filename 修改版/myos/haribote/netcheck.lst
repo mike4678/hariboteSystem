@@ -5,65 +5,66 @@
      5 00000000                                 [BITS 32]
      6 00000000                                 	EXTERN	_net_ip_str
      7 00000000                                 	EXTERN	_cons_putstr0
-     8 00000000                                 	EXTERN	_task_now
-     9 00000000                                 	EXTERN	_timer_alloc
-    10 00000000                                 	EXTERN	_timer_init
-    11 00000000                                 	EXTERN	_timer_settime
-    12 00000000                                 	EXTERN	_io_cli
-    13 00000000                                 	EXTERN	_fifo32_status
-    14 00000000                                 	EXTERN	_task_sleep
-    15 00000000                                 	EXTERN	_io_sti
-    16 00000000                                 	EXTERN	_fifo32_get
-    17 00000000                                 	EXTERN	_net_ready
-    18 00000000                                 	EXTERN	_net_ip
-    19 00000000                                 	EXTERN	_net_gw
-    20 00000000                                 	EXTERN	_net_dns
-    21 00000000                                 	EXTERN	_net_ping
-    22 00000000                                 	EXTERN	_cons_putnum
-    23 00000000                                 	EXTERN	_net_resolve
-    24 00000000                                 	EXTERN	_net_http
-    25 00000000                                 	EXTERN	_smb_probe
-    26 00000000                                 	EXTERN	_ftp_list_dir
-    27 00000000                                 	EXTERN	_task_alloc
-    28 00000000                                 	EXTERN	_memman_alloc_4k
-    29 00000000                                 	EXTERN	_fifo32_init
-    30 00000000                                 	EXTERN	_setname
-    31 00000000                                 	EXTERN	_task_run
-    32 00000000                                 [FILE "netcheck.c"]
-    33                                          [SECTION .text]
-    34 00000000                                 _nc_len:
-    35 00000000 55                              	PUSH	EBP
-    36 00000001 31 C0                           	XOR	EAX,EAX
-    37 00000003 89 E5                           	MOV	EBP,ESP
-    38 00000005 8B 55 08                        	MOV	EDX,DWORD [8+EBP]
-    39 00000008 80 3A 00                        	CMP	BYTE [EDX],0
-    40 0000000B 74 07                           	JE	L7
-    41 0000000D                                 L5:
-    42 0000000D 40                              	INC	EAX
-    43 0000000E 80 3C 10 00                     	CMP	BYTE [EAX+EDX*1],0
-    44 00000012 75 F9                           	JNE	L5
-    45 00000014                                 L7:
-    46 00000014 5D                              	POP	EBP
-    47 00000015 C3                              	RET
-    48 00000016                                 _nc_ip:
-    49 00000016 55                              	PUSH	EBP
-    50 00000017 89 E5                           	MOV	EBP,ESP
-    51 00000019 53                              	PUSH	EBX
-    52 0000001A 83 EC 20                        	SUB	ESP,32
-    53 0000001D FF 75 0C                        	PUSH	DWORD [12+EBP]
-    54 00000020 8D 5D DC                        	LEA	EBX,DWORD [-36+EBP]
-    55 00000023 53                              	PUSH	EBX
-    56 00000024 E8 [00000000]                   	CALL	_net_ip_str
-    57 00000029 53                              	PUSH	EBX
-    58 0000002A FF 75 08                        	PUSH	DWORD [8+EBP]
-    59 0000002D E8 [00000000]                   	CALL	_cons_putstr0
-    60 00000032 8B 5D FC                        	MOV	EBX,DWORD [-4+EBP]
-    61 00000035 C9                              	LEAVE
-    62 00000036 C3                              	RET
-    63                                          [SECTION .data]
-    64 00000000                                 	ALIGNB	16
-    65 00000000                                 _buf.0:
-    66 00000000 00 00 00 00 00 00 00 00 00 00   	RESB	2048
+     8 00000000                                 	EXTERN	_task_fpu_restore_now
+     9 00000000                                 	EXTERN	_task_now
+    10 00000000                                 	EXTERN	_timer_alloc
+    11 00000000                                 	EXTERN	_timer_init
+    12 00000000                                 	EXTERN	_timer_settime
+    13 00000000                                 	EXTERN	_io_cli
+    14 00000000                                 	EXTERN	_fifo32_status
+    15 00000000                                 	EXTERN	_task_sleep
+    16 00000000                                 	EXTERN	_io_sti
+    17 00000000                                 	EXTERN	_fifo32_get
+    18 00000000                                 	EXTERN	_net_ready
+    19 00000000                                 	EXTERN	_net_ip
+    20 00000000                                 	EXTERN	_net_gw
+    21 00000000                                 	EXTERN	_net_dns
+    22 00000000                                 	EXTERN	_net_ping
+    23 00000000                                 	EXTERN	_cons_putnum
+    24 00000000                                 	EXTERN	_net_resolve
+    25 00000000                                 	EXTERN	_net_http
+    26 00000000                                 	EXTERN	_smb_probe
+    27 00000000                                 	EXTERN	_ftp_list_dir
+    28 00000000                                 	EXTERN	_task_alloc
+    29 00000000                                 	EXTERN	_memman_alloc_4k
+    30 00000000                                 	EXTERN	_fifo32_init
+    31 00000000                                 	EXTERN	_setname
+    32 00000000                                 	EXTERN	_task_run
+    33 00000000                                 [FILE "netcheck.c"]
+    34                                          [SECTION .text]
+    35 00000000                                 _nc_len:
+    36 00000000 55                              	PUSH	EBP
+    37 00000001 31 C0                           	XOR	EAX,EAX
+    38 00000003 89 E5                           	MOV	EBP,ESP
+    39 00000005 8B 55 08                        	MOV	EDX,DWORD [8+EBP]
+    40 00000008 80 3A 00                        	CMP	BYTE [EDX],0
+    41 0000000B 74 07                           	JE	L7
+    42 0000000D                                 L5:
+    43 0000000D 40                              	INC	EAX
+    44 0000000E 80 3C 10 00                     	CMP	BYTE [EAX+EDX*1],0
+    45 00000012 75 F9                           	JNE	L5
+    46 00000014                                 L7:
+    47 00000014 5D                              	POP	EBP
+    48 00000015 C3                              	RET
+    49 00000016                                 _nc_ip:
+    50 00000016 55                              	PUSH	EBP
+    51 00000017 89 E5                           	MOV	EBP,ESP
+    52 00000019 53                              	PUSH	EBX
+    53 0000001A 83 EC 20                        	SUB	ESP,32
+    54 0000001D FF 75 0C                        	PUSH	DWORD [12+EBP]
+    55 00000020 8D 5D DC                        	LEA	EBX,DWORD [-36+EBP]
+    56 00000023 53                              	PUSH	EBX
+    57 00000024 E8 [00000000]                   	CALL	_net_ip_str
+    58 00000029 53                              	PUSH	EBX
+    59 0000002A FF 75 08                        	PUSH	DWORD [8+EBP]
+    60 0000002D E8 [00000000]                   	CALL	_cons_putstr0
+    61 00000032 8B 5D FC                        	MOV	EBX,DWORD [-4+EBP]
+    62 00000035 C9                              	LEAVE
+    63 00000036 C3                              	RET
+    64                                          [SECTION .data]
+    65 00000000                                 	ALIGNB	16
+    66 00000000                                 _buf.0:
+    67 00000000 00 00 00 00 00 00 00 00 00 00   	RESB	2048
        0000000A 00 00 00 00 00 00 00 00 00 00 
        00000014 00 00 00 00 00 00 00 00 00 00 
        0000001E 00 00 00 00 00 00 00 00 00 00 
@@ -268,10 +269,10 @@
        000007E4 00 00 00 00 00 00 00 00 00 00 
        000007EE 00 00 00 00 00 00 00 00 00 00 
        000007F8 00 00 00 00 00 00 00 00 
-    67                                          [SECTION .data]
-    68 00000800                                 	ALIGNB	16
-    69 00000800                                 _out.1:
-    70 00000800 00 00 00 00 00 00 00 00 00 00   	RESB	1200
+    68                                          [SECTION .data]
+    69 00000800                                 	ALIGNB	16
+    70 00000800                                 _out.1:
+    71 00000800 00 00 00 00 00 00 00 00 00 00   	RESB	1200
        0000080A 00 00 00 00 00 00 00 00 00 00 
        00000814 00 00 00 00 00 00 00 00 00 00 
        0000081E 00 00 00 00 00 00 00 00 00 00 
@@ -391,395 +392,396 @@
        00000C92 00 00 00 00 00 00 00 00 00 00 
        00000C9C 00 00 00 00 00 00 00 00 00 00 
        00000CA6 00 00 00 00 00 00 00 00 00 00 
-    71                                          [SECTION .data]
-    72 00000CB0                                 LC0:
-    73 00000CB0 0A 5B 4E 45 54 5D 20 73 65 6C   	DB	0x0A,"[NET] self-test",0x0A,0x00
+    72                                          [SECTION .data]
+    73 00000CB0                                 LC0:
+    74 00000CB0 0A 5B 4E 45 54 5D 20 73 65 6C   	DB	0x0A,"[NET] self-test",0x0A,0x00
        00000CBA 66 2D 74 65 73 74 0A 00 
-    74 00000CC2                                 LC1:
-    75 00000CC2 20 20 6E 6F 20 6E 65 74 77 6F   	DB	"  no network device",0x0A,0x0A,0x00
+    75 00000CC2                                 LC1:
+    76 00000CC2 20 20 6E 6F 20 6E 65 74 77 6F   	DB	"  no network device",0x0A,0x0A,0x00
        00000CCC 72 6B 20 64 65 76 69 63 65 0A 
        00000CD6 0A 00 
-    76 00000CD8                                 LC22:
-    77 00000CD8 5B 4E 45 54 5D 20 64 6F 6E 65   	DB	"[NET] done",0x0A,0x0A,0x00
+    77 00000CD8                                 LC22:
+    78 00000CD8 5B 4E 45 54 5D 20 64 6F 6E 65   	DB	"[NET] done",0x0A,0x0A,0x00
        00000CE2 0A 0A 00 
-    78 00000CE5                                 LC2:
-    79 00000CE5 20 20 6C 6F 63 61 6C 20 69 70   	DB	"  local ip  : ",0x00
+    79 00000CE5                                 LC2:
+    80 00000CE5 20 20 6C 6F 63 61 6C 20 69 70   	DB	"  local ip  : ",0x00
        00000CEF 20 20 3A 20 00 
-    80 00000CF4                                 LC3:
-    81 00000CF4 0A 20 20 67 61 74 65 77 61 79   	DB	0x0A,"  gateway   : ",0x00
+    81 00000CF4                                 LC3:
+    82 00000CF4 0A 20 20 67 61 74 65 77 61 79   	DB	0x0A,"  gateway   : ",0x00
        00000CFE 20 20 20 3A 20 00 
-    82 00000D04                                 LC4:
-    83 00000D04 0A 20 20 64 6E 73 20 20 20 20   	DB	0x0A,"  dns       : ",0x00
+    83 00000D04                                 LC4:
+    84 00000D04 0A 20 20 64 6E 73 20 20 20 20   	DB	0x0A,"  dns       : ",0x00
        00000D0E 20 20 20 3A 20 00 
-    84 00000D14                                 LC5:
-    85 00000D14 0A 00                           	DB	0x0A,0x00
-    86 00000D16                                 LC6:
-    87 00000D16 20 20 70 69 6E 67 20 67 77 20   	DB	"  ping gw   : ",0x00
+    85 00000D14                                 LC5:
+    86 00000D14 0A 00                           	DB	0x0A,0x00
+    87 00000D16                                 LC6:
+    88 00000D16 20 20 70 69 6E 67 20 67 77 20   	DB	"  ping gw   : ",0x00
        00000D20 20 20 3A 20 00 
-    88 00000D25                                 LC7:
-    89 00000D25 6F 6B 20 00                     	DB	"ok ",0x00
-    90 00000D29                                 LC8:
-    91 00000D29 20 6D 73 0A 00                  	DB	" ms",0x0A,0x00
-    92 00000D2E                                 LC10:
-    93 00000D2E 20 20 64 6E 73 20 6C 6F 6F 6B   	DB	"  dns lookup: example.com = ",0x00
+    89 00000D25                                 LC7:
+    90 00000D25 6F 6B 20 00                     	DB	"ok ",0x00
+    91 00000D29                                 LC8:
+    92 00000D29 20 6D 73 0A 00                  	DB	" ms",0x0A,0x00
+    93 00000D2E                                 LC10:
+    94 00000D2E 20 20 64 6E 73 20 6C 6F 6F 6B   	DB	"  dns lookup: example.com = ",0x00
        00000D38 75 70 3A 20 65 78 61 6D 70 6C 
        00000D42 65 2E 63 6F 6D 20 3D 20 00 
-    94 00000D4B                                 LC11:
-    95 00000D4B 65 78 61 6D 70 6C 65 2E 63 6F   	DB	"example.com",0x00
+    95 00000D4B                                 LC11:
+    96 00000D4B 65 78 61 6D 70 6C 65 2E 63 6F   	DB	"example.com",0x00
        00000D55 6D 00 
-    96 00000D57                                 LC12:
-    97 00000D57 20 20 68 74 74 70 20 20 20 20   	DB	"  http      : example.com -> ",0x00
+    97 00000D57                                 LC12:
+    98 00000D57 20 20 68 74 74 70 20 20 20 20   	DB	"  http      : example.com -> ",0x00
        00000D61 20 20 3A 20 65 78 61 6D 70 6C 
        00000D6B 65 2E 63 6F 6D 20 2D 3E 20 00 
-    98 00000D75                                 LC13:
-    99 00000D75 2F 00                           	DB	"/",0x00
-   100 00000D77                                 LC14:
-   101 00000D77 20 62 79 74 65 73 0A 00         	DB	" bytes",0x0A,0x00
-   102 00000D7F                                 LC15:
-   103 00000D7F 20 20 73 6D 62 20 70 72 6F 62   	DB	"  smb probe : 10.0.2.2:445 -> ",0x00
+    99 00000D75                                 LC13:
+   100 00000D75 2F 00                           	DB	"/",0x00
+   101 00000D77                                 LC14:
+   102 00000D77 20 62 79 74 65 73 0A 00         	DB	" bytes",0x0A,0x00
+   103 00000D7F                                 LC15:
+   104 00000D7F 20 20 73 6D 62 20 70 72 6F 62   	DB	"  smb probe : 10.0.2.2:445 -> ",0x00
        00000D89 65 20 3A 20 31 30 2E 30 2E 32 
        00000D93 2E 32 3A 34 34 35 20 2D 3E 20 
        00000D9D 00 
-   104 00000D9E                                 LC16:
-   105 00000D9E 31 30 2E 30 2E 32 2E 32 00      	DB	"10.0.2.2",0x00
-   106 00000DA7                                 LC17:
-   107 00000DA7 6F 6B 0A 00                     	DB	"ok",0x0A,0x00
-   108 00000DAB                                 LC20:
-   109 00000DAB 20 20 66 74 70 20 20 20 20 20   	DB	"  ftp       : ftp.gnu.org LIST -> ",0x00
+   105 00000D9E                                 LC16:
+   106 00000D9E 31 30 2E 30 2E 32 2E 32 00      	DB	"10.0.2.2",0x00
+   107 00000DA7                                 LC17:
+   108 00000DA7 6F 6B 0A 00                     	DB	"ok",0x0A,0x00
+   109 00000DAB                                 LC20:
+   110 00000DAB 20 20 66 74 70 20 20 20 20 20   	DB	"  ftp       : ftp.gnu.org LIST -> ",0x00
        00000DB5 20 20 3A 20 66 74 70 2E 67 6E 
        00000DBF 75 2E 6F 72 67 20 4C 49 53 54 
        00000DC9 20 2D 3E 20 00 
-   110 00000DCE                                 LC21:
-   111 00000DCE 66 74 70 2E 67 6E 75 2E 6F 72   	DB	"ftp.gnu.org",0x00
+   111 00000DCE                                 LC21:
+   112 00000DCE 66 74 70 2E 67 6E 75 2E 6F 72   	DB	"ftp.gnu.org",0x00
        00000DD8 67 00 
-   112 00000DDA                                 LC18:
-   113 00000DDA 6E 6F 20 28 00                  	DB	"no (",0x00
-   114 00000DDF                                 LC19:
-   115 00000DDF 29 0A 00                        	DB	")",0x0A,0x00
-   116 00000DE2                                 LC9:
-   117 00000DE2 66 61 69 6C 0A 00               	DB	"fail",0x0A,0x00
-   118                                          [SECTION .text]
-   119 00000037                                 	GLOBAL	_netcheck_task
-   120 00000037                                 _netcheck_task:
-   121 00000037 55                              	PUSH	EBP
-   122 00000038 89 E5                           	MOV	EBP,ESP
-   123 0000003A 57                              	PUSH	EDI
-   124 0000003B 56                              	PUSH	ESI
-   125 0000003C 31 F6                           	XOR	ESI,ESI
-   126 0000003E 53                              	PUSH	EBX
-   127 0000003F 83 EC 4C                        	SUB	ESP,76
-   128 00000042 E8 [00000000]                   	CALL	_task_now
-   129 00000047 89 C7                           	MOV	EDI,EAX
-   130 00000049 E8 [00000000]                   	CALL	_timer_alloc
-   131 0000004E 89 C3                           	MOV	EBX,EAX
-   132 00000050 6A 01                           	PUSH	1
-   133 00000052 8D 47 10                        	LEA	EAX,DWORD [16+EDI]
-   134 00000055 50                              	PUSH	EAX
-   135 00000056 53                              	PUSH	EBX
-   136 00000057 E8 [00000000]                   	CALL	_timer_init
-   137 0000005C 68 00000BB8                     	PUSH	3000
-   138 00000061 53                              	PUSH	EBX
-   139 00000062 E8 [00000000]                   	CALL	_timer_settime
-   140 00000067 83 C4 14                        	ADD	ESP,20
-   141 0000006A                                 L10:
-   142 0000006A 8D 5F 10                        	LEA	EBX,DWORD [16+EDI]
-   143 0000006D E8 [00000000]                   	CALL	_io_cli
-   144 00000072 53                              	PUSH	EBX
-   145 00000073 E8 [00000000]                   	CALL	_fifo32_status
-   146 00000078 5A                              	POP	EDX
-   147 00000079 85 C0                           	TEST	EAX,EAX
-   148 0000007B 75 0E                           	JNE	L13
-   149 0000007D 57                              	PUSH	EDI
-   150 0000007E E8 [00000000]                   	CALL	_task_sleep
-   151 00000083 E8 [00000000]                   	CALL	_io_sti
-   152 00000088 58                              	POP	EAX
-   153 00000089 EB DF                           	JMP	L10
-   154 0000008B                                 L13:
-   155 0000008B 53                              	PUSH	EBX
-   156 0000008C E8 [00000000]                   	CALL	_fifo32_get
-   157 00000091 E8 [00000000]                   	CALL	_io_sti
-   158 00000096 58                              	POP	EAX
-   159 00000097 83 7D 10 00                     	CMP	DWORD [16+EBP],0
-   160 0000009B 74 09                           	JE	L14
-   161 0000009D 8B 45 10                        	MOV	EAX,DWORD [16+EBP]
-   162 000000A0 8B B0 000000A4                  	MOV	ESI,DWORD [164+EAX]
-   163 000000A6                                 L14:
-   164 000000A6 85 F6                           	TEST	ESI,ESI
-   165 000000A8 0F 84 000002B6                  	JE	L16
-   166 000000AE 68 [00000CB0]                   	PUSH	LC0
-   167 000000B3 56                              	PUSH	ESI
-   168 000000B4 E8 [00000000]                   	CALL	_cons_putstr0
-   169 000000B9 59                              	POP	ECX
-   170 000000BA 5B                              	POP	EBX
-   171 000000BB 83 3D [00000000] 00             	CMP	DWORD [_net_ready],0
-   172 000000C2 75 23                           	JNE	L19
-   173 000000C4 68 [00000CC2]                   	PUSH	LC1
-   174 000000C9 56                              	PUSH	ESI
-   175 000000CA E8 [00000000]                   	CALL	_cons_putstr0
-   176 000000CF 58                              	POP	EAX
-   177 000000D0 5A                              	POP	EDX
-   178 000000D1                                 L20:
-   179 000000D1 68 [00000CD8]                   	PUSH	LC22
-   180 000000D6 56                              	PUSH	ESI
-   181 000000D7 E8 [00000000]                   	CALL	_cons_putstr0
-   182 000000DC 5A                              	POP	EDX
-   183 000000DD 59                              	POP	ECX
-   184 000000DE                                 L31:
-   185 000000DE 57                              	PUSH	EDI
-   186 000000DF E8 [00000000]                   	CALL	_task_sleep
-   187 000000E4 58                              	POP	EAX
-   188 000000E5 EB F7                           	JMP	L31
-   189 000000E7                                 L19:
-   190 000000E7 68 [00000CE5]                   	PUSH	LC2
-   191 000000EC 56                              	PUSH	ESI
-   192 000000ED E8 [00000000]                   	CALL	_cons_putstr0
-   193 000000F2 FF 35 [00000000]                	PUSH	DWORD [_net_ip]
-   194 000000F8 56                              	PUSH	ESI
-   195 000000F9 E8 FFFFFF18                     	CALL	_nc_ip
-   196 000000FE 68 [00000CF4]                   	PUSH	LC3
-   197 00000103 56                              	PUSH	ESI
-   198 00000104 E8 [00000000]                   	CALL	_cons_putstr0
-   199 00000109 FF 35 [00000000]                	PUSH	DWORD [_net_gw]
-   200 0000010F 56                              	PUSH	ESI
-   201 00000110 E8 FFFFFF01                     	CALL	_nc_ip
-   202 00000115 83 C4 20                        	ADD	ESP,32
-   203 00000118 68 [00000D04]                   	PUSH	LC4
-   204 0000011D 56                              	PUSH	ESI
-   205 0000011E E8 [00000000]                   	CALL	_cons_putstr0
-   206 00000123 FF 35 [00000000]                	PUSH	DWORD [_net_dns]
-   207 00000129 56                              	PUSH	ESI
-   208 0000012A E8 FFFFFEE7                     	CALL	_nc_ip
-   209 0000012F 68 [00000D14]                   	PUSH	LC5
-   210 00000134 56                              	PUSH	ESI
-   211 00000135 E8 [00000000]                   	CALL	_cons_putstr0
-   212 0000013A 8D 45 B0                        	LEA	EAX,DWORD [-80+EBP]
-   213 0000013D 50                              	PUSH	EAX
-   214 0000013E 68 000004B0                     	PUSH	1200
-   215 00000143 FF 35 [00000000]                	PUSH	DWORD [_net_gw]
-   216 00000149 C7 45 B0 00000000               	MOV	DWORD [-80+EBP],0
-   217 00000150 E8 [00000000]                   	CALL	_net_ping
-   218 00000155 83 C4 24                        	ADD	ESP,36
-   219 00000158 89 C3                           	MOV	EBX,EAX
-   220 0000015A 68 [00000D16]                   	PUSH	LC6
-   221 0000015F 56                              	PUSH	ESI
-   222 00000160 E8 [00000000]                   	CALL	_cons_putstr0
-   223 00000165 85 DB                           	TEST	EBX,EBX
-   224 00000167 59                              	POP	ECX
-   225 00000168 58                              	POP	EAX
-   226 00000169 0F 84 000001E3                  	JE	L21
-   227 0000016F 68 [00000D25]                   	PUSH	LC7
-   228 00000174 56                              	PUSH	ESI
-   229 00000175 E8 [00000000]                   	CALL	_cons_putstr0
-   230 0000017A FF 75 B0                        	PUSH	DWORD [-80+EBP]
-   231 0000017D 56                              	PUSH	ESI
-   232 0000017E E8 [00000000]                   	CALL	_cons_putnum
-   233 00000183 68 [00000D29]                   	PUSH	LC8
-   234 00000188 56                              	PUSH	ESI
-   235 00000189 E8 [00000000]                   	CALL	_cons_putstr0
-   236 0000018E 83 C4 18                        	ADD	ESP,24
-   237 00000191                                 L22:
-   238 00000191 68 [00000D2E]                   	PUSH	LC10
-   239 00000196 56                              	PUSH	ESI
-   240 00000197 C7 45 AC 00000000               	MOV	DWORD [-84+EBP],0
-   241 0000019E E8 [00000000]                   	CALL	_cons_putstr0
-   242 000001A3 8D 45 AC                        	LEA	EAX,DWORD [-84+EBP]
-   243 000001A6 50                              	PUSH	EAX
-   244 000001A7 68 [00000D4B]                   	PUSH	LC11
-   245 000001AC E8 [00000000]                   	CALL	_net_resolve
-   246 000001B1 83 C4 10                        	ADD	ESP,16
-   247 000001B4 85 C0                           	TEST	EAX,EAX
-   248 000001B6 0F 84 00000184                  	JE	L23
-   249 000001BC FF 75 AC                        	PUSH	DWORD [-84+EBP]
-   250 000001BF 56                              	PUSH	ESI
-   251 000001C0 E8 FFFFFE51                     	CALL	_nc_ip
-   252 000001C5 68 [00000D14]                   	PUSH	LC5
-   253 000001CA 56                              	PUSH	ESI
-   254 000001CB E8 [00000000]                   	CALL	_cons_putstr0
-   255 000001D0 83 C4 10                        	ADD	ESP,16
-   256 000001D3                                 L24:
-   257 000001D3 68 [00000D57]                   	PUSH	LC12
-   258 000001D8 56                              	PUSH	ESI
-   259 000001D9 C7 45 A8 00000000               	MOV	DWORD [-88+EBP],0
-   260 000001E0 E8 [00000000]                   	CALL	_cons_putstr0
-   261 000001E5 8D 45 A8                        	LEA	EAX,DWORD [-88+EBP]
-   262 000001E8 50                              	PUSH	EAX
-   263 000001E9 68 000007FF                     	PUSH	2047
-   264 000001EE 68 [00000000]                   	PUSH	_buf.0
-   265 000001F3 6A 50                           	PUSH	80
-   266 000001F5 FF 75 AC                        	PUSH	DWORD [-84+EBP]
-   267 000001F8 68 [00000D75]                   	PUSH	LC13
-   268 000001FD 68 [00000D4B]                   	PUSH	LC11
-   269 00000202 E8 [00000000]                   	CALL	_net_http
-   270 00000207 83 C4 24                        	ADD	ESP,36
-   271 0000020A 85 C0                           	TEST	EAX,EAX
-   272 0000020C 0F 84 0000011C                  	JE	L25
-   273 00000212 83 7D A8 00                     	CMP	DWORD [-88+EBP],0
-   274 00000216 0F 8E 00000112                  	JLE	L25
-   275 0000021C 68 [00000D25]                   	PUSH	LC7
-   276 00000221 56                              	PUSH	ESI
-   277 00000222 E8 [00000000]                   	CALL	_cons_putstr0
-   278 00000227 FF 75 A8                        	PUSH	DWORD [-88+EBP]
-   279 0000022A 56                              	PUSH	ESI
-   280 0000022B E8 [00000000]                   	CALL	_cons_putnum
-   281 00000230 68 [00000D77]                   	PUSH	LC14
-   282 00000235 56                              	PUSH	ESI
-   283 00000236 E8 [00000000]                   	CALL	_cons_putstr0
-   284 0000023B 83 C4 18                        	ADD	ESP,24
-   285 0000023E                                 L26:
-   286 0000023E 68 [00000D7F]                   	PUSH	LC15
-   287 00000243 8D 5D B4                        	LEA	EBX,DWORD [-76+EBP]
-   288 00000246 56                              	PUSH	ESI
-   289 00000247 E8 [00000000]                   	CALL	_cons_putstr0
-   290 0000024C 6A 3F                           	PUSH	63
-   291 0000024E 53                              	PUSH	EBX
-   292 0000024F 68 0000044C                     	PUSH	1100
-   293 00000254 68 [00000800]                   	PUSH	_out.1
-   294 00000259 68 [00000D9E]                   	PUSH	LC16
-   295 0000025E C6 05 [00000800] 00             	MOV	BYTE [_out.1],0
-   296 00000265 C6 45 B4 00                     	MOV	BYTE [-76+EBP],0
-   297 00000269 E8 [00000000]                   	CALL	_smb_probe
-   298 0000026E 83 C4 1C                        	ADD	ESP,28
-   299 00000271 85 C0                           	TEST	EAX,EAX
-   300 00000273 0F 84 00000090                  	JE	L27
-   301 00000279 68 [00000DA7]                   	PUSH	LC17
-   302 0000027E 56                              	PUSH	ESI
-   303 0000027F E8 [00000000]                   	CALL	_cons_putstr0
-   304 00000284 5B                              	POP	EBX
-   305 00000285 58                              	POP	EAX
-   306 00000286                                 L28:
-   307 00000286 68 [00000DAB]                   	PUSH	LC20
-   308 0000028B 8D 5D B4                        	LEA	EBX,DWORD [-76+EBP]
-   309 0000028E 56                              	PUSH	ESI
-   310 0000028F E8 [00000000]                   	CALL	_cons_putstr0
-   311 00000294 6A 3F                           	PUSH	63
-   312 00000296 53                              	PUSH	EBX
-   313 00000297 68 0000044C                     	PUSH	1100
-   314 0000029C 68 [00000800]                   	PUSH	_out.1
-   315 000002A1 6A 00                           	PUSH	0
-   316 000002A3 68 [00000DCE]                   	PUSH	LC21
-   317 000002A8 C6 05 [00000800] 00             	MOV	BYTE [_out.1],0
-   318 000002AF C6 45 B4 00                     	MOV	BYTE [-76+EBP],0
-   319 000002B3 E8 [00000000]                   	CALL	_ftp_list_dir
-   320 000002B8 83 C4 20                        	ADD	ESP,32
-   321 000002BB 85 C0                           	TEST	EAX,EAX
-   322 000002BD 74 31                           	JE	L29
-   323 000002BF 68 [00000D25]                   	PUSH	LC7
-   324 000002C4 56                              	PUSH	ESI
-   325 000002C5 E8 [00000000]                   	CALL	_cons_putstr0
-   326 000002CA 68 [00000800]                   	PUSH	_out.1
-   327 000002CF E8 FFFFFD2C                     	CALL	_nc_len
-   328 000002D4 89 04 24                        	MOV	DWORD [ESP],EAX
-   329 000002D7 56                              	PUSH	ESI
-   330 000002D8 E8 [00000000]                   	CALL	_cons_putnum
-   331 000002DD 68 [00000D77]                   	PUSH	LC14
-   332 000002E2                                 L34:
-   333 000002E2 56                              	PUSH	ESI
-   334 000002E3 E8 [00000000]                   	CALL	_cons_putstr0
-   335 000002E8 83 C4 18                        	ADD	ESP,24
-   336 000002EB E9 FFFFFDE1                     	JMP	L20
-   337 000002F0                                 L29:
-   338 000002F0 68 [00000DDA]                   	PUSH	LC18
-   339 000002F5 56                              	PUSH	ESI
-   340 000002F6 E8 [00000000]                   	CALL	_cons_putstr0
-   341 000002FB 53                              	PUSH	EBX
-   342 000002FC 56                              	PUSH	ESI
-   343 000002FD E8 [00000000]                   	CALL	_cons_putstr0
-   344 00000302 68 [00000DDF]                   	PUSH	LC19
-   345 00000307 EB D9                           	JMP	L34
-   346 00000309                                 L27:
-   347 00000309 68 [00000DDA]                   	PUSH	LC18
-   348 0000030E 56                              	PUSH	ESI
-   349 0000030F E8 [00000000]                   	CALL	_cons_putstr0
-   350 00000314 53                              	PUSH	EBX
-   351 00000315 56                              	PUSH	ESI
-   352 00000316 E8 [00000000]                   	CALL	_cons_putstr0
-   353 0000031B 68 [00000DDF]                   	PUSH	LC19
-   354 00000320 56                              	PUSH	ESI
-   355 00000321 E8 [00000000]                   	CALL	_cons_putstr0
-   356 00000326 83 C4 18                        	ADD	ESP,24
-   357 00000329 E9 FFFFFF58                     	JMP	L28
-   358 0000032E                                 L25:
-   359 0000032E 68 [00000DE2]                   	PUSH	LC9
-   360 00000333 56                              	PUSH	ESI
-   361 00000334 E8 [00000000]                   	CALL	_cons_putstr0
-   362 00000339 58                              	POP	EAX
-   363 0000033A 5A                              	POP	EDX
-   364 0000033B E9 FFFFFEFE                     	JMP	L26
-   365 00000340                                 L23:
-   366 00000340 68 [00000DE2]                   	PUSH	LC9
-   367 00000345 56                              	PUSH	ESI
-   368 00000346 E8 [00000000]                   	CALL	_cons_putstr0
-   369 0000034B 59                              	POP	ECX
-   370 0000034C 5B                              	POP	EBX
-   371 0000034D E9 FFFFFE81                     	JMP	L24
-   372 00000352                                 L21:
-   373 00000352 68 [00000DE2]                   	PUSH	LC9
-   374 00000357 56                              	PUSH	ESI
-   375 00000358 E8 [00000000]                   	CALL	_cons_putstr0
-   376 0000035D 58                              	POP	EAX
-   377 0000035E 5A                              	POP	EDX
-   378 0000035F E9 FFFFFE2D                     	JMP	L22
-   379 00000364                                 L16:
-   380 00000364 57                              	PUSH	EDI
-   381 00000365 E8 [00000000]                   	CALL	_task_sleep
-   382 0000036A 5E                              	POP	ESI
-   383 0000036B EB F7                           	JMP	L16
-   384                                          [SECTION .data]
-   385 00000DE8                                 LC23:
-   386 00000DE8 6E 65 74 63 68 65 63 6B 00      	DB	"netcheck",0x00
-   387                                          [SECTION .text]
-   388 0000036D                                 	GLOBAL	_netcheck_start
-   389 0000036D                                 _netcheck_start:
-   390 0000036D 55                              	PUSH	EBP
-   391 0000036E 89 E5                           	MOV	EBP,ESP
-   392 00000370 56                              	PUSH	ESI
-   393 00000371 53                              	PUSH	EBX
-   394 00000372 E8 [00000000]                   	CALL	_task_alloc
-   395 00000377 89 C6                           	MOV	ESI,EAX
-   396 00000379 85 C0                           	TEST	EAX,EAX
-   397 0000037B 0F 84 000000B3                  	JE	L35
-   398 00000381 68 00000200                     	PUSH	512
-   399 00000386 68 003C0000                     	PUSH	3932160
-   400 0000038B E8 [00000000]                   	CALL	_memman_alloc_4k
-   401 00000390 68 00010000                     	PUSH	65536
-   402 00000395 68 003C0000                     	PUSH	3932160
-   403 0000039A 89 C3                           	MOV	EBX,EAX
-   404 0000039C E8 [00000000]                   	CALL	_memman_alloc_4k
-   405 000003A1 C7 46 4C [00000037]             	MOV	DWORD [76+ESI],_netcheck_task
-   406 000003A8 89 86 000000AC                  	MOV	DWORD [172+ESI],EAX
-   407 000003AE 05 0000FFF0                     	ADD	EAX,65520
-   408 000003B3 89 46 64                        	MOV	DWORD [100+ESI],EAX
-   409 000003B6 8D 46 10                        	LEA	EAX,DWORD [16+ESI]
-   410 000003B9 C7 46 74 00000008               	MOV	DWORD [116+ESI],8
-   411 000003C0 C7 46 78 00000010               	MOV	DWORD [120+ESI],16
-   412 000003C7 C7 46 7C 00000008               	MOV	DWORD [124+ESI],8
-   413 000003CE C7 86 00000080 00000008         	MOV	DWORD [128+ESI],8
-   414 000003D8 C7 86 00000084 00000008         	MOV	DWORD [132+ESI],8
-   415 000003E2 C7 86 00000088 00000008         	MOV	DWORD [136+ESI],8
-   416 000003EC 56                              	PUSH	ESI
-   417 000003ED 53                              	PUSH	EBX
-   418 000003EE 68 00000080                     	PUSH	128
-   419 000003F3 50                              	PUSH	EAX
-   420 000003F4 E8 [00000000]                   	CALL	_fifo32_init
-   421 000003F9 8D 86 000000BE                  	LEA	EAX,DWORD [190+ESI]
-   422 000003FF 83 C4 20                        	ADD	ESP,32
-   423 00000402 68 [00000DE8]                   	PUSH	LC23
-   424 00000407 50                              	PUSH	EAX
-   425 00000408 E8 [00000000]                   	CALL	_setname
-   426 0000040D 8B 46 64                        	MOV	EAX,DWORD [100+ESI]
-   427 00000410 C7 40 04 00000000               	MOV	DWORD [4+EAX],0
-   428 00000417 8B 46 64                        	MOV	EAX,DWORD [100+ESI]
-   429 0000041A C7 40 08 00000000               	MOV	DWORD [8+EAX],0
-   430 00000421 8B 56 64                        	MOV	EDX,DWORD [100+ESI]
-   431 00000424 8B 45 08                        	MOV	EAX,DWORD [8+EBP]
-   432 00000427 89 42 0C                        	MOV	DWORD [12+EDX],EAX
-   433 0000042A 6A 02                           	PUSH	2
-   434 0000042C 6A 02                           	PUSH	2
-   435 0000042E 56                              	PUSH	ESI
-   436 0000042F E8 [00000000]                   	CALL	_task_run
-   437 00000434                                 L35:
-   438 00000434 8D 65 F8                        	LEA	ESP,DWORD [-8+EBP]
-   439 00000437 5B                              	POP	EBX
-   440 00000438 5E                              	POP	ESI
-   441 00000439 5D                              	POP	EBP
-   442 0000043A C3                              	RET
+   113 00000DDA                                 LC18:
+   114 00000DDA 6E 6F 20 28 00                  	DB	"no (",0x00
+   115 00000DDF                                 LC19:
+   116 00000DDF 29 0A 00                        	DB	")",0x0A,0x00
+   117 00000DE2                                 LC9:
+   118 00000DE2 66 61 69 6C 0A 00               	DB	"fail",0x0A,0x00
+   119                                          [SECTION .text]
+   120 00000037                                 	GLOBAL	_netcheck_task
+   121 00000037                                 _netcheck_task:
+   122 00000037 55                              	PUSH	EBP
+   123 00000038 89 E5                           	MOV	EBP,ESP
+   124 0000003A 57                              	PUSH	EDI
+   125 0000003B 56                              	PUSH	ESI
+   126 0000003C 31 F6                           	XOR	ESI,ESI
+   127 0000003E 53                              	PUSH	EBX
+   128 0000003F 83 EC 4C                        	SUB	ESP,76
+   129 00000042 E8 [00000000]                   	CALL	_task_fpu_restore_now
+   130 00000047 E8 [00000000]                   	CALL	_task_now
+   131 0000004C 89 C7                           	MOV	EDI,EAX
+   132 0000004E E8 [00000000]                   	CALL	_timer_alloc
+   133 00000053 89 C3                           	MOV	EBX,EAX
+   134 00000055 6A 01                           	PUSH	1
+   135 00000057 8D 47 10                        	LEA	EAX,DWORD [16+EDI]
+   136 0000005A 50                              	PUSH	EAX
+   137 0000005B 53                              	PUSH	EBX
+   138 0000005C E8 [00000000]                   	CALL	_timer_init
+   139 00000061 68 00000BB8                     	PUSH	3000
+   140 00000066 53                              	PUSH	EBX
+   141 00000067 E8 [00000000]                   	CALL	_timer_settime
+   142 0000006C 83 C4 14                        	ADD	ESP,20
+   143 0000006F                                 L10:
+   144 0000006F 8D 5F 10                        	LEA	EBX,DWORD [16+EDI]
+   145 00000072 E8 [00000000]                   	CALL	_io_cli
+   146 00000077 53                              	PUSH	EBX
+   147 00000078 E8 [00000000]                   	CALL	_fifo32_status
+   148 0000007D 5A                              	POP	EDX
+   149 0000007E 85 C0                           	TEST	EAX,EAX
+   150 00000080 75 0E                           	JNE	L13
+   151 00000082 57                              	PUSH	EDI
+   152 00000083 E8 [00000000]                   	CALL	_task_sleep
+   153 00000088 E8 [00000000]                   	CALL	_io_sti
+   154 0000008D 58                              	POP	EAX
+   155 0000008E EB DF                           	JMP	L10
+   156 00000090                                 L13:
+   157 00000090 53                              	PUSH	EBX
+   158 00000091 E8 [00000000]                   	CALL	_fifo32_get
+   159 00000096 E8 [00000000]                   	CALL	_io_sti
+   160 0000009B 58                              	POP	EAX
+   161 0000009C 83 7D 10 00                     	CMP	DWORD [16+EBP],0
+   162 000000A0 74 09                           	JE	L14
+   163 000000A2 8B 45 10                        	MOV	EAX,DWORD [16+EBP]
+   164 000000A5 8B B0 000000A4                  	MOV	ESI,DWORD [164+EAX]
+   165 000000AB                                 L14:
+   166 000000AB 85 F6                           	TEST	ESI,ESI
+   167 000000AD 0F 84 000002B6                  	JE	L16
+   168 000000B3 68 [00000CB0]                   	PUSH	LC0
+   169 000000B8 56                              	PUSH	ESI
+   170 000000B9 E8 [00000000]                   	CALL	_cons_putstr0
+   171 000000BE 59                              	POP	ECX
+   172 000000BF 5B                              	POP	EBX
+   173 000000C0 83 3D [00000000] 00             	CMP	DWORD [_net_ready],0
+   174 000000C7 75 23                           	JNE	L19
+   175 000000C9 68 [00000CC2]                   	PUSH	LC1
+   176 000000CE 56                              	PUSH	ESI
+   177 000000CF E8 [00000000]                   	CALL	_cons_putstr0
+   178 000000D4 58                              	POP	EAX
+   179 000000D5 5A                              	POP	EDX
+   180 000000D6                                 L20:
+   181 000000D6 68 [00000CD8]                   	PUSH	LC22
+   182 000000DB 56                              	PUSH	ESI
+   183 000000DC E8 [00000000]                   	CALL	_cons_putstr0
+   184 000000E1 5A                              	POP	EDX
+   185 000000E2 59                              	POP	ECX
+   186 000000E3                                 L31:
+   187 000000E3 57                              	PUSH	EDI
+   188 000000E4 E8 [00000000]                   	CALL	_task_sleep
+   189 000000E9 58                              	POP	EAX
+   190 000000EA EB F7                           	JMP	L31
+   191 000000EC                                 L19:
+   192 000000EC 68 [00000CE5]                   	PUSH	LC2
+   193 000000F1 56                              	PUSH	ESI
+   194 000000F2 E8 [00000000]                   	CALL	_cons_putstr0
+   195 000000F7 FF 35 [00000000]                	PUSH	DWORD [_net_ip]
+   196 000000FD 56                              	PUSH	ESI
+   197 000000FE E8 FFFFFF13                     	CALL	_nc_ip
+   198 00000103 68 [00000CF4]                   	PUSH	LC3
+   199 00000108 56                              	PUSH	ESI
+   200 00000109 E8 [00000000]                   	CALL	_cons_putstr0
+   201 0000010E FF 35 [00000000]                	PUSH	DWORD [_net_gw]
+   202 00000114 56                              	PUSH	ESI
+   203 00000115 E8 FFFFFEFC                     	CALL	_nc_ip
+   204 0000011A 83 C4 20                        	ADD	ESP,32
+   205 0000011D 68 [00000D04]                   	PUSH	LC4
+   206 00000122 56                              	PUSH	ESI
+   207 00000123 E8 [00000000]                   	CALL	_cons_putstr0
+   208 00000128 FF 35 [00000000]                	PUSH	DWORD [_net_dns]
+   209 0000012E 56                              	PUSH	ESI
+   210 0000012F E8 FFFFFEE2                     	CALL	_nc_ip
+   211 00000134 68 [00000D14]                   	PUSH	LC5
+   212 00000139 56                              	PUSH	ESI
+   213 0000013A E8 [00000000]                   	CALL	_cons_putstr0
+   214 0000013F 8D 45 B0                        	LEA	EAX,DWORD [-80+EBP]
+   215 00000142 50                              	PUSH	EAX
+   216 00000143 68 000004B0                     	PUSH	1200
+   217 00000148 FF 35 [00000000]                	PUSH	DWORD [_net_gw]
+   218 0000014E C7 45 B0 00000000               	MOV	DWORD [-80+EBP],0
+   219 00000155 E8 [00000000]                   	CALL	_net_ping
+   220 0000015A 83 C4 24                        	ADD	ESP,36
+   221 0000015D 89 C3                           	MOV	EBX,EAX
+   222 0000015F 68 [00000D16]                   	PUSH	LC6
+   223 00000164 56                              	PUSH	ESI
+   224 00000165 E8 [00000000]                   	CALL	_cons_putstr0
+   225 0000016A 85 DB                           	TEST	EBX,EBX
+   226 0000016C 59                              	POP	ECX
+   227 0000016D 58                              	POP	EAX
+   228 0000016E 0F 84 000001E3                  	JE	L21
+   229 00000174 68 [00000D25]                   	PUSH	LC7
+   230 00000179 56                              	PUSH	ESI
+   231 0000017A E8 [00000000]                   	CALL	_cons_putstr0
+   232 0000017F FF 75 B0                        	PUSH	DWORD [-80+EBP]
+   233 00000182 56                              	PUSH	ESI
+   234 00000183 E8 [00000000]                   	CALL	_cons_putnum
+   235 00000188 68 [00000D29]                   	PUSH	LC8
+   236 0000018D 56                              	PUSH	ESI
+   237 0000018E E8 [00000000]                   	CALL	_cons_putstr0
+   238 00000193 83 C4 18                        	ADD	ESP,24
+   239 00000196                                 L22:
+   240 00000196 68 [00000D2E]                   	PUSH	LC10
+   241 0000019B 56                              	PUSH	ESI
+   242 0000019C C7 45 AC 00000000               	MOV	DWORD [-84+EBP],0
+   243 000001A3 E8 [00000000]                   	CALL	_cons_putstr0
+   244 000001A8 8D 45 AC                        	LEA	EAX,DWORD [-84+EBP]
+   245 000001AB 50                              	PUSH	EAX
+   246 000001AC 68 [00000D4B]                   	PUSH	LC11
+   247 000001B1 E8 [00000000]                   	CALL	_net_resolve
+   248 000001B6 83 C4 10                        	ADD	ESP,16
+   249 000001B9 85 C0                           	TEST	EAX,EAX
+   250 000001BB 0F 84 00000184                  	JE	L23
+   251 000001C1 FF 75 AC                        	PUSH	DWORD [-84+EBP]
+   252 000001C4 56                              	PUSH	ESI
+   253 000001C5 E8 FFFFFE4C                     	CALL	_nc_ip
+   254 000001CA 68 [00000D14]                   	PUSH	LC5
+   255 000001CF 56                              	PUSH	ESI
+   256 000001D0 E8 [00000000]                   	CALL	_cons_putstr0
+   257 000001D5 83 C4 10                        	ADD	ESP,16
+   258 000001D8                                 L24:
+   259 000001D8 68 [00000D57]                   	PUSH	LC12
+   260 000001DD 56                              	PUSH	ESI
+   261 000001DE C7 45 A8 00000000               	MOV	DWORD [-88+EBP],0
+   262 000001E5 E8 [00000000]                   	CALL	_cons_putstr0
+   263 000001EA 8D 45 A8                        	LEA	EAX,DWORD [-88+EBP]
+   264 000001ED 50                              	PUSH	EAX
+   265 000001EE 68 000007FF                     	PUSH	2047
+   266 000001F3 68 [00000000]                   	PUSH	_buf.0
+   267 000001F8 6A 50                           	PUSH	80
+   268 000001FA FF 75 AC                        	PUSH	DWORD [-84+EBP]
+   269 000001FD 68 [00000D75]                   	PUSH	LC13
+   270 00000202 68 [00000D4B]                   	PUSH	LC11
+   271 00000207 E8 [00000000]                   	CALL	_net_http
+   272 0000020C 83 C4 24                        	ADD	ESP,36
+   273 0000020F 85 C0                           	TEST	EAX,EAX
+   274 00000211 0F 84 0000011C                  	JE	L25
+   275 00000217 83 7D A8 00                     	CMP	DWORD [-88+EBP],0
+   276 0000021B 0F 8E 00000112                  	JLE	L25
+   277 00000221 68 [00000D25]                   	PUSH	LC7
+   278 00000226 56                              	PUSH	ESI
+   279 00000227 E8 [00000000]                   	CALL	_cons_putstr0
+   280 0000022C FF 75 A8                        	PUSH	DWORD [-88+EBP]
+   281 0000022F 56                              	PUSH	ESI
+   282 00000230 E8 [00000000]                   	CALL	_cons_putnum
+   283 00000235 68 [00000D77]                   	PUSH	LC14
+   284 0000023A 56                              	PUSH	ESI
+   285 0000023B E8 [00000000]                   	CALL	_cons_putstr0
+   286 00000240 83 C4 18                        	ADD	ESP,24
+   287 00000243                                 L26:
+   288 00000243 68 [00000D7F]                   	PUSH	LC15
+   289 00000248 8D 5D B4                        	LEA	EBX,DWORD [-76+EBP]
+   290 0000024B 56                              	PUSH	ESI
+   291 0000024C E8 [00000000]                   	CALL	_cons_putstr0
+   292 00000251 6A 3F                           	PUSH	63
+   293 00000253 53                              	PUSH	EBX
+   294 00000254 68 0000044C                     	PUSH	1100
+   295 00000259 68 [00000800]                   	PUSH	_out.1
+   296 0000025E 68 [00000D9E]                   	PUSH	LC16
+   297 00000263 C6 05 [00000800] 00             	MOV	BYTE [_out.1],0
+   298 0000026A C6 45 B4 00                     	MOV	BYTE [-76+EBP],0
+   299 0000026E E8 [00000000]                   	CALL	_smb_probe
+   300 00000273 83 C4 1C                        	ADD	ESP,28
+   301 00000276 85 C0                           	TEST	EAX,EAX
+   302 00000278 0F 84 00000090                  	JE	L27
+   303 0000027E 68 [00000DA7]                   	PUSH	LC17
+   304 00000283 56                              	PUSH	ESI
+   305 00000284 E8 [00000000]                   	CALL	_cons_putstr0
+   306 00000289 5B                              	POP	EBX
+   307 0000028A 58                              	POP	EAX
+   308 0000028B                                 L28:
+   309 0000028B 68 [00000DAB]                   	PUSH	LC20
+   310 00000290 8D 5D B4                        	LEA	EBX,DWORD [-76+EBP]
+   311 00000293 56                              	PUSH	ESI
+   312 00000294 E8 [00000000]                   	CALL	_cons_putstr0
+   313 00000299 6A 3F                           	PUSH	63
+   314 0000029B 53                              	PUSH	EBX
+   315 0000029C 68 0000044C                     	PUSH	1100
+   316 000002A1 68 [00000800]                   	PUSH	_out.1
+   317 000002A6 6A 00                           	PUSH	0
+   318 000002A8 68 [00000DCE]                   	PUSH	LC21
+   319 000002AD C6 05 [00000800] 00             	MOV	BYTE [_out.1],0
+   320 000002B4 C6 45 B4 00                     	MOV	BYTE [-76+EBP],0
+   321 000002B8 E8 [00000000]                   	CALL	_ftp_list_dir
+   322 000002BD 83 C4 20                        	ADD	ESP,32
+   323 000002C0 85 C0                           	TEST	EAX,EAX
+   324 000002C2 74 31                           	JE	L29
+   325 000002C4 68 [00000D25]                   	PUSH	LC7
+   326 000002C9 56                              	PUSH	ESI
+   327 000002CA E8 [00000000]                   	CALL	_cons_putstr0
+   328 000002CF 68 [00000800]                   	PUSH	_out.1
+   329 000002D4 E8 FFFFFD27                     	CALL	_nc_len
+   330 000002D9 89 04 24                        	MOV	DWORD [ESP],EAX
+   331 000002DC 56                              	PUSH	ESI
+   332 000002DD E8 [00000000]                   	CALL	_cons_putnum
+   333 000002E2 68 [00000D77]                   	PUSH	LC14
+   334 000002E7                                 L34:
+   335 000002E7 56                              	PUSH	ESI
+   336 000002E8 E8 [00000000]                   	CALL	_cons_putstr0
+   337 000002ED 83 C4 18                        	ADD	ESP,24
+   338 000002F0 E9 FFFFFDE1                     	JMP	L20
+   339 000002F5                                 L29:
+   340 000002F5 68 [00000DDA]                   	PUSH	LC18
+   341 000002FA 56                              	PUSH	ESI
+   342 000002FB E8 [00000000]                   	CALL	_cons_putstr0
+   343 00000300 53                              	PUSH	EBX
+   344 00000301 56                              	PUSH	ESI
+   345 00000302 E8 [00000000]                   	CALL	_cons_putstr0
+   346 00000307 68 [00000DDF]                   	PUSH	LC19
+   347 0000030C EB D9                           	JMP	L34
+   348 0000030E                                 L27:
+   349 0000030E 68 [00000DDA]                   	PUSH	LC18
+   350 00000313 56                              	PUSH	ESI
+   351 00000314 E8 [00000000]                   	CALL	_cons_putstr0
+   352 00000319 53                              	PUSH	EBX
+   353 0000031A 56                              	PUSH	ESI
+   354 0000031B E8 [00000000]                   	CALL	_cons_putstr0
+   355 00000320 68 [00000DDF]                   	PUSH	LC19
+   356 00000325 56                              	PUSH	ESI
+   357 00000326 E8 [00000000]                   	CALL	_cons_putstr0
+   358 0000032B 83 C4 18                        	ADD	ESP,24
+   359 0000032E E9 FFFFFF58                     	JMP	L28
+   360 00000333                                 L25:
+   361 00000333 68 [00000DE2]                   	PUSH	LC9
+   362 00000338 56                              	PUSH	ESI
+   363 00000339 E8 [00000000]                   	CALL	_cons_putstr0
+   364 0000033E 58                              	POP	EAX
+   365 0000033F 5A                              	POP	EDX
+   366 00000340 E9 FFFFFEFE                     	JMP	L26
+   367 00000345                                 L23:
+   368 00000345 68 [00000DE2]                   	PUSH	LC9
+   369 0000034A 56                              	PUSH	ESI
+   370 0000034B E8 [00000000]                   	CALL	_cons_putstr0
+   371 00000350 59                              	POP	ECX
+   372 00000351 5B                              	POP	EBX
+   373 00000352 E9 FFFFFE81                     	JMP	L24
+   374 00000357                                 L21:
+   375 00000357 68 [00000DE2]                   	PUSH	LC9
+   376 0000035C 56                              	PUSH	ESI
+   377 0000035D E8 [00000000]                   	CALL	_cons_putstr0
+   378 00000362 58                              	POP	EAX
+   379 00000363 5A                              	POP	EDX
+   380 00000364 E9 FFFFFE2D                     	JMP	L22
+   381 00000369                                 L16:
+   382 00000369 57                              	PUSH	EDI
+   383 0000036A E8 [00000000]                   	CALL	_task_sleep
+   384 0000036F 5E                              	POP	ESI
+   385 00000370 EB F7                           	JMP	L16
+   386                                          [SECTION .data]
+   387 00000DE8                                 LC23:
+   388 00000DE8 6E 65 74 63 68 65 63 6B 00      	DB	"netcheck",0x00
+   389                                          [SECTION .text]
+   390 00000372                                 	GLOBAL	_netcheck_start
+   391 00000372                                 _netcheck_start:
+   392 00000372 55                              	PUSH	EBP
+   393 00000373 89 E5                           	MOV	EBP,ESP
+   394 00000375 56                              	PUSH	ESI
+   395 00000376 53                              	PUSH	EBX
+   396 00000377 E8 [00000000]                   	CALL	_task_alloc
+   397 0000037C 89 C6                           	MOV	ESI,EAX
+   398 0000037E 85 C0                           	TEST	EAX,EAX
+   399 00000380 0F 84 000000B3                  	JE	L35
+   400 00000386 68 00000200                     	PUSH	512
+   401 0000038B 68 003C0000                     	PUSH	3932160
+   402 00000390 E8 [00000000]                   	CALL	_memman_alloc_4k
+   403 00000395 68 00010000                     	PUSH	65536
+   404 0000039A 68 003C0000                     	PUSH	3932160
+   405 0000039F 89 C3                           	MOV	EBX,EAX
+   406 000003A1 E8 [00000000]                   	CALL	_memman_alloc_4k
+   407 000003A6 C7 46 4C [00000037]             	MOV	DWORD [76+ESI],_netcheck_task
+   408 000003AD 89 86 000000AC                  	MOV	DWORD [172+ESI],EAX
+   409 000003B3 05 0000FFF0                     	ADD	EAX,65520
+   410 000003B8 89 46 64                        	MOV	DWORD [100+ESI],EAX
+   411 000003BB 8D 46 10                        	LEA	EAX,DWORD [16+ESI]
+   412 000003BE C7 46 74 00000008               	MOV	DWORD [116+ESI],8
+   413 000003C5 C7 46 78 00000010               	MOV	DWORD [120+ESI],16
+   414 000003CC C7 46 7C 00000008               	MOV	DWORD [124+ESI],8
+   415 000003D3 C7 86 00000080 00000008         	MOV	DWORD [128+ESI],8
+   416 000003DD C7 86 00000084 00000008         	MOV	DWORD [132+ESI],8
+   417 000003E7 C7 86 00000088 00000008         	MOV	DWORD [136+ESI],8
+   418 000003F1 56                              	PUSH	ESI
+   419 000003F2 53                              	PUSH	EBX
+   420 000003F3 68 00000080                     	PUSH	128
+   421 000003F8 50                              	PUSH	EAX
+   422 000003F9 E8 [00000000]                   	CALL	_fifo32_init
+   423 000003FE 8D 86 000000BE                  	LEA	EAX,DWORD [190+ESI]
+   424 00000404 83 C4 20                        	ADD	ESP,32
+   425 00000407 68 [00000DE8]                   	PUSH	LC23
+   426 0000040C 50                              	PUSH	EAX
+   427 0000040D E8 [00000000]                   	CALL	_setname
+   428 00000412 8B 46 64                        	MOV	EAX,DWORD [100+ESI]
+   429 00000415 C7 40 04 00000000               	MOV	DWORD [4+EAX],0
+   430 0000041C 8B 46 64                        	MOV	EAX,DWORD [100+ESI]
+   431 0000041F C7 40 08 00000000               	MOV	DWORD [8+EAX],0
+   432 00000426 8B 56 64                        	MOV	EDX,DWORD [100+ESI]
+   433 00000429 8B 45 08                        	MOV	EAX,DWORD [8+EBP]
+   434 0000042C 89 42 0C                        	MOV	DWORD [12+EDX],EAX
+   435 0000042F 6A 02                           	PUSH	2
+   436 00000431 6A 02                           	PUSH	2
+   437 00000433 56                              	PUSH	ESI
+   438 00000434 E8 [00000000]                   	CALL	_task_run
+   439 00000439                                 L35:
+   440 00000439 8D 65 F8                        	LEA	ESP,DWORD [-8+EBP]
+   441 0000043C 5B                              	POP	EBX
+   442 0000043D 5E                              	POP	ESI
+   443 0000043E 5D                              	POP	EBP
+   444 0000043F C3                              	RET

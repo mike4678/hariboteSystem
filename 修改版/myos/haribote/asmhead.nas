@@ -136,7 +136,22 @@ pipelineflush:
 ; ---- 把内核搬到 0x00280000 ----
 		MOV		ESI,bootpack
 		MOV		EDI,BOTPAK
-		MOV		ECX,512*1024/4
+		MOV		EAX,[0x0500]				; sectors loaded by ipl32
+		TEST		EAX,EAX
+		JNZ			gotsecs
+		MOV			EAX,512*2				; fallback: 512KB
+gotsecs:
+		SHL			EAX,9					; bytes
+		MOV			ECX,bootpack
+		SUB			ECX,0x10000			; offset of bootpack in image
+		SUB			EAX,ECX
+		CMP			EAX,0x00100000
+		JBE			szok
+		MOV			EAX,0x00100000
+szok:
+		ADD			EAX,3
+		SHR			EAX,2
+		MOV			ECX,EAX
 		CALL	memcpy
 
 ; ---- 启动内核 ----

@@ -174,170 +174,219 @@
    174 000001DF                                 L34:
    175 000001DF E8 FFFFFE59                     	CALL	_pci_scan
    176 000001E4 EB BF                           	JMP	L31
-   177 000001E6                                 	GLOBAL	_pci_cfg_reg
-   178 000001E6                                 _pci_cfg_reg:
+   177 000001E6                                 	GLOBAL	_pci_cfg_write
+   178 000001E6                                 _pci_cfg_write:
    179 000001E6 55                              	PUSH	EBP
    180 000001E7 89 E5                           	MOV	EBP,ESP
-   181 000001E9 56                              	PUSH	ESI
-   182 000001EA 53                              	PUSH	EBX
-   183 000001EB 8B 5D 08                        	MOV	EBX,DWORD [8+EBP]
-   184 000001EE 8B 75 0C                        	MOV	ESI,DWORD [12+EBP]
-   185 000001F1 83 3D [00000004] 00             	CMP	DWORD [_pci_done],0
-   186 000001F8 74 27                           	JE	L39
-   187 000001FA                                 L36:
-   188 000001FA 85 DB                           	TEST	EBX,EBX
-   189 000001FC 78 08                           	JS	L38
-   190 000001FE 3B 1D [00000000]                	CMP	EBX,DWORD [_pci_n]
-   191 00000204 7C 06                           	JL	L40
-   192 00000206                                 L38:
-   193 00000206 5B                              	POP	EBX
-   194 00000207 31 C0                           	XOR	EAX,EAX
-   195 00000209 5E                              	POP	ESI
-   196 0000020A 5D                              	POP	EBP
-   197 0000020B C3                              	RET
-   198 0000020C                                 L40:
-   199 0000020C 89 75 0C                        	MOV	DWORD [12+EBP],ESI
-   200 0000020F 8B 04 9D [000000F0]             	MOV	EAX,DWORD [_pci_base+EBX*4]
-   201 00000216 89 45 08                        	MOV	DWORD [8+EBP],EAX
-   202 00000219 5B                              	POP	EBX
-   203 0000021A 5E                              	POP	ESI
-   204 0000021B 5D                              	POP	EBP
-   205 0000021C E9 FFFFFDDF                     	JMP	_pci_cfg
-   206 00000221                                 L39:
-   207 00000221 E8 FFFFFE17                     	CALL	_pci_scan
-   208 00000226 EB D2                           	JMP	L36
-   209                                          [SECTION .data]
-   210 00000008                                 LC0:
-   211 00000008 30 31 32 33 34 35 36 37 38 39   	DB	"0123456789ABCDEF",0x00
+   181 000001E9 57                              	PUSH	EDI
+   182 000001EA 56                              	PUSH	ESI
+   183 000001EB 53                              	PUSH	EBX
+   184 000001EC 8B 5D 08                        	MOV	EBX,DWORD [8+EBP]
+   185 000001EF 8B 75 0C                        	MOV	ESI,DWORD [12+EBP]
+   186 000001F2 8B 7D 10                        	MOV	EDI,DWORD [16+EBP]
+   187 000001F5 83 3D [00000004] 00             	CMP	DWORD [_pci_done],0
+   188 000001FC 74 58                           	JE	L39
+   189 000001FE                                 L36:
+   190 000001FE 85 DB                           	TEST	EBX,EBX
+   191 00000200 78 08                           	JS	L35
+   192 00000202 3B 1D [00000000]                	CMP	EBX,DWORD [_pci_n]
+   193 00000208 7C 08                           	JL	L40
+   194 0000020A                                 L35:
+   195 0000020A 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
+   196 0000020D 5B                              	POP	EBX
+   197 0000020E 5E                              	POP	ESI
+   198 0000020F 5F                              	POP	EDI
+   199 00000210 5D                              	POP	EBP
+   200 00000211 C3                              	RET
+   201 00000212                                 L40:
+   202 00000212 8B 04 9D [000000F0]             	MOV	EAX,DWORD [_pci_base+EBX*4]
+   203 00000219 81 E6 000000FC                  	AND	ESI,252
+   204 0000021F 0F B6 D0                        	MOVZX	EDX,AL
+   205 00000222 C1 E2 08                        	SAL	EDX,8
+   206 00000225 25 00FFFF00                     	AND	EAX,16776960
+   207 0000022A 09 D0                           	OR	EAX,EDX
+   208 0000022C 09 F0                           	OR	EAX,ESI
+   209 0000022E 0D 80000000                     	OR	EAX,-2147483648
+   210 00000233 50                              	PUSH	EAX
+   211 00000234 68 00000CF8                     	PUSH	3320
+   212 00000239 E8 [00000000]                   	CALL	_io_out32
+   213 0000023E 58                              	POP	EAX
+   214 0000023F 5A                              	POP	EDX
+   215 00000240 89 7D 0C                        	MOV	DWORD [12+EBP],EDI
+   216 00000243 C7 45 08 00000CFC               	MOV	DWORD [8+EBP],3324
+   217 0000024A 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
+   218 0000024D 5B                              	POP	EBX
+   219 0000024E 5E                              	POP	ESI
+   220 0000024F 5F                              	POP	EDI
+   221 00000250 5D                              	POP	EBP
+   222 00000251 E9 [00000000]                   	JMP	_io_out32
+   223 00000256                                 L39:
+   224 00000256 E8 FFFFFDE2                     	CALL	_pci_scan
+   225 0000025B EB A1                           	JMP	L36
+   226 0000025D                                 	GLOBAL	_pci_cfg_reg
+   227 0000025D                                 _pci_cfg_reg:
+   228 0000025D 55                              	PUSH	EBP
+   229 0000025E 89 E5                           	MOV	EBP,ESP
+   230 00000260 56                              	PUSH	ESI
+   231 00000261 53                              	PUSH	EBX
+   232 00000262 8B 5D 08                        	MOV	EBX,DWORD [8+EBP]
+   233 00000265 8B 75 0C                        	MOV	ESI,DWORD [12+EBP]
+   234 00000268 83 3D [00000004] 00             	CMP	DWORD [_pci_done],0
+   235 0000026F 74 27                           	JE	L45
+   236 00000271                                 L42:
+   237 00000271 85 DB                           	TEST	EBX,EBX
+   238 00000273 78 08                           	JS	L44
+   239 00000275 3B 1D [00000000]                	CMP	EBX,DWORD [_pci_n]
+   240 0000027B 7C 06                           	JL	L46
+   241 0000027D                                 L44:
+   242 0000027D 5B                              	POP	EBX
+   243 0000027E 31 C0                           	XOR	EAX,EAX
+   244 00000280 5E                              	POP	ESI
+   245 00000281 5D                              	POP	EBP
+   246 00000282 C3                              	RET
+   247 00000283                                 L46:
+   248 00000283 89 75 0C                        	MOV	DWORD [12+EBP],ESI
+   249 00000286 8B 04 9D [000000F0]             	MOV	EAX,DWORD [_pci_base+EBX*4]
+   250 0000028D 89 45 08                        	MOV	DWORD [8+EBP],EAX
+   251 00000290 5B                              	POP	EBX
+   252 00000291 5E                              	POP	ESI
+   253 00000292 5D                              	POP	EBP
+   254 00000293 E9 FFFFFD68                     	JMP	_pci_cfg
+   255 00000298                                 L45:
+   256 00000298 E8 FFFFFDA0                     	CALL	_pci_scan
+   257 0000029D EB D2                           	JMP	L42
+   258                                          [SECTION .data]
+   259 00000008                                 LC0:
+   260 00000008 30 31 32 33 34 35 36 37 38 39   	DB	"0123456789ABCDEF",0x00
        00000012 41 42 43 44 45 46 00 
-   212 00000019 00 00 00                        	ALIGNB	4
-   213 0000001C                                 _hx.0:
-   214 0000001C [00000008]                      	DD	LC0
-   215                                          [SECTION .text]
-   216 00000228                                 	GLOBAL	_pci_hex
-   217 00000228                                 _pci_hex:
-   218 00000228 55                              	PUSH	EBP
-   219 00000229 89 E5                           	MOV	EBP,ESP
-   220 0000022B 57                              	PUSH	EDI
-   221 0000022C 56                              	PUSH	ESI
-   222 0000022D 53                              	PUSH	EBX
-   223 0000022E 8B 75 10                        	MOV	ESI,DWORD [16+EBP]
-   224 00000231 31 DB                           	XOR	EBX,EBX
-   225 00000233 8B 7D 08                        	MOV	EDI,DWORD [8+EBP]
-   226 00000236 39 F3                           	CMP	EBX,ESI
-   227 00000238 7D 23                           	JGE	L48
-   228 0000023A 8D 0C B5 FFFFFFFC               	LEA	ECX,DWORD [-4+ESI*4]
-   229 00000241                                 L46:
-   230 00000241 8B 45 0C                        	MOV	EAX,DWORD [12+EBP]
-   231 00000244 8B 15 [0000001C]                	MOV	EDX,DWORD [_hx.0]
-   232 0000024A D3 E8                           	SHR	EAX,CL
-   233 0000024C 83 E0 0F                        	AND	EAX,15
-   234 0000024F 83 E9 04                        	SUB	ECX,4
-   235 00000252 8A 04 10                        	MOV	AL,BYTE [EAX+EDX*1]
-   236 00000255 88 04 3B                        	MOV	BYTE [EBX+EDI*1],AL
-   237 00000258 43                              	INC	EBX
-   238 00000259 39 F3                           	CMP	EBX,ESI
-   239 0000025B 7C E4                           	JL	L46
-   240 0000025D                                 L48:
-   241 0000025D C6 04 3E 00                     	MOV	BYTE [ESI+EDI*1],0
-   242 00000261 5B                              	POP	EBX
-   243 00000262 5E                              	POP	ESI
-   244 00000263 5F                              	POP	EDI
-   245 00000264 5D                              	POP	EBP
-   246 00000265 C3                              	RET
-   247                                          [SECTION .data]
-   248 00000020                                 LC5:
-   249 00000020 4E 65 74 77 6F 72 6B 20 63 6F   	DB	"Network controller",0x00
+   261 00000019 00 00 00                        	ALIGNB	4
+   262 0000001C                                 _hx.0:
+   263 0000001C [00000008]                      	DD	LC0
+   264                                          [SECTION .text]
+   265 0000029F                                 	GLOBAL	_pci_hex
+   266 0000029F                                 _pci_hex:
+   267 0000029F 55                              	PUSH	EBP
+   268 000002A0 89 E5                           	MOV	EBP,ESP
+   269 000002A2 57                              	PUSH	EDI
+   270 000002A3 56                              	PUSH	ESI
+   271 000002A4 53                              	PUSH	EBX
+   272 000002A5 8B 75 10                        	MOV	ESI,DWORD [16+EBP]
+   273 000002A8 31 DB                           	XOR	EBX,EBX
+   274 000002AA 8B 7D 08                        	MOV	EDI,DWORD [8+EBP]
+   275 000002AD 39 F3                           	CMP	EBX,ESI
+   276 000002AF 7D 23                           	JGE	L54
+   277 000002B1 8D 0C B5 FFFFFFFC               	LEA	ECX,DWORD [-4+ESI*4]
+   278 000002B8                                 L52:
+   279 000002B8 8B 45 0C                        	MOV	EAX,DWORD [12+EBP]
+   280 000002BB 8B 15 [0000001C]                	MOV	EDX,DWORD [_hx.0]
+   281 000002C1 D3 E8                           	SHR	EAX,CL
+   282 000002C3 83 E0 0F                        	AND	EAX,15
+   283 000002C6 83 E9 04                        	SUB	ECX,4
+   284 000002C9 8A 04 10                        	MOV	AL,BYTE [EAX+EDX*1]
+   285 000002CC 88 04 3B                        	MOV	BYTE [EBX+EDI*1],AL
+   286 000002CF 43                              	INC	EBX
+   287 000002D0 39 F3                           	CMP	EBX,ESI
+   288 000002D2 7C E4                           	JL	L52
+   289 000002D4                                 L54:
+   290 000002D4 C6 04 3E 00                     	MOV	BYTE [ESI+EDI*1],0
+   291 000002D8 5B                              	POP	EBX
+   292 000002D9 5E                              	POP	ESI
+   293 000002DA 5F                              	POP	EDI
+   294 000002DB 5D                              	POP	EBP
+   295 000002DC C3                              	RET
+   296                                          [SECTION .data]
+   297 00000020                                 LC5:
+   298 00000020 4E 65 74 77 6F 72 6B 20 63 6F   	DB	"Network controller",0x00
        0000002A 6E 74 72 6F 6C 6C 65 72 00 
-   250 00000033                                 LC6:
-   251 00000033 44 69 73 70 6C 61 79 20 63 6F   	DB	"Display controller",0x00
+   299 00000033                                 LC6:
+   300 00000033 44 69 73 70 6C 61 79 20 63 6F   	DB	"Display controller",0x00
        0000003D 6E 74 72 6F 6C 6C 65 72 00 
-   252 00000046                                 LC7:
-   253 00000046 4D 75 6C 74 69 6D 65 64 69 61   	DB	"Multimedia audio",0x00
+   301 00000046                                 LC7:
+   302 00000046 4D 75 6C 74 69 6D 65 64 69 61   	DB	"Multimedia audio",0x00
        00000050 20 61 75 64 69 6F 00 
-   254 00000057                                 LC8:
-   255 00000057 42 72 69 64 67 65 00            	DB	"Bridge",0x00
-   256 0000005E                                 LC11:
-   257 0000005E 57 69 72 65 6C 65 73 73 20 63   	DB	"Wireless controller",0x00
+   303 00000057                                 LC8:
+   304 00000057 42 72 69 64 67 65 00            	DB	"Bridge",0x00
+   305 0000005E                                 LC11:
+   306 0000005E 57 69 72 65 6C 65 73 73 20 63   	DB	"Wireless controller",0x00
        00000068 6F 6E 74 72 6F 6C 6C 65 72 00 
-   258 00000072                                 LC12:
-   259 00000072 55 6E 6B 6E 6F 77 6E 20 64 65   	DB	"Unknown device",0x00
+   307 00000072                                 LC12:
+   308 00000072 55 6E 6B 6E 6F 77 6E 20 64 65   	DB	"Unknown device",0x00
        0000007C 76 69 63 65 00 
-   260 00000081                                 LC9:
-   261 00000081 55 53 42 20 63 6F 6E 74 72 6F   	DB	"USB controller",0x00
+   309 00000081                                 LC9:
+   310 00000081 55 53 42 20 63 6F 6E 74 72 6F   	DB	"USB controller",0x00
        0000008B 6C 6C 65 72 00 
-   262 00000090                                 LC10:
-   263 00000090 53 65 72 69 61 6C 20 62 75 73   	DB	"Serial bus controller",0x00
+   311 00000090                                 LC10:
+   312 00000090 53 65 72 69 61 6C 20 62 75 73   	DB	"Serial bus controller",0x00
        0000009A 20 63 6F 6E 74 72 6F 6C 6C 65 
        000000A4 72 00 
-   264 000000A6                                 LC1:
-   265 000000A6 49 44 45 20 63 6F 6E 74 72 6F   	DB	"IDE controller",0x00
+   313 000000A6                                 LC1:
+   314 000000A6 49 44 45 20 63 6F 6E 74 72 6F   	DB	"IDE controller",0x00
        000000B0 6C 6C 65 72 00 
-   266 000000B5                                 LC2:
-   267 000000B5 53 41 54 41 2F 41 48 43 49 20   	DB	"SATA/AHCI controller",0x00
+   315 000000B5                                 LC2:
+   316 000000B5 53 41 54 41 2F 41 48 43 49 20   	DB	"SATA/AHCI controller",0x00
        000000BF 63 6F 6E 74 72 6F 6C 6C 65 72 
        000000C9 00 
-   268 000000CA                                 LC3:
-   269 000000CA 4E 56 4D 65 20 63 6F 6E 74 72   	DB	"NVMe controller",0x00
+   317 000000CA                                 LC3:
+   318 000000CA 4E 56 4D 65 20 63 6F 6E 74 72   	DB	"NVMe controller",0x00
        000000D4 6F 6C 6C 65 72 00 
-   270 000000DA                                 LC4:
-   271 000000DA 53 74 6F 72 61 67 65 20 63 6F   	DB	"Storage controller",0x00
+   319 000000DA                                 LC4:
+   320 000000DA 53 74 6F 72 61 67 65 20 63 6F   	DB	"Storage controller",0x00
        000000E4 6E 74 72 6F 6C 6C 65 72 00 
-   272                                          [SECTION .text]
-   273 00000266                                 	GLOBAL	_pci_classname
-   274 00000266                                 _pci_classname:
-   275 00000266 55                              	PUSH	EBP
-   276 00000267 89 E5                           	MOV	EBP,ESP
-   277 00000269 8B 45 08                        	MOV	EAX,DWORD [8+EBP]
-   278 0000026C 89 C2                           	MOV	EDX,EAX
-   279 0000026E C1 E8 10                        	SHR	EAX,16
-   280 00000271 C1 EA 18                        	SHR	EDX,24
-   281 00000274 0F B6 C8                        	MOVZX	ECX,AL
-   282 00000277 83 FA 01                        	CMP	EDX,1
-   283 0000027A 74 4F                           	JE	L61
-   284 0000027C B8 [00000020]                   	MOV	EAX,LC5
-   285 00000281 83 FA 02                        	CMP	EDX,2
-   286 00000284 74 32                           	JE	L49
-   287 00000286 B8 [00000033]                   	MOV	EAX,LC6
-   288 0000028B 83 FA 03                        	CMP	EDX,3
-   289 0000028E 74 28                           	JE	L49
-   290 00000290 B8 [00000046]                   	MOV	EAX,LC7
-   291 00000295 83 FA 04                        	CMP	EDX,4
-   292 00000298 74 1E                           	JE	L49
-   293 0000029A B8 [00000057]                   	MOV	EAX,LC8
-   294 0000029F 83 FA 06                        	CMP	EDX,6
-   295 000002A2 74 14                           	JE	L49
-   296 000002A4 83 FA 0C                        	CMP	EDX,12
-   297 000002A7 74 11                           	JE	L62
-   298 000002A9 B8 [0000005E]                   	MOV	EAX,LC11
-   299 000002AE 83 FA 0D                        	CMP	EDX,13
-   300 000002B1 74 05                           	JE	L49
-   301 000002B3 B8 [00000072]                   	MOV	EAX,LC12
-   302 000002B8                                 L49:
-   303 000002B8 5D                              	POP	EBP
-   304 000002B9 C3                              	RET
-   305 000002BA                                 L62:
-   306 000002BA B8 [00000081]                   	MOV	EAX,LC9
-   307 000002BF 83 F9 03                        	CMP	ECX,3
-   308 000002C2 74 F4                           	JE	L49
-   309 000002C4 B8 [00000090]                   	MOV	EAX,LC10
-   310 000002C9 EB ED                           	JMP	L49
-   311 000002CB                                 L61:
-   312 000002CB B8 [000000A6]                   	MOV	EAX,LC1
-   313 000002D0 83 F9 01                        	CMP	ECX,1
-   314 000002D3 74 E3                           	JE	L49
-   315 000002D5 B8 [000000B5]                   	MOV	EAX,LC2
-   316 000002DA 83 F9 06                        	CMP	ECX,6
-   317 000002DD 74 D9                           	JE	L49
-   318 000002DF B8 [000000CA]                   	MOV	EAX,LC3
-   319 000002E4 83 F9 08                        	CMP	ECX,8
-   320 000002E7 74 CF                           	JE	L49
-   321 000002E9 B8 [000000DA]                   	MOV	EAX,LC4
-   322 000002EE EB C8                           	JMP	L49
-   323                                          [SECTION .data]
-   324 000000ED 00 00 00                        	ALIGNB	16
-   325 000000F0                                 _pci_base:
-   326 000000F0 00 00 00 00 00 00 00 00 00 00   	RESB	256
+   321                                          [SECTION .text]
+   322 000002DD                                 	GLOBAL	_pci_classname
+   323 000002DD                                 _pci_classname:
+   324 000002DD 55                              	PUSH	EBP
+   325 000002DE 89 E5                           	MOV	EBP,ESP
+   326 000002E0 8B 45 08                        	MOV	EAX,DWORD [8+EBP]
+   327 000002E3 89 C2                           	MOV	EDX,EAX
+   328 000002E5 C1 E8 10                        	SHR	EAX,16
+   329 000002E8 C1 EA 18                        	SHR	EDX,24
+   330 000002EB 0F B6 C8                        	MOVZX	ECX,AL
+   331 000002EE 83 FA 01                        	CMP	EDX,1
+   332 000002F1 74 4F                           	JE	L67
+   333 000002F3 B8 [00000020]                   	MOV	EAX,LC5
+   334 000002F8 83 FA 02                        	CMP	EDX,2
+   335 000002FB 74 32                           	JE	L55
+   336 000002FD B8 [00000033]                   	MOV	EAX,LC6
+   337 00000302 83 FA 03                        	CMP	EDX,3
+   338 00000305 74 28                           	JE	L55
+   339 00000307 B8 [00000046]                   	MOV	EAX,LC7
+   340 0000030C 83 FA 04                        	CMP	EDX,4
+   341 0000030F 74 1E                           	JE	L55
+   342 00000311 B8 [00000057]                   	MOV	EAX,LC8
+   343 00000316 83 FA 06                        	CMP	EDX,6
+   344 00000319 74 14                           	JE	L55
+   345 0000031B 83 FA 0C                        	CMP	EDX,12
+   346 0000031E 74 11                           	JE	L68
+   347 00000320 B8 [0000005E]                   	MOV	EAX,LC11
+   348 00000325 83 FA 0D                        	CMP	EDX,13
+   349 00000328 74 05                           	JE	L55
+   350 0000032A B8 [00000072]                   	MOV	EAX,LC12
+   351 0000032F                                 L55:
+   352 0000032F 5D                              	POP	EBP
+   353 00000330 C3                              	RET
+   354 00000331                                 L68:
+   355 00000331 B8 [00000081]                   	MOV	EAX,LC9
+   356 00000336 83 F9 03                        	CMP	ECX,3
+   357 00000339 74 F4                           	JE	L55
+   358 0000033B B8 [00000090]                   	MOV	EAX,LC10
+   359 00000340 EB ED                           	JMP	L55
+   360 00000342                                 L67:
+   361 00000342 B8 [000000A6]                   	MOV	EAX,LC1
+   362 00000347 83 F9 01                        	CMP	ECX,1
+   363 0000034A 74 E3                           	JE	L55
+   364 0000034C B8 [000000B5]                   	MOV	EAX,LC2
+   365 00000351 83 F9 06                        	CMP	ECX,6
+   366 00000354 74 D9                           	JE	L55
+   367 00000356 B8 [000000CA]                   	MOV	EAX,LC3
+   368 0000035B 83 F9 08                        	CMP	ECX,8
+   369 0000035E 74 CF                           	JE	L55
+   370 00000360 B8 [000000DA]                   	MOV	EAX,LC4
+   371 00000365 EB C8                           	JMP	L55
+   372                                          [SECTION .data]
+   373 000000ED 00 00 00                        	ALIGNB	16
+   374 000000F0                                 _pci_base:
+   375 000000F0 00 00 00 00 00 00 00 00 00 00   	RESB	256
        000000FA 00 00 00 00 00 00 00 00 00 00 
        00000104 00 00 00 00 00 00 00 00 00 00 
        0000010E 00 00 00 00 00 00 00 00 00 00 
@@ -363,10 +412,10 @@
        000001D6 00 00 00 00 00 00 00 00 00 00 
        000001E0 00 00 00 00 00 00 00 00 00 00 
        000001EA 00 00 00 00 00 00 
-   327                                          [SECTION .data]
-   328 000001F0                                 	ALIGNB	16
-   329 000001F0                                 _pci_id:
-   330 000001F0 00 00 00 00 00 00 00 00 00 00   	RESB	256
+   376                                          [SECTION .data]
+   377 000001F0                                 	ALIGNB	16
+   378 000001F0                                 _pci_id:
+   379 000001F0 00 00 00 00 00 00 00 00 00 00   	RESB	256
        000001FA 00 00 00 00 00 00 00 00 00 00 
        00000204 00 00 00 00 00 00 00 00 00 00 
        0000020E 00 00 00 00 00 00 00 00 00 00 
@@ -392,10 +441,10 @@
        000002D6 00 00 00 00 00 00 00 00 00 00 
        000002E0 00 00 00 00 00 00 00 00 00 00 
        000002EA 00 00 00 00 00 00 
-   331                                          [SECTION .data]
-   332 000002F0                                 	ALIGNB	16
-   333 000002F0                                 _pci_cls:
-   334 000002F0 00 00 00 00 00 00 00 00 00 00   	RESB	256
+   380                                          [SECTION .data]
+   381 000002F0                                 	ALIGNB	16
+   382 000002F0                                 _pci_cls:
+   383 000002F0 00 00 00 00 00 00 00 00 00 00   	RESB	256
        000002FA 00 00 00 00 00 00 00 00 00 00 
        00000304 00 00 00 00 00 00 00 00 00 00 
        0000030E 00 00 00 00 00 00 00 00 00 00 

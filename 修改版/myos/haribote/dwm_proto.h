@@ -23,11 +23,12 @@
 #define DWM_HDR_SIZE	0x02000
 #define DWM_HANKAKU_OFF	0x02000		/* 8x16 ASCII 字模 4096B */
 #define DWM_HANKAKU_SIZE 4096
-#define DWM_CNKEY_OFF	0x03000		/* GB2312 键表 408*2 */
-#define DWM_CNDATA_OFF	0x03400		/* GB2312 字模 408*32 */
-#define DWM_HZK_OFF		0x08000		/* 磁盘 HZK16 全字库（存在时上传，261696B） */
-#define DWM_HZK_SIZE	261696
-#define DWM_ARENA_OFF	0x80000		/* 表面池起始（512KB 之后） */
+/* 全量 GB18030 字模（#71）：索引区每项 4B = code(u16) + glyph_idx(u16)，码点升序；其后字模区 32B/字 */
+#define DWM_FONTIDX_OFF	0x03000
+#define DWM_FONTGLY_OFF	0x19000
+#define DWM_FONT_MAXN		21896
+/* 表面池起始（字模区之后，4KB 对齐） */
+#define DWM_ARENA_OFF	0x0C4000
 
 /* hdr->effect 位 */
 #define DWMF_SHADOW		1

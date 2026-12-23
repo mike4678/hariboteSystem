@@ -1,0 +1,148 @@
+#include "mm.h"
+#include "kstring.h"
+
+/* Physical frame allocator + bump heap for the 64-bit kernel.
+ * Identity mapping covers the whole 256 MiB guest RAM, so physical == virtual.
+ */
+
+#define MAX_PHYS   (256ULL * 1024 * 1024)
+#define NFRAMES    (MAX_PHYS / MM_PAGE_SIZE)
+
+static u8 bitmap[NFRAMES / 8];
+
+#define HEAP_BASE  0x4000000ULL            /* 64 MiB, above kernel + stack */
+#define HEAP_SIZE  (64ULL * 1024 * 1024)
+#define BLK_HDR    16ULL                   /* u64 size + struct block *next */
+static u8 *heap_cur = (u8 *) HEAP_BASE;
+static u8 *heap_end = (u8 *) (HEAP_BASE + HEAP_SIZE);
+
+/* 隐式头空闲链表：每个块开头 16 字节为头，紧随其后为 16 对齐的负载。
+ * 首次适配分配；kfree 回收入链时向前合并物理相邻的后续空闲块（前向合并）。
+ * 无 footer/后向指针，前一个空闲块暂不做反向合并。 */
+struct block {
+    u64 size;
+    struct block *next;
+};
+static struct block *free_list = 0;
+
+static void mark_range(u64 start, u64 end, int used)
+{
+    u64 f0 = start / MM_PAGE_SIZE;
+    u64 f1 = (end + MM_PAGE_SIZE - 1) / MM_PAGE_SIZE;
+    u64 f;
+    for (f = f0; f < f1 && f < NFRAMES; f++) {
+        if (used) {
+            bitmap[f >> 3] |= (u8)(1 << (f & 7));
+        } else {
+            bitmap[f >> 3] &= (u8) ~(1 << (f & 7));
+        }
+    }
+}
+
+void mm_init(void)
+{
+    kmemset(bitmap, 0, sizeof(bitmap));
+    mark_range(0, 0x100000, 1);          /* low 1 MiB: real mode / BIOS / kernel / page tables / VGA */
+    mark_range(0x200000, 0x300000, 1);   /* kernel stack guard */
+}
+
+void *mm_alloc_frame(void)
+{
+    u64 f;
+    for (f = 0; f < NFRAMES; f++) {
+        if ((bitmap[f >> 3] & (1 << (f & 7))) == 0) {
+            bitmap[f >> 3] |= (u8)(1 << (f & 7));
+            return (void *) (f * MM_PAGE_SIZE);
+        }
+    }
+    return 0;
+}
+
+void mm_free_frame(u64 paddr)
+{
+    u64 f = paddr / MM_PAGE_SIZE;
+    if (f < NFRAMES) {
+        bitmap[f >> 3] &= (u8) ~(1 << (f & 7));
+    }
+}
+
+void *kmalloc(u64 size)
+{
+    struct block *b, **prev;
+    u8 *p;
+
+    if (size == 0) {
+        return 0;
+    }
+    size = (size + 15) & ~15ULL;
+
+    /* 首次适配：在空闲链表里找够大的块 */
+    prev = &free_list;
+    for (b = free_list; b != 0; prev = &b->next, b = b->next) {
+        if (b->size >= size) {
+            /* 剩余空间够放下一个头 + 16 负载则切分 */
+            if (b->size - size >= 32) {
+                struct block *split = (struct block *) ((u8 *) b + BLK_HDR + size);
+                split->size = b->size - size - BLK_HDR;
+                split->next = b->next;
+                b->size = size;
+                *prev = split;
+            } else {
+                *prev = b->next;
+            }
+            kmemset((u8 *) b + BLK_HDR, 0, (u32) b->size);
+            return (u8 *) b + BLK_HDR;
+        }
+    }
+
+    /* 空闲表不够，从 bump 堆尾分配 */
+    if (heap_cur + BLK_HDR + size > heap_end) {
+        return 0;
+    }
+    b = (struct block *) heap_cur;
+    heap_cur += BLK_HDR + size;
+    b->size = size;
+    b->next = 0;
+    p = (u8 *) b + BLK_HDR;
+    kmemset(p, 0, (u32) size);
+    return p;
+}
+
+void kfree(void *p)
+{
+    struct block *b, *q, **prev;
+
+    if (p == 0) {
+        return;
+    }
+    b = (struct block *) ((u8 *) p - BLK_HDR);
+
+    /* 向前合并：若物理后继块已在空闲链表中，并入本块并摘下后继 */
+    prev = &free_list;
+    for (q = free_list; q != 0; prev = &q->next, q = q->next) {
+        if ((u8 *) q == (u8 *) b + BLK_HDR + b->size) {
+            b->size += BLK_HDR + q->size;
+            *prev = q->next;
+            break;
+        }
+    }
+
+    b->next = free_list;
+    free_list = b;
+}
+
+u64 mm_total_frames(void)
+{
+    return NFRAMES;
+}
+
+u64 mm_used_frames(void)
+{
+    u64 n = 0, f;
+    for (f = 0; f < NFRAMES; f++) {
+        if (bitmap[f >> 3] & (1 << (f & 7))) {
+            n++;
+        }
+    }
+    return n;
+}

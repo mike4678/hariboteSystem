@@ -2052,10 +2052,10 @@
    517 00000496 FF 37                           	PUSH	DWORD [EDI]
    518 00000498 E8 [00000000]                   	CALL	_boxfill8
    519 0000049D A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   520 000004A2 69 C0 0000064C                  	IMUL	EAX,EAX,1612
+   520 000004A2 69 C0 000006A8                  	IMUL	EAX,EAX,1704
    521 000004A8 83 C4 38                        	ADD	ESP,56
    522 000004AB 6A 00                           	PUSH	0
-   523 000004AD FF B0 [0000042C]                	PUSH	DWORD [_lang_tab+1068+EAX]
+   523 000004AD FF B0 [0000049C]                	PUSH	DWORD [_lang_tab+1180+EAX]
    524 000004B3 68 FFCCCCCC                     	PUSH	-3355444
    525 000004B8 68 FF000000                     	PUSH	-16777216
    526 000004BD 6A 22                           	PUSH	34
@@ -2134,8 +2134,8 @@
    599 00000597 83 7E 1C 00                     	CMP	DWORD [28+ESI],0
    600 0000059B 0F 85 000000CD                  	JNE	L103
    601 000005A1 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   602 000005A6 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   603 000005AC 8B 80 [00000430]                	MOV	EAX,DWORD [_lang_tab+1072+EAX]
+   602 000005A6 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   603 000005AC 8B 80 [000004A0]                	MOV	EAX,DWORD [_lang_tab+1184+EAX]
    604 000005B2                                 L104:
    605 000005B2 50                              	PUSH	EAX
    606 000005B3 6A FF                           	PUSH	-1
@@ -2212,8 +2212,8 @@
    677 0000066D C3                              	RET
    678 0000066E                                 L103:
    679 0000066E A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   680 00000673 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   681 00000679 8B 80 [00000434]                	MOV	EAX,DWORD [_lang_tab+1076+EAX]
+   680 00000673 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   681 00000679 8B 80 [000004A4]                	MOV	EAX,DWORD [_lang_tab+1188+EAX]
    682 0000067F E9 FFFFFF2E                     	JMP	L104
    683 00000684                                 L102:
    684 00000684 8B 55 08                        	MOV	EDX,DWORD [8+EBP]
@@ -3241,8 +3241,8 @@
    882 000008F5 81 FB 00003000                  	CMP	EBX,12288
    883 000008FB 0F 85 FFFFFF71                  	JNE	L129
    884 00000901 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-   885 00000906 69 C0 0000064C                  	IMUL	EAX,EAX,1612
-   886 0000090C FF B0 [00000438]                	PUSH	DWORD [_lang_tab+1080+EAX]
+   885 00000906 69 C0 000006A8                  	IMUL	EAX,EAX,1704
+   886 0000090C FF B0 [000004A8]                	PUSH	DWORD [_lang_tab+1192+EAX]
    887 00000912 FF 75 F0                        	PUSH	DWORD [-16+EBP]
    888 00000915 E8 [00000000]                   	CALL	_window_set_title
    889 0000091A 68 [00003C20]                   	PUSH	_d.2
@@ -3362,12 +3362,12 @@
   1003 00000A8D 8D 45 F8                        	LEA	EAX,DWORD [-8+EBP]
   1004 00000A90 50                              	PUSH	EAX
   1005 00000A91 A1 [00000000]                   	MOV	EAX,DWORD [_lang_cur]
-  1006 00000A96 69 C0 0000064C                  	IMUL	EAX,EAX,1612
+  1006 00000A96 69 C0 000006A8                  	IMUL	EAX,EAX,1704
   1007 00000A9C 6A 00                           	PUSH	0
   1008 00000A9E 6A 00                           	PUSH	0
   1009 00000AA0 68 000001A4                     	PUSH	420
   1010 00000AA5 68 00000230                     	PUSH	560
-  1011 00000AAA FF B0 [00000438]                	PUSH	DWORD [_lang_tab+1080+EAX]
+  1011 00000AAA FF B0 [000004A8]                	PUSH	DWORD [_lang_tab+1192+EAX]
   1012 00000AB0 68 [0000080F]                   	PUSH	_search_task
   1013 00000AB5 E8 [00000000]                   	CALL	_gui_open
   1014 00000ABA 83 C4 1C                        	ADD	ESP,28

@@ -3,8 +3,8 @@
      3 00000000                                 [OPTIMIZE 1]
      4 00000000                                 [OPTION 1]
      5 00000000                                 [BITS 32]
-     6 00000000                                 	EXTERN	_ata_writesect
-     7 00000000                                 	EXTERN	_ata_readsect
+     6 00000000                                 	EXTERN	_blk_writesect
+     7 00000000                                 	EXTERN	_blk_readsect
      8 00000000                                 	EXTERN	_memman_alloc_4k
      9 00000000                                 	EXTERN	_strncpy
     10 00000000                                 	EXTERN	__alloca
@@ -104,7 +104,7 @@
    104 000000CC 57                              	PUSH	EDI
    105 000000CD 01 D8                           	ADD	EAX,EBX
    106 000000CF 50                              	PUSH	EAX
-   107 000000D0 E8 [00000000]                   	CALL	_ata_writesect
+   107 000000D0 E8 [00000000]                   	CALL	_blk_writesect
    108 000000D5 5E                              	POP	ESI
    109 000000D6 5A                              	POP	EDX
    110 000000D7 83 CE FF                        	OR	ESI,-1
@@ -115,7 +115,7 @@
    115 000000E4 03 05 [00000604]                	ADD	EAX,DWORD [_fs+4]
    116 000000EA 01 D8                           	ADD	EAX,EBX
    117 000000EC 50                              	PUSH	EAX
-   118 000000ED E8 [00000000]                   	CALL	_ata_writesect
+   118 000000ED E8 [00000000]                   	CALL	_blk_writesect
    119 000000F2 5A                              	POP	EDX
    120 000000F3 85 C0                           	TEST	EAX,EAX
    121 000000F5 59                              	POP	ECX
@@ -470,7 +470,7 @@
    470 0000037D 50                              	PUSH	EAX
    471 0000037E A3 [00000600]                   	MOV	DWORD [_fs],EAX
    472 00000383 C7 05 [00000624] 00000000       	MOV	DWORD [_fs+36],0
-   473 0000038D E8 [00000000]                   	CALL	_ata_readsect
+   473 0000038D E8 [00000000]                   	CALL	_blk_readsect
    474 00000392 5E                              	POP	ESI
    475 00000393 5F                              	POP	EDI
    476 00000394 85 C0                           	TEST	EAX,EAX
@@ -567,7 +567,7 @@
    567 000004DC A1 [00000604]                   	MOV	EAX,DWORD [_fs+4]
    568 000004E1 01 D8                           	ADD	EAX,EBX
    569 000004E3 50                              	PUSH	EAX
-   570 000004E4 E8 [00000000]                   	CALL	_ata_readsect
+   570 000004E4 E8 [00000000]                   	CALL	_blk_readsect
    571 000004E9 5F                              	POP	EDI
    572 000004EA 5A                              	POP	EDX
    573 000004EB 85 C0                           	TEST	EAX,EAX
@@ -661,7 +661,7 @@
    661 000005D8 E8 FFFFFA5D                     	CALL	_f32_clba
    662 000005DD 03 45 A8                        	ADD	EAX,DWORD [-88+EBP]
    663 000005E0 89 04 24                        	MOV	DWORD [ESP],EAX
-   664 000005E3 E8 [00000000]                   	CALL	_ata_readsect
+   664 000005E3 E8 [00000000]                   	CALL	_blk_readsect
    665 000005E8 5E                              	POP	ESI
    666 000005E9 85 C0                           	TEST	EAX,EAX
    667 000005EB 5F                              	POP	EDI
@@ -896,7 +896,7 @@
    896 00000887 E8 FFFFF7AE                     	CALL	_f32_clba
    897 0000088C 03 85 FFFFFF5C                  	ADD	EAX,DWORD [-164+EBP]
    898 00000892 89 04 24                        	MOV	DWORD [ESP],EAX
-   899 00000895 E8 [00000000]                   	CALL	_ata_readsect
+   899 00000895 E8 [00000000]                   	CALL	_blk_readsect
    900 0000089A 59                              	POP	ECX
    901 0000089B 31 D2                           	XOR	EDX,EDX
    902 0000089D 5B                              	POP	EBX
@@ -1104,7 +1104,7 @@
   1104 00000B2E E8 FFFFF507                     	CALL	_f32_clba
   1105 00000B33 03 85 FFFFFF5C                  	ADD	EAX,DWORD [-164+EBP]
   1106 00000B39 89 04 24                        	MOV	DWORD [ESP],EAX
-  1107 00000B3C E8 [00000000]                   	CALL	_ata_readsect
+  1107 00000B3C E8 [00000000]                   	CALL	_blk_readsect
   1108 00000B41 5A                              	POP	EDX
   1109 00000B42 31 D2                           	XOR	EDX,EDX
   1110 00000B44 59                              	POP	ECX
@@ -1205,7 +1205,7 @@
   1205 00000CA3 E8 FFFFF392                     	CALL	_f32_clba
   1206 00000CA8 03 85 FFFFFF5C                  	ADD	EAX,DWORD [-164+EBP]
   1207 00000CAE 89 04 24                        	MOV	DWORD [ESP],EAX
-  1208 00000CB1 E8 [00000000]                   	CALL	_ata_writesect
+  1208 00000CB1 E8 [00000000]                   	CALL	_blk_writesect
   1209 00000CB6 59                              	POP	ECX
   1210 00000CB7 31 D2                           	XOR	EDX,EDX
   1211 00000CB9 5B                              	POP	EBX
@@ -1271,7 +1271,7 @@
   1271 00000D4E E8 FFFFF2E7                     	CALL	_f32_clba
   1272 00000D53 03 45 EC                        	ADD	EAX,DWORD [-20+EBP]
   1273 00000D56 89 04 24                        	MOV	DWORD [ESP],EAX
-  1274 00000D59 E8 [00000000]                   	CALL	_ata_readsect
+  1274 00000D59 E8 [00000000]                   	CALL	_blk_readsect
   1275 00000D5E 5A                              	POP	EDX
   1276 00000D5F 85 C0                           	TEST	EAX,EAX
   1277 00000D61 59                              	POP	ECX
@@ -1368,7 +1368,7 @@
   1368 00000E2F 53                              	PUSH	EBX
   1369 00000E30 E8 FFFFF205                     	CALL	_f32_clba
   1370 00000E35 89 04 24                        	MOV	DWORD [ESP],EAX
-  1371 00000E38 E8 [00000000]                   	CALL	_ata_readsect
+  1371 00000E38 E8 [00000000]                   	CALL	_blk_readsect
   1372 00000E3D 5A                              	POP	EDX
   1373 00000E3E 83 CA FF                        	OR	EDX,-1
   1374 00000E41 59                              	POP	ECX
@@ -1693,7 +1693,7 @@
   1683 00001146 E8 FFFFEEEF                     	CALL	_f32_clba
   1684 0000114B 03 45 E0                        	ADD	EAX,DWORD [-32+EBP]
   1685 0000114E 89 04 24                        	MOV	DWORD [ESP],EAX
-  1686 00001151 E8 [00000000]                   	CALL	_ata_readsect
+  1686 00001151 E8 [00000000]                   	CALL	_blk_readsect
   1687 00001156 5B                              	POP	EBX
   1688 00001157 31 D2                           	XOR	EDX,EDX
   1689 00001159 5E                              	POP	ESI
@@ -2260,7 +2260,7 @@
   2249 0000166E E8 FFFFE9C7                     	CALL	_f32_clba
   2250 00001673 03 45 E4                        	ADD	EAX,DWORD [-28+EBP]
   2251 00001676 89 04 24                        	MOV	DWORD [ESP],EAX
-  2252 00001679 E8 [00000000]                   	CALL	_ata_readsect
+  2252 00001679 E8 [00000000]                   	CALL	_blk_readsect
   2253 0000167E 59                              	POP	ECX
   2254 0000167F 85 C0                           	TEST	EAX,EAX
   2255 00001681 5E                              	POP	ESI
@@ -2437,7 +2437,7 @@
   2426 000017F1 01 D8                           	ADD	EAX,EBX
   2427 000017F3 43                              	INC	EBX
   2428 000017F4 89 04 24                        	MOV	DWORD [ESP],EAX
-  2429 000017F7 E8 [00000000]                   	CALL	_ata_writesect
+  2429 000017F7 E8 [00000000]                   	CALL	_blk_writesect
   2430 000017FC 58                              	POP	EAX
   2431 000017FD 3B 1D [00000620]                	CMP	EBX,DWORD [_fs+32]
   2432 00001803 5A                              	POP	EDX
@@ -2506,7 +2506,7 @@
   2495 00001882 E8 FFFFE7B3                     	CALL	_f32_clba
   2496 00001887 01 F0                           	ADD	EAX,ESI
   2497 00001889 89 04 24                        	MOV	DWORD [ESP],EAX
-  2498 0000188C E8 [00000000]                   	CALL	_ata_readsect
+  2498 0000188C E8 [00000000]                   	CALL	_blk_readsect
   2499 00001891 5A                              	POP	EDX
   2500 00001892 83 CA FF                        	OR	EDX,-1
   2501 00001895 59                              	POP	ECX
@@ -2754,7 +2754,7 @@
   2743 00001A7E E8 FFFFE5B7                     	CALL	_f32_clba
   2744 00001A83 01 F8                           	ADD	EAX,EDI
   2745 00001A85 89 04 24                        	MOV	DWORD [ESP],EAX
-  2746 00001A88 E8 [00000000]                   	CALL	_ata_readsect
+  2746 00001A88 E8 [00000000]                   	CALL	_blk_readsect
   2747 00001A8D 5A                              	POP	EDX
   2748 00001A8E 85 C0                           	TEST	EAX,EAX
   2749 00001A90 59                              	POP	ECX
@@ -2815,7 +2815,7 @@
   2804 00001B23 E8 FFFFE512                     	CALL	_f32_clba
   2805 00001B28 03 45 F0                        	ADD	EAX,DWORD [-16+EBP]
   2806 00001B2B 89 04 24                        	MOV	DWORD [ESP],EAX
-  2807 00001B2E E8 [00000000]                   	CALL	_ata_readsect
+  2807 00001B2E E8 [00000000]                   	CALL	_blk_readsect
   2808 00001B33 59                              	POP	ECX
   2809 00001B34 31 D2                           	XOR	EDX,EDX
   2810 00001B36 5B                              	POP	EBX
@@ -3227,7 +3227,7 @@
   3197 00001F0B E8 FFFFE12A                     	CALL	_f32_clba
   3198 00001F10 03 45 C8                        	ADD	EAX,DWORD [-56+EBP]
   3199 00001F13 89 04 24                        	MOV	DWORD [ESP],EAX
-  3200 00001F16 E8 [00000000]                   	CALL	_ata_writesect
+  3200 00001F16 E8 [00000000]                   	CALL	_blk_writesect
   3201 00001F1B 5F                              	POP	EDI
   3202 00001F1C 85 C0                           	TEST	EAX,EAX
   3203 00001F1E 5A                              	POP	EDX
@@ -3266,7 +3266,7 @@
   3236 00001F83 E8 FFFFE0B2                     	CALL	_f32_clba
   3237 00001F88 03 43 04                        	ADD	EAX,DWORD [4+EBX]
   3238 00001F8B 89 04 24                        	MOV	DWORD [ESP],EAX
-  3239 00001F8E E8 [00000000]                   	CALL	_ata_readsect
+  3239 00001F8E E8 [00000000]                   	CALL	_blk_readsect
   3240 00001F93 5E                              	POP	ESI
   3241 00001F94 83 CA FF                        	OR	EDX,-1
   3242 00001F97 5F                              	POP	EDI
@@ -3315,7 +3315,7 @@
   3285 00002015 E8 FFFFE020                     	CALL	_f32_clba
   3286 0000201A 03 43 04                        	ADD	EAX,DWORD [4+EBX]
   3287 0000201D 89 04 24                        	MOV	DWORD [ESP],EAX
-  3288 00002020 E8 [00000000]                   	CALL	_ata_writesect
+  3288 00002020 E8 [00000000]                   	CALL	_blk_writesect
   3289 00002025 59                              	POP	ECX
   3290 00002026 83 CA FF                        	OR	EDX,-1
   3291 00002029 5B                              	POP	EBX
@@ -3346,7 +3346,7 @@
   3316 0000207B E8 FFFFDFBA                     	CALL	_f32_clba
   3317 00002080 03 45 D4                        	ADD	EAX,DWORD [-44+EBP]
   3318 00002083 89 04 24                        	MOV	DWORD [ESP],EAX
-  3319 00002086 E8 [00000000]                   	CALL	_ata_readsect
+  3319 00002086 E8 [00000000]                   	CALL	_blk_readsect
   3320 0000208B 5A                              	POP	EDX
   3321 0000208C 85 C0                           	TEST	EAX,EAX
   3322 0000208E 59                              	POP	ECX
@@ -3366,7 +3366,7 @@
   3336 000020B8 E8 FFFFDF7D                     	CALL	_f32_clba
   3337 000020BD 03 45 D4                        	ADD	EAX,DWORD [-44+EBP]
   3338 000020C0 89 04 24                        	MOV	DWORD [ESP],EAX
-  3339 000020C3 E8 [00000000]                   	CALL	_ata_writesect
+  3339 000020C3 E8 [00000000]                   	CALL	_blk_writesect
   3340 000020C8 83 C4 1C                        	ADD	ESP,28
   3341 000020CB 85 C0                           	TEST	EAX,EAX
   3342 000020CD 0F 85 FFFFFD3D                  	JNE	L836
@@ -3482,7 +3482,7 @@
   3433 000021B0 56                              	PUSH	ESI
   3434 000021B1 E8 FFFFDE84                     	CALL	_f32_clba
   3435 000021B6 89 04 24                        	MOV	DWORD [ESP],EAX
-  3436 000021B9 E8 [00000000]                   	CALL	_ata_readsect
+  3436 000021B9 E8 [00000000]                   	CALL	_blk_readsect
   3437 000021BE 83 C4 0C                        	ADD	ESP,12
   3438 000021C1 83 CA FF                        	OR	EDX,-1
   3439 000021C4 85 C0                           	TEST	EAX,EAX
@@ -3536,7 +3536,7 @@
   3487 00002264 A2 [0000086B]                   	MOV	BYTE [_secbuf2+59],AL
   3488 00002269 E8 FFFFDDCC                     	CALL	_f32_clba
   3489 0000226E 89 04 24                        	MOV	DWORD [ESP],EAX
-  3490 00002271 E8 [00000000]                   	CALL	_ata_writesect
+  3490 00002271 E8 [00000000]                   	CALL	_blk_writesect
   3491 00002276 5B                              	POP	EBX
   3492 00002277 5A                              	POP	EDX
   3493 00002278 83 CA FF                        	OR	EDX,-1
@@ -3578,7 +3578,7 @@
   3529 000022E6 E8 FFFFDD4F                     	CALL	_f32_clba
   3530 000022EB 03 47 04                        	ADD	EAX,DWORD [4+EDI]
   3531 000022EE 89 04 24                        	MOV	DWORD [ESP],EAX
-  3532 000022F1 E8 [00000000]                   	CALL	_ata_readsect
+  3532 000022F1 E8 [00000000]                   	CALL	_blk_readsect
   3533 000022F6 5B                              	POP	EBX
   3534 000022F7 5A                              	POP	EDX
   3535 000022F8 83 CA FF                        	OR	EDX,-1
@@ -3616,7 +3616,7 @@
   3567 0000234F E8 FFFFDCE6                     	CALL	_f32_clba
   3568 00002354 03 47 04                        	ADD	EAX,DWORD [4+EDI]
   3569 00002357 89 04 24                        	MOV	DWORD [ESP],EAX
-  3570 0000235A E8 [00000000]                   	CALL	_ata_writesect
+  3570 0000235A E8 [00000000]                   	CALL	_blk_writesect
   3571 0000235F 5A                              	POP	EDX
   3572 00002360 83 CA FF                        	OR	EDX,-1
   3573 00002363 59                              	POP	ECX
@@ -3637,7 +3637,7 @@
   3588 0000239A E8 FFFFDC9B                     	CALL	_f32_clba
   3589 0000239F 03 45 E0                        	ADD	EAX,DWORD [-32+EBP]
   3590 000023A2 89 04 24                        	MOV	DWORD [ESP],EAX
-  3591 000023A5 E8 [00000000]                   	CALL	_ata_readsect
+  3591 000023A5 E8 [00000000]                   	CALL	_blk_readsect
   3592 000023AA 59                              	POP	ECX
   3593 000023AB 85 C0                           	TEST	EAX,EAX
   3594 000023AD 5A                              	POP	EDX
@@ -3657,7 +3657,7 @@
   3608 000023D5 E8 FFFFDC60                     	CALL	_f32_clba
   3609 000023DA 03 45 E0                        	ADD	EAX,DWORD [-32+EBP]
   3610 000023DD 89 04 24                        	MOV	DWORD [ESP],EAX
-  3611 000023E0 E8 [00000000]                   	CALL	_ata_writesect
+  3611 000023E0 E8 [00000000]                   	CALL	_blk_writesect
   3612 000023E5 83 C4 1C                        	ADD	ESP,28
   3613 000023E8 85 C0                           	TEST	EAX,EAX
   3614 000023EA 0F 85 FFFFFD80                  	JNE	L902
@@ -3796,7 +3796,7 @@
   3716 000024F6 E8 FFFFDB3F                     	CALL	_f32_clba
   3717 000024FB 03 85 FFFFFF78                  	ADD	EAX,DWORD [-136+EBP]
   3718 00002501 89 04 24                        	MOV	DWORD [ESP],EAX
-  3719 00002504 E8 [00000000]                   	CALL	_ata_readsect
+  3719 00002504 E8 [00000000]                   	CALL	_blk_readsect
   3720 00002509 5A                              	POP	EDX
   3721 0000250A 83 CA FF                        	OR	EDX,-1
   3722 0000250D 59                              	POP	ECX
@@ -3893,7 +3893,7 @@
   3813 00002670 E8 FFFFD9C5                     	CALL	_f32_clba
   3814 00002675 03 83 [00000244]                	ADD	EAX,DWORD [_lfn_slots.3+4+EBX]
   3815 0000267B 89 04 24                        	MOV	DWORD [ESP],EAX
-  3816 0000267E E8 [00000000]                   	CALL	_ata_readsect
+  3816 0000267E E8 [00000000]                   	CALL	_blk_readsect
   3817 00002683 59                              	POP	ECX
   3818 00002684 85 C0                           	TEST	EAX,EAX
   3819 00002686 5F                              	POP	EDI
@@ -3905,7 +3905,7 @@
   3825 000026A5 E8 FFFFD990                     	CALL	_f32_clba
   3826 000026AA 03 83 [00000244]                	ADD	EAX,DWORD [_lfn_slots.3+4+EBX]
   3827 000026B0 89 04 24                        	MOV	DWORD [ESP],EAX
-  3828 000026B3 E8 [00000000]                   	CALL	_ata_writesect
+  3828 000026B3 E8 [00000000]                   	CALL	_blk_writesect
   3829 000026B8 5F                              	POP	EDI
   3830 000026B9 85 C0                           	TEST	EAX,EAX
   3831 000026BB 5A                              	POP	EDX
@@ -3920,7 +3920,7 @@
   3840 000026D6 E8 FFFFD95F                     	CALL	_f32_clba
   3841 000026DB 03 85 FFFFFF78                  	ADD	EAX,DWORD [-136+EBP]
   3842 000026E1 89 04 24                        	MOV	DWORD [ESP],EAX
-  3843 000026E4 E8 [00000000]                   	CALL	_ata_readsect
+  3843 000026E4 E8 [00000000]                   	CALL	_blk_readsect
   3844 000026E9 59                              	POP	ECX
   3845 000026EA 85 C0                           	TEST	EAX,EAX
   3846 000026EC 5B                              	POP	EBX
@@ -3932,7 +3932,7 @@
   3852 00002708 E8 FFFFD92D                     	CALL	_f32_clba
   3853 0000270D 03 85 FFFFFF78                  	ADD	EAX,DWORD [-136+EBP]
   3854 00002713 89 04 24                        	MOV	DWORD [ESP],EAX
-  3855 00002716 E8 [00000000]                   	CALL	_ata_writesect
+  3855 00002716 E8 [00000000]                   	CALL	_blk_writesect
   3856 0000271B 58                              	POP	EAX
   3857 0000271C 5A                              	POP	EDX
   3858 0000271D 83 BD FFFFFF7C 01               	CMP	DWORD [-132+EBP],1
@@ -4068,7 +4068,7 @@
   3957 0000282A E8 FFFFD80B                     	CALL	_f32_clba
   3958 0000282F 03 45 DC                        	ADD	EAX,DWORD [-36+EBP]
   3959 00002832 89 04 24                        	MOV	DWORD [ESP],EAX
-  3960 00002835 E8 [00000000]                   	CALL	_ata_readsect
+  3960 00002835 E8 [00000000]                   	CALL	_blk_readsect
   3961 0000283A 5A                              	POP	EDX
   3962 0000283B 83 CA FF                        	OR	EDX,-1
   3963 0000283E 59                              	POP	ECX
@@ -4165,7 +4165,7 @@
   4054 00002979 E8 FFFFD6BC                     	CALL	_f32_clba
   4055 0000297E 03 83 [00000384]                	ADD	EAX,DWORD [_lfn_slots.6+4+EBX]
   4056 00002984 89 04 24                        	MOV	DWORD [ESP],EAX
-  4057 00002987 E8 [00000000]                   	CALL	_ata_readsect
+  4057 00002987 E8 [00000000]                   	CALL	_blk_readsect
   4058 0000298C 59                              	POP	ECX
   4059 0000298D 85 C0                           	TEST	EAX,EAX
   4060 0000298F 5F                              	POP	EDI
@@ -4177,7 +4177,7 @@
   4066 000029AE E8 FFFFD687                     	CALL	_f32_clba
   4067 000029B3 03 83 [00000384]                	ADD	EAX,DWORD [_lfn_slots.6+4+EBX]
   4068 000029B9 89 04 24                        	MOV	DWORD [ESP],EAX
-  4069 000029BC E8 [00000000]                   	CALL	_ata_writesect
+  4069 000029BC E8 [00000000]                   	CALL	_blk_writesect
   4070 000029C1 5F                              	POP	EDI
   4071 000029C2 85 C0                           	TEST	EAX,EAX
   4072 000029C4 5A                              	POP	EDX
@@ -4192,7 +4192,7 @@
   4081 000029DC E8 FFFFD659                     	CALL	_f32_clba
   4082 000029E1 03 45 DC                        	ADD	EAX,DWORD [-36+EBP]
   4083 000029E4 89 04 24                        	MOV	DWORD [ESP],EAX
-  4084 000029E7 E8 [00000000]                   	CALL	_ata_readsect
+  4084 000029E7 E8 [00000000]                   	CALL	_blk_readsect
   4085 000029EC 5B                              	POP	EBX
   4086 000029ED 85 C0                           	TEST	EAX,EAX
   4087 000029EF 5E                              	POP	ESI
@@ -4204,7 +4204,7 @@
   4093 00002A08 E8 FFFFD62D                     	CALL	_f32_clba
   4094 00002A0D 03 45 DC                        	ADD	EAX,DWORD [-36+EBP]
   4095 00002A10 89 04 24                        	MOV	DWORD [ESP],EAX
-  4096 00002A13 E8 [00000000]                   	CALL	_ata_writesect
+  4096 00002A13 E8 [00000000]                   	CALL	_blk_writesect
   4097 00002A18 31 D2                           	XOR	EDX,EDX
   4098 00002A1A E9 FFFFFDB7                     	JMP	L969
   4099 00002A1F                                 L1022:
@@ -4332,7 +4332,7 @@
   4202 00002B2C 8B 55 C8                        	MOV	EDX,DWORD [-56+EBP]
   4203 00002B2F 03 42 04                        	ADD	EAX,DWORD [4+EDX]
   4204 00002B32 89 04 24                        	MOV	DWORD [ESP],EAX
-  4205 00002B35 E8 [00000000]                   	CALL	_ata_readsect
+  4205 00002B35 E8 [00000000]                   	CALL	_blk_readsect
   4206 00002B3A 59                              	POP	ECX
   4207 00002B3B 83 CA FF                        	OR	EDX,-1
   4208 00002B3E 5B                              	POP	EBX
@@ -4410,7 +4410,7 @@
   4280 00002C0E 8B 55 C8                        	MOV	EDX,DWORD [-56+EBP]
   4281 00002C11 03 42 04                        	ADD	EAX,DWORD [4+EDX]
   4282 00002C14 89 04 24                        	MOV	DWORD [ESP],EAX
-  4283 00002C17 E8 [00000000]                   	CALL	_ata_writesect
+  4283 00002C17 E8 [00000000]                   	CALL	_blk_writesect
   4284 00002C1C 5F                              	POP	EDI
   4285 00002C1D 5A                              	POP	EDX
   4286 00002C1E 31 D2                           	XOR	EDX,EDX
@@ -4431,7 +4431,7 @@
   4301 00002C51 E8 FFFFD3E4                     	CALL	_f32_clba
   4302 00002C56 03 45 D4                        	ADD	EAX,DWORD [-44+EBP]
   4303 00002C59 89 04 24                        	MOV	DWORD [ESP],EAX
-  4304 00002C5C E8 [00000000]                   	CALL	_ata_readsect
+  4304 00002C5C E8 [00000000]                   	CALL	_blk_readsect
   4305 00002C61 5A                              	POP	EDX
   4306 00002C62 85 C0                           	TEST	EAX,EAX
   4307 00002C64 59                              	POP	ECX
@@ -4451,7 +4451,7 @@
   4321 00002C88 E8 FFFFD3AD                     	CALL	_f32_clba
   4322 00002C8D 03 45 D4                        	ADD	EAX,DWORD [-44+EBP]
   4323 00002C90 89 04 24                        	MOV	DWORD [ESP],EAX
-  4324 00002C93 E8 [00000000]                   	CALL	_ata_writesect
+  4324 00002C93 E8 [00000000]                   	CALL	_blk_writesect
   4325 00002C98 83 C4 1C                        	ADD	ESP,28
   4326 00002C9B 85 C0                           	TEST	EAX,EAX
   4327 00002C9D 75 09                           	JNE	L1061

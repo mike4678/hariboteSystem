@@ -1,0 +1,14 @@
+#ifndef MYOS_ACPI_H
+#define MYOS_ACPI_H
+#include "types.h"
+
+#define MAX_CPU 32
+
+void  acpi_init(void);
+u32   acpi_cpu_count(void);      /* present CPUs with enabled LAPIC entries */
+u8    acpi_cpu_apic_id(u32 i);   /* APIC ID of the i-th present CPU */
+u64   acpi_lapic_base(void);     /* physical LAPIC base from MADT */
+u32   acpi_ioapic_count(void);
+u64   acpi_ioapic_addr(u32 i);
+
+#endif

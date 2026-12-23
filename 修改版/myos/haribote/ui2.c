@@ -1094,7 +1094,7 @@ static void cp_draw(struct CPDATA *d)
 	/* 底部系统信息 */
 	s[0] = 0;
 	uicat(s, L_SYS_VER);
-	uicat(s, " Alpha 1.34   ");
+	uicat(s, " Alpha 1.79   ");
 	uicat(s, L_SYS_MEM);
 	uicat(s, " ");
 	uinum(t, memtotal_get() / (1024 * 1024));
@@ -1141,7 +1141,7 @@ static void cp_act(struct CPDATA *d, int i)
 		ui_open_gpedit();
 	} else {
 		/* 系统信息：写到底部状态栏 */
-		char *m = "Alpha 1.34  i386  32bpp  FAT32 + NTFS(ro)  PE32 + DLL";
+		char *m = "Alpha 1.79  i386  32bpp  FAT32 + NTFS(ro)  PE32 + DLL";
 		int k = 0;
 		while (m[k] != 0 && k < 76) {
 			d->msg[k] = m[k];
@@ -1241,13 +1241,107 @@ struct DVDATA {
 };
 
 static char dev_pc[24] = "MyOS-PC";
-static char dev_cpu[40] = "i386 compatible, 32bit";
-static char dev_mem[40] = "";
-static char dev_disp[40] = "";
-static char dev_disk[40] = "";
+static char dev_cpu[96] = "i386 compatible, 32bit";
+static char dev_mem[96] = "";
+static char dev_disp[64] = "";
+static char dev_disk[64] = "";
 static char dev_vol[4][40];
 static char dev_volname[4][8];
 static char dev_net[80] = "";
+
+static int u2_len(char *s)
+{
+	int n = 0;
+	while (s[n] != 0) {
+		n++;
+	}
+	return n;
+}
+
+static void dv_cpu_info(char *out, int omax)
+{
+	unsigned int r[4], maxleaf;
+	char brand[48];
+	int base_mhz, l1d, l1i, l2, l3, sub, type, level, line, ways, parts, sets;
+	unsigned int sz;
+	brand[0] = 0;
+	cpu_brand(brand);
+	if (brand[0] == 0) { cpu_vendor(brand); }
+	if (brand[0] != 0) { sprintf(out, "%s", brand); }
+	else { sprintf(out, "i386 compatible, 32bit"); }
+	cpu_id32(0, r);
+	maxleaf = r[0];
+	base_mhz = 0;
+	if (maxleaf >= 0x16) {
+		cpu_id32(0x16, r);
+		base_mhz = r[0] & 0xffff;
+	}
+	l1d = l1i = l2 = l3 = 0;
+	if (maxleaf >= 4) {
+		for (sub = 0; sub < 4; sub++) {
+			cpu_id32_sub(4, sub, r);
+			type = r[0] & 0xF;
+			if (type == 0) break;
+			level = (r[0] >> 24) & 0xFF;
+			line = r[0] & 0xFFF;
+			ways = (r[1] >> 22) & 0x3FF;
+			parts = (r[1] >> 12) & 0x3FF;
+			sets = r[2];
+			sz = (ways + 1) * (parts + 1) * (line + 1) * (sets + 1);
+			if (level == 1) {
+				if (type == 1) l1d = sz / 1024;
+				else if (type == 2) l1i = sz / 1024;
+			} else if (level == 2) { l2 = sz / 1024; }
+			else if (level == 3) { l3 = sz / 1024; }
+		}
+	}
+	if (base_mhz != 0) {
+		sprintf(out + u2_len(out), " @ %dMHz", base_mhz);
+	}
+	if (l1d != 0 || l1i != 0 || l2 != 0 || l3 != 0) {
+		sprintf(out + u2_len(out), " L1 %dK/%dK", l1d, l1i);
+		if (l2 != 0) { sprintf(out + u2_len(out), " L2 %dK", l2); }
+		if (l3 != 0) { sprintf(out + u2_len(out), " L3 %dK", l3); }
+	}
+	(void) omax;
+	return;
+}
+
+static void dv_disp_info(char *out, int omax)
+{
+	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
+	unsigned int id, cls, bsf;
+	int i, found = 0;
+	out[0] = 0;
+	for (i = 0; i < pci_count(); i++) {
+		pci_get(i, &id, &cls, &bsf);
+		if (((cls >> 24) & 0xFF) == 0x03) {
+			sprintf(out, "PCI VGA %04X:%04X", id >> 16, id & 0xffff);
+			found = 1;
+			break;
+		}
+	}
+	if (found == 0) {
+		sprintf(out, "Bochs VBE 8bpp %dx%d", (unsigned int) binfo->scrnx, (unsigned int) binfo->scrny);
+	}
+	(void) omax;
+	return;
+}
+
+static void dv_disk_info(char *out, int omax)
+{
+	char model[41];
+	unsigned int mb;
+	ata_model(model);
+	mb = disk_sectors() * 512 / (1024 * 1024);
+	if (model[0] != 0) {
+		sprintf(out, "%s, %dMB", model, mb);
+	} else {
+		sprintf(out, "ATA PIO, LBA28, %dMB", mb);
+	}
+	(void) omax;
+	return;
+}
 
 static void dv_build(struct DVDATA *d)
 {
@@ -1259,40 +1353,29 @@ static void dv_build(struct DVDATA *d)
 	d->n = 0;
 	d->row[d->n].level = 0; d->row[d->n].kind = 0; d->row[d->n].name = dev_pc; d->row[d->n].detail = L_DEV_OK; d->row[d->n].ok = 1; d->n++;
 
+	dv_cpu_info(dev_cpu, 96);
 	d->row[d->n].level = 1; d->row[d->n].kind = 1; d->row[d->n].name = L_DEV_CPU; d->row[d->n].detail = dev_cpu; d->row[d->n].ok = 1; d->n++;
 
 	uinum(t, memtotal_get() / (1024 * 1024));
 	{
 		int k = 0, j = 0;
+		char spd[64];
 		while (t[k] != 0) { dev_mem[j++] = t[k++]; }
 		dev_mem[j++] = ' '; dev_mem[j++] = 'M'; dev_mem[j++] = 'B'; dev_mem[j] = 0;
+		spd_mem_info(spd, sizeof(spd));
+		if (spd[0] != 0) {
+			sprintf(dev_mem + u2_len(dev_mem), ", %s", spd);
+		}
 	}
 	d->row[d->n].level = 1; d->row[d->n].kind = 2; d->row[d->n].name = L_DEV_MEM; d->row[d->n].detail = dev_mem; d->row[d->n].ok = 1; d->n++;
 
-	{
-		int k = 0, j = 0;
-		char *m = "Bochs VBE 8bpp ";
-		while (m[k] != 0) { dev_disp[j++] = m[k++]; }
-		uinum(t, (unsigned int) binfo->scrnx);
-		k = 0; while (t[k] != 0) { dev_disp[j++] = t[k++]; }
-		dev_disp[j++] = 'x';
-		uinum(t, (unsigned int) binfo->scrny);
-		k = 0; while (t[k] != 0) { dev_disp[j++] = t[k++]; }
-		dev_disp[j] = 0;
-	}
+	dv_disp_info(dev_disp, 64);
 	d->row[d->n].level = 1; d->row[d->n].kind = 3; d->row[d->n].name = L_DEV_DISP; d->row[d->n].detail = dev_disp; d->row[d->n].ok = 1; d->n++;
 
 	d->row[d->n].level = 1; d->row[d->n].kind = 4; d->row[d->n].name = L_DEV_KBD; d->row[d->n].detail = "PS/2 keyboard"; d->row[d->n].ok = 1; d->n++;
 	d->row[d->n].level = 1; d->row[d->n].kind = 5; d->row[d->n].name = L_DEV_MOUSE; d->row[d->n].detail = "PS/2 mouse"; d->row[d->n].ok = 1; d->n++;
 
-	{
-		int k = 0, j = 0;
-		char *m = "ATA PIO, LBA28, ";
-		while (m[k] != 0) { dev_disk[j++] = m[k++]; }
-		uinum(t, disk_sectors() * 512 / (1024 * 1024));
-		k = 0; while (t[k] != 0) { dev_disk[j++] = t[k++]; }
-		dev_disk[j++] = 'M'; dev_disk[j++] = 'B'; dev_disk[j] = 0;
-	}
+	dv_disk_info(dev_disk, 64);
 	d->row[d->n].level = 1; d->row[d->n].kind = 6; d->row[d->n].name = L_DEV_DISK; d->row[d->n].detail = dev_disk; d->row[d->n].ok = (f32_ready() != 0); d->n++;
 
 	part_scan();

@@ -15,6 +15,20 @@
 #define T2_TABH		24
 #define T2_CY		60
 
+/* bottom button bar geometry (uilib UI_BUTTON) */
+#define BTN_Y		(T2_H - 28)
+#define BTN_H		25
+#define BTN_W		88
+#define BTN_END_X	12
+#define BTN_REF_X	106
+#define BTN_ACT1_X	200
+#define BTN_ACT2_X	294
+
+#define B_END		0
+#define B_REFRESH	1
+#define B_ACT1		2
+#define B_ACT2		3
+
 #define T2_TAB_PROC	0
 #define T2_TAB_PERF	1
 #define T2_TAB_START	2
@@ -24,12 +38,15 @@
 static int t2_tab = T2_TAB_PROC;
 static int t2_sel = 0;
 static int t2_usersel = 0;
+static struct UI_BUTTON t2_b[4];
 static int cpu_hist[64];
 static int cpu_n = 0;
 static int cpu_peak = 0;
 static int cpu_lastloop = 0;
 static unsigned int rx_last = 0, tx_last = 0;
 static int rx_rate = 0, tx_rate = 0;
+static unsigned int rd_last = 0, wr_last = 0;
+static int rd_rate = 0, wr_rate = 0;
 static char *t2_tabname(int i)
 {
 	if (i == T2_TAB_PROC) {
@@ -78,6 +95,39 @@ static void uhnum(char *b, int v)
 	return;
 }
 
+/* format an integer plus an optional suffix into a *cleared* buffer:
+ * uhnum only writes the digits it produces, so reusing one buffer for a
+ * shorter value left the previous tail in place ("0%0%") */
+static void unum_s(char *b, int v, char sfx)
+{
+	int i, n;
+
+	for (i = 0; i < 15; i++) {
+		b[i] = 0;
+	}
+	uhnum(b, v);
+	if (sfx != 0) {
+		n = ulen(b);
+		b[n] = sfx;
+		b[n + 1] = 0;
+	}
+	return;
+}
+
+/* fill a rectangle through gdi: boxfill8 takes an 8bpp palette index and
+ * the sheets are 32bpp, so casting gdi_rgb() to unsigned char painted a
+ * bogus palette colour (blue bands / blue selection rows) */
+static void ufill(struct SHEET *sht, int x0, int y0, int x1, int y1, int col)
+{
+	struct GDIDC dc;
+
+	gdi_init(&dc, sht, 0, 0, T2_W, T2_H);
+	gdi_brush(&dc, col);
+	gdi_fillrect(&dc, x0, y0, x1, y1);
+	gdi_flush(&dc);
+	return;
+}
+
 /* d = d + a + c */
 static void ucat2(char *d, char *a, char *c)
 {
@@ -99,23 +149,8 @@ static void ucat2(char *d, char *a, char *c)
 /* ---------- 采样 ---------- */
 int tm2_cpu_usage(void)
 {
-	int cur, d, pct;
-	cur = g_loop_cnt;
-	if (cpu_lastloop == 0) {
-		cpu_lastloop = cur;
-		return 0;
-	}
-	d = cur - cpu_lastloop;
-	if (d < 0) {
-		d = 0;
-	}
-	if (d > cpu_peak) {
-		cpu_peak = d;
-	}
-	if (cpu_peak <= 0) {
-		return 0;
-	}
-	pct = 100 - (d * 100) / cpu_peak;
+	int pct;
+	pct = cpustat_total_pct();
 	if (pct < 0) {
 		pct = 0;
 	}
@@ -126,7 +161,7 @@ int tm2_cpu_usage(void)
 		cpu_n = 0;
 	}
 	cpu_hist[cpu_n++] = pct;
-	cpu_lastloop = cur;
+	cpu_lastloop = g_loop_cnt;
 	return pct;
 }
 
@@ -176,7 +211,7 @@ static void t2_bar(struct SHEET *sht, int x, int y, int w, int h, int pct)
 
 static void t2_hdr(struct SHEET *sht, int y, char *a, char *b, char *c, char *d)
 {
-	boxfill8(sht->buf, sht->bxsize, (unsigned char) gdi_rgb(223, 232, 242), 16, y, T2_W - 17, y + 19);
+	ufill(sht, 16, y, T2_W - 17, y + 19, gdi_rgb(223, 232, 242));
 	utxt(sht, 22, y + 2, gdi_rgb(32, 48, 64), gdi_rgb(223, 232, 242), a);
 	utxt(sht, 130, y + 2, gdi_rgb(32, 48, 64), gdi_rgb(223, 232, 242), b);
 	utxt(sht, 330, y + 2, gdi_rgb(32, 48, 64), gdi_rgb(223, 232, 242), c);
@@ -185,7 +220,7 @@ static void t2_hdr(struct SHEET *sht, int y, char *a, char *b, char *c, char *d)
 }
 
 /* ---------- 进程页 ---------- */
-static int t2_proc_row(int n, int *pid, char **name, int *prio, int *state, int *user)
+static int t2_proc_row(int n, int *pid, char **name, int *prio, int *state, int *user, int *prot, char **cmd, int *ppid)
 {
 	struct TASKCTL *tc = taskctl;
 	int i, k = 0;
@@ -199,6 +234,9 @@ static int t2_proc_row(int n, int *pid, char **name, int *prio, int *state, int 
 			*prio = tc->tasks0[i].priority;
 			*state = tc->tasks0[i].flags;
 			*user = tc->tasks0[i].tss.ss0;
+			*prot = task_is_protected(&tc->tasks0[i]);
+			*cmd = tc->tasks0[i].cmdline;
+			*ppid = tc->tasks0[i].parent_pid;
 			return 1;
 		}
 		k++;
@@ -206,36 +244,81 @@ static int t2_proc_row(int n, int *pid, char **name, int *prio, int *state, int 
 	return 0;
 }
 
+static int t2_sel_protected(void)
+{
+	int pid, prio, state, user, prot, ppid;
+	char *nm, *cmd;
+	if (t2_proc_row(t2_sel, &pid, &nm, &prio, &state, &user, &prot, &cmd, &ppid) == 0) {
+		return 0;
+	}
+	return prot;
+}
+
 static void t2_draw_proc(struct SHEET *sht, int sel)
 {
-	int i, y, pid, prio, state, user, row = 0;
-	char *nm;
-	char b[16];
+	int i, y, pid, prio, state, user, prot, ppid, row = 0, cpup, ccol;
+	char *nm, *cmd;
+	char b[16], pre[4];
+	int hbg = gdi_rgb(223, 232, 242);
+	int sbg = gdi_rgb(255, 255, 255);
 
-	t2_hdr(sht, T2_CY, "PID", L_TM_TASKNAME, L_TM_PRIO, L_SVC_STATE);
+	/* 表头 */
+	ufill(sht, 16, T2_CY, T2_W - 17, T2_CY + 19, hbg);
+	utxt(sht, 22, T2_CY + 2, gdi_rgb(32, 48, 64), hbg, "PID");
+	utxt(sht, 64, T2_CY + 2, gdi_rgb(32, 48, 64), hbg, "PPID");
+	utxt(sht, 100, T2_CY + 2, gdi_rgb(32, 48, 64), hbg, L_TM_TASKNAME);
+	utxt(sht, 240, T2_CY + 2, gdi_rgb(32, 48, 64), hbg, "CPU%");
+	utxt(sht, 296, T2_CY + 2, gdi_rgb(32, 48, 64), hbg, L_TM_PRIO);
+	utxt(sht, 352, T2_CY + 2, gdi_rgb(32, 48, 64), hbg, L_SVC_STATE);
+	utxt(sht, 424, T2_CY + 2, gdi_rgb(32, 48, 64), hbg, "Type");
+	utxt(sht, 500, T2_CY + 2, gdi_rgb(32, 48, 64), hbg, "Command");
+
 	y = T2_CY + 22;
 	for (i = 0; i < 12; i++) {
-		if (t2_proc_row(i, &pid, &nm, &prio, &state, &user) == 0) {
+		if (t2_proc_row(i, &pid, &nm, &prio, &state, &user, &prot, &cmd, &ppid) == 0) {
 			break;
 		}
+		sbg = i == sel ? gdi_rgb(208, 228, 248) : gdi_rgb(255, 255, 255);
 		if (i == sel) {
-			boxfill8(sht->buf, sht->bxsize, (unsigned char) gdi_rgb(208, 228, 248),
-				16, y, T2_W - 17, y + 21);
+			ufill(sht, 16, y, T2_W - 17, y + 21, gdi_rgb(208, 228, 248));
 		}
-		uhnum(b, pid);
+		unum_s(b, pid, 0);
 		putfonts8_asc(sht->buf, sht->bxsize, 22, y + 2, gdi_rgb(40, 40, 40), b);
-		utxt(sht, 130, y + 2, gdi_rgb(0, 0, 0), i == sel ? gdi_rgb(208, 228, 248) : gdi_rgb(255, 255, 255), nm);
-		uhnum(b, prio);
-		putfonts8_asc(sht->buf, sht->bxsize, 330, y + 2, gdi_rgb(40, 40, 40), b);
-		if (state == 2) {
-			utxt(sht, 430, y + 2, gdi_rgb(26, 122, 26), i == sel ? gdi_rgb(208, 228, 248) : gdi_rgb(255, 255, 255), L_TM_RUN);
+		if (ppid < 0) {
+			utxt(sht, 64, y + 2, gdi_rgb(110, 110, 110), sbg, "-");
 		} else {
-			utxt(sht, 430, y + 2, gdi_rgb(130, 130, 130), i == sel ? gdi_rgb(208, 228, 248) : gdi_rgb(255, 255, 255), L_TM_SLEEP);
+			unum_s(b, ppid, 0);
+			putfonts8_asc(sht->buf, sht->bxsize, 64, y + 2, gdi_rgb(40, 40, 40), b);
+		}
+		if (prot) {
+			pre[0] = 0xa1; pre[1] = 0xf4; pre[2] = ' '; pre[3] = 0;
+			utxt(sht, 100, y + 2, gdi_rgb(110, 110, 110), sbg, pre);
+			utxt(sht, 116, y + 2, gdi_rgb(110, 110, 110), sbg, nm);
+		} else if (nm == 0 || nm[0] == 0) {
+			utxt(sht, 100, y + 2, gdi_rgb(120, 120, 120), sbg, "Idle");
+		} else {
+			utxt(sht, 100, y + 2, gdi_rgb(0, 0, 0), sbg, nm);
+		}
+		/* cpu% of this process over the last sample window */
+		cpup = cpustat_task_pct(pid);
+		unum_s(b, cpup, '%');
+		ccol = (cpup >= 60) ? gdi_rgb(198, 48, 38) :
+			((cpup >= 25) ? gdi_rgb(190, 130, 20) : gdi_rgb(70, 70, 70));
+		putfonts8_asc(sht->buf, sht->bxsize, 240, y + 2, ccol, b);
+		unum_s(b, prio, 0);
+		putfonts8_asc(sht->buf, sht->bxsize, 296, y + 2, gdi_rgb(40, 40, 40), b);
+		if (state == 2) {
+			utxt(sht, 352, y + 2, gdi_rgb(26, 122, 26), sbg, L_TM_RUN);
+		} else {
+			utxt(sht, 352, y + 2, gdi_rgb(130, 130, 130), sbg, L_TM_SLEEP);
 		}
 		if (user != 0) {
-			utxt(sht, 560, y + 2, gdi_rgb(42, 90, 154), i == sel ? gdi_rgb(208, 228, 248) : gdi_rgb(255, 255, 255), "USER");
+			utxt(sht, 424, y + 2, gdi_rgb(42, 90, 154), sbg, "USER");
 		} else {
-			utxt(sht, 560, y + 2, gdi_rgb(100, 100, 100), i == sel ? gdi_rgb(208, 228, 248) : gdi_rgb(255, 255, 255), "KERNEL");
+			utxt(sht, 424, y + 2, gdi_rgb(100, 100, 100), sbg, "KERNEL");
+		}
+		if (cmd != 0 && cmd[0] != 0) {
+			utxt(sht, 500, y + 2, gdi_rgb(110, 110, 110), sbg, cmd);
 		}
 		y += 22;
 		row++;
@@ -244,7 +327,58 @@ static void t2_draw_proc(struct SHEET *sht, int sel)
 	return;
 }
 
-/* ---------- 性能页 ---------- */
+/* one gauge per logical cpu: box + fill bar + number, 7 per row */
+static void t2_draw_percpu(struct SHEET *sht)
+{
+	struct GDIDC dc;
+	int n, i, x, y, p, bw, tc;
+	char b[16], b2[16];
+
+	n = cpustat_ncpu();
+	if (n > 14) {
+		n = 14;
+	}
+	gdi_init(&dc, sht, 0, 0, T2_W, T2_H);
+	utxt(sht, 24, T2_CY + 292, gdi_rgb(32, 48, 64), gdi_rgb(255, 255, 255), "CPU CORES");
+	for (i = 0; i < n; i++) {
+		x = 24 + (i % 7) * 96;
+		y = T2_CY + 310 + (i / 7) * 52;
+		/* frame + white body.  boxfill8 takes an 8bpp palette index, the
+		 * sheet is 32bpp, so the old code painted garbage colors here;
+		 * everything goes through gdi now */
+		gdi_brush(&dc, gdi_rgb(255, 255, 255));
+		gdi_pen(&dc, gdi_rgb(150, 160, 170));
+		gdi_fillrect(&dc, x, y, x + 89, y + 43);
+		gdi_rect(&dc, x, y, x + 89, y + 43);
+		b[0] = 'C'; b[1] = 'P'; b[2] = 'U';
+		uhnum(b + 3, i);
+		p = cpustat_cpu_pct(i);
+		if (p < 0) {
+			gdi_text(&dc, x + 5, y + 3, gdi_rgb(150, 150, 150), -1, b);
+			gdi_text(&dc, x + 5, y + 23, gdi_rgb(160, 160, 160), -1, "offline");
+			continue;
+		}
+		gdi_text(&dc, x + 5, y + 3, gdi_rgb(50, 50, 50), -1, b);
+		/* bar trough, fill from the left, percentage printed in it */
+		gdi_brush(&dc, gdi_rgb(232, 236, 241));
+		gdi_fillrect(&dc, x + 4, y + 22, x + 85, y + 41);
+		if (p > 0) {
+			bw = 81 * p / 100;
+			if (bw < 2) {
+				bw = 2;
+			}
+			gdi_brush(&dc, (p >= 70) ? gdi_rgb(206, 104, 96) :
+				((p >= 35) ? gdi_rgb(224, 184, 104) : gdi_rgb(120, 190, 140)));
+			gdi_fillrect(&dc, x + 4, y + 22, x + 4 + bw, y + 41);
+		}
+		unum_s(b2, p, '%');
+		tc = (p >= 70) ? gdi_rgb(255, 255, 255) : gdi_rgb(30, 30, 30);
+		gdi_text(&dc, x + 6, y + 24, tc, -1, b2);
+	}
+	return;
+}
+
+/* ---------- perf page ---------- */
 static void t2_draw_perf(struct SHEET *sht)
 {
 	struct GDIDC dc;
@@ -258,7 +392,7 @@ static void t2_draw_perf(struct SHEET *sht)
 	gdi_brush(&dc, gdi_rgb(255, 255, 255));
 	gdi_fillrect(&dc, 16, T2_CY, T2_W - 17, T2_H - 34);
 
-	cpup = cpu_n > 0 ? cpu_hist[cpu_n - 1] : 0;
+	cpup = cpustat_total_pct();
 
 	/* CPU 区 */
 	utxt(sht, 24, T2_CY + 6, gdi_rgb(32, 48, 64), gdi_rgb(255, 255, 255), L_TM_CPUPERF);
@@ -303,7 +437,7 @@ static void t2_draw_perf(struct SHEET *sht)
 	uhnum(b, memused / 1024);
 	putfonts8_asc(sht->buf, sht->bxsize, 336, T2_CY + 150, gdi_rgb(40, 40, 40), b);
 	putfonts8_asc(sht->buf, sht->bxsize, 336 + 8 * ulen(b), T2_CY + 150, gdi_rgb(40, 40, 40), "/");
-	uhnum(b2, memtot / 1024);
+	uhnum(b2, memfree / 1024);
 	putfonts8_asc(sht->buf, sht->bxsize, 336 + 8 * ulen(b) + 8, T2_CY + 150, gdi_rgb(40, 40, 40), b2);
 	putfonts8_asc(sht->buf, sht->bxsize, 336 + 8 * ulen(b) + 8 + 8 * ulen(b2), T2_CY + 150, gdi_rgb(40, 40, 40), "MB");
 
@@ -318,14 +452,22 @@ static void t2_draw_perf(struct SHEET *sht)
 	putfonts8_asc(sht->buf, sht->bxsize, 336, T2_CY + 194, gdi_rgb(40, 40, 40), b);
 	putfonts8_asc(sht->buf, sht->bxsize, 336 + 8 * ulen(b), T2_CY + 194, gdi_rgb(40, 40, 40), "%");
 
-	/* 磁盘信息 */
+	/* 磁盘读写速率 */
+	uhnum(b, rd_rate / 1024);
 	{
 		char s[64];
 		s[0] = 0;
-		ucat2(s, "FAT32", "   ");
-		uhnum(b, st[0]);
-		ucat2(s, b, " B/cluster");
+		ucat2(s, "R", " ");
+		ucat2(s, b, " KB/s");
 		utxt(sht, 24, T2_CY + 218, gdi_rgb(70, 70, 70), gdi_rgb(255, 255, 255), s);
+	}
+	uhnum(b, wr_rate / 1024);
+	{
+		char s[64];
+		s[0] = 0;
+		ucat2(s, "W", " ");
+		ucat2(s, b, " KB/s");
+		utxt(sht, 220, T2_CY + 218, gdi_rgb(70, 70, 70), gdi_rgb(255, 255, 255), s);
 	}
 	uhnum(b, disk_sectors() / 2048);
 	{
@@ -349,6 +491,7 @@ static void t2_draw_perf(struct SHEET *sht)
 		ucat2(s, b, " KB/s");
 		utxt(sht, 24, T2_CY + 290, gdi_rgb(70, 70, 70), gdi_rgb(255, 255, 255), s);
 	}
+	t2_draw_percpu(sht);
 	uhnum(b, tx_rate / 1024);
 	{
 		char s[64];
@@ -375,8 +518,7 @@ static void t2_draw_start(struct SHEET *sht, int sel)
 			break;
 		}
 		if (i == sel) {
-			boxfill8(sht->buf, sht->bxsize, (unsigned char) gdi_rgb(208, 228, 248),
-				16, y, T2_W - 17, y + 21);
+			ufill(sht, 16, y, T2_W - 17, y + 21, gdi_rgb(208, 228, 248));
 		}
 		utxt(sht, 22, y + 2, gdi_rgb(0, 0, 0), i == sel ? gdi_rgb(208, 228, 248) : gdi_rgb(255, 255, 255), svc_name(i));
 		utxt(sht, 130, y + 2, svc_state(i) ? gdi_rgb(26, 122, 26) : gdi_rgb(150, 150, 150),
@@ -411,8 +553,7 @@ static void t2_draw_user(struct SHEET *sht, int sel)
 			break;
 		}
 		if (i == sel) {
-			boxfill8(sht->buf, sht->bxsize, (unsigned char) gdi_rgb(208, 228, 248),
-				16, y, T2_W - 17, y + 21);
+			ufill(sht, 16, y, T2_W - 17, y + 21, gdi_rgb(208, 228, 248));
 		}
 		utxt(sht, 22, y + 2, gdi_rgb(0, 0, 0), i == sel ? gdi_rgb(208, 228, 248) : gdi_rgb(255, 255, 255), user_name_at(u));
 		utxt(sht, 130, y + 2, gdi_rgb(64, 64, 64), i == sel ? gdi_rgb(208, 228, 248) : gdi_rgb(255, 255, 255),
@@ -471,19 +612,40 @@ static void t2_draw(struct SHEET *sht)
 	return;
 }
 
-static void t2_btn(struct SHEET *sht, int x, int y, int w, char *lbl, int hot)
+/* configure + paint one uilib button slot */
+static void t2_btn_cfg(struct SHEET *sht, int slot, int x, const char *lbl, int hot, int dis)
 {
-	struct GDIDC dc;
-	int bg = hot ? gdi_rgb(216, 232, 248) : gdi_rgb(230, 230, 230);
-	gdi_init(&dc, sht, 0, 0, sht->bxsize, sht->bysize);
-	gdi_brush(&dc, bg);
-	gdi_fillrect(&dc, x, y, x + w - 1, y + 25);
-	gdi_pen(&dc, gdi_rgb(255, 255, 255));
-	gdi_line(&dc, x, y, x + w - 1, y);
-	gdi_pen(&dc, gdi_rgb(144, 144, 144));
-	gdi_line(&dc, x, y + 25, x + w - 1, y + 25);
-	gdi_flush(&dc);
-	utxt(sht, x + (w - cn_strwidth(lbl)) / 2, y + 5, gdi_rgb(0, 0, 0), bg, lbl);
+	ui_button_init(&t2_b[slot], x, BTN_Y, BTN_W, BTN_H, lbl);
+	t2_b[slot].hot = hot;
+	t2_b[slot].disabled = dis;
+	ui_button_draw(sht, &t2_b[slot]);
+	return;
+}
+
+/* lay out the bottom button bar for the current tab */
+static void t2_paint_buttons(struct SHEET *sht)
+{
+	int protected_sel = t2_sel_protected();
+
+	/* END: process page only */
+	if (t2_tab == T2_TAB_PROC) {
+		t2_btn_cfg(sht, B_END, BTN_END_X, L_TM_END, 1, protected_sel);
+	} else {
+		t2_btn_cfg(sht, B_END, BTN_END_X, "", 0, 1);
+	}
+	/* REFRESH: every page */
+	t2_btn_cfg(sht, B_REFRESH, BTN_REF_X, L_SVC_REFRESH, 0, 0);
+
+	if (t2_tab == T2_TAB_START) {
+		t2_btn_cfg(sht, B_ACT1, BTN_ACT1_X, L_SVC_START, 0, 0);
+		t2_btn_cfg(sht, B_ACT2, BTN_ACT2_X, L_SVC_STOP, 0, 0);
+	} else if (t2_tab == T2_TAB_USER) {
+		t2_btn_cfg(sht, B_ACT1, BTN_ACT1_X, L_TM_LOGOFF, 0, 0);
+		t2_btn_cfg(sht, B_ACT2, BTN_ACT2_X, L_TM_SWITCHU, 0, 0);
+	} else {
+		t2_btn_cfg(sht, B_ACT1, BTN_ACT1_X, "", 0, 1);
+		t2_btn_cfg(sht, B_ACT2, BTN_ACT2_X, "", 0, 1);
+	}
 	return;
 }
 
@@ -505,18 +667,15 @@ void tm2_task(struct SHEET *sht, int dummy, char *arg)
 	cpu_lastloop = g_loop_cnt;
 	rx_last = net_rx_by;
 	tx_last = net_tx_by;
+	rd_last = ata_rd_bytes;
+	wr_last = ata_wr_bytes;
 	for (i = 0; i < 64; i++) {
 		cpu_hist[i] = 0;
 	}
 	cpu_n = 0;
 
 	t2_draw(sht);
-	t2_btn(sht, 12, T2_H - 28, 88, L_TM_END, 1);
-	t2_btn(sht, 106, T2_H - 28, 88, L_SVC_REFRESH, 0);
-	if (t2_tab == T2_TAB_USER) {
-		t2_btn(sht, 200, T2_H - 28, 88, L_TM_LOGOFF, 0);
-		t2_btn(sht, 294, T2_H - 28, 88, L_TM_SWITCHU, 0);
-	}
+	t2_paint_buttons(sht);
 	sheet_refresh(sht, 0, T2_H - 30, T2_W, T2_H);
 
 	for (;;) {
@@ -534,13 +693,12 @@ void tm2_task(struct SHEET *sht, int dummy, char *arg)
 				tx_rate = (int) (net_tx_by - tx_last);
 				rx_last = net_rx_by;
 				tx_last = net_tx_by;
+				rd_rate = (int) (ata_rd_bytes - rd_last);
+				wr_rate = (int) (ata_wr_bytes - wr_last);
+				rd_last = ata_rd_bytes;
+				wr_last = ata_wr_bytes;
 				t2_draw(sht);
-				t2_btn(sht, 12, T2_H - 28, 88, L_TM_END, 1);
-				t2_btn(sht, 106, T2_H - 28, 88, L_SVC_REFRESH, 0);
-				if (t2_tab == T2_TAB_USER) {
-					t2_btn(sht, 200, T2_H - 28, 88, L_TM_LOGOFF, 0);
-					t2_btn(sht, 294, T2_H - 28, 88, L_TM_SWITCHU, 0);
-				}
+				t2_paint_buttons(sht);
 				sheet_refresh(sht, 0, T2_H - 30, T2_W, T2_H);
 				timer_settime(timer, 300);
 			} else if (msg == MSG_CLICK) {
@@ -554,8 +712,7 @@ void tm2_task(struct SHEET *sht, int dummy, char *arg)
 					if (i >= 0 && i < T2_TABS) {
 						t2_tab = i;
 						t2_draw(sht);
-						t2_btn(sht, 200, T2_H - 28, 88, L_TM_LOGOFF, t2_tab == T2_TAB_USER);
-						t2_btn(sht, 294, T2_H - 28, 88, L_TM_SWITCHU, 0);
+						t2_paint_buttons(sht);
 						sheet_refresh(sht, 0, T2_H - 30, T2_W, T2_H);
 					}
 					continue;
@@ -572,36 +729,39 @@ void tm2_task(struct SHEET *sht, int dummy, char *arg)
 					continue;
 				}
 				/* 底部按钮 */
-				if (y >= T2_H - 28 && y <= T2_H - 2) {
-					if (x >= 12 && x <= 100) {
-						if (t2_tab == T2_TAB_PROC) {
-							/* 结束选中任务 */
-							int pid, prio, state, usr;
-							char *nm;
-							if (t2_proc_row(t2_sel, &pid, &nm, &prio, &state, &usr) != 0) {
-								struct TASKCTL *tc = taskctl;
-								if (pid > 0 && tc->tasks0[pid].fifo.size > 0) {
-									fifo32_put(&tc->tasks0[pid].fifo, MSG_CLOSE);
-								}
+				if (y >= BTN_Y && y <= BTN_Y + BTN_H - 1) {
+					if (t2_tab == T2_TAB_PROC && ui_button_hit(&t2_b[B_END], x, y)) {
+						/* 结束选中任务 */
+						int pid, prio, state, usr, prot, ppid;
+						char *nm, *cmd;
+						if (t2_proc_row(t2_sel, &pid, &nm, &prio, &state, &usr, &prot, &cmd, &ppid) != 0) {
+							struct TASKCTL *tc = taskctl;
+							if (prot == 0 && pid > 0 && tc->tasks0[pid].fifo.size > 0) {
+								fifo32_put(&tc->tasks0[pid].fifo, MSG_CLOSE);
 							}
 						}
-					} else if (x >= 106 && x <= 194) {
+					} else if (ui_button_hit(&t2_b[B_REFRESH], x, y)) {
+						t2_draw(sht);
+					} else if (t2_tab == T2_TAB_START) {
+						if (ui_button_hit(&t2_b[B_ACT1], x, y)) {
+							svc_start(t2_sel);
+						} else if (ui_button_hit(&t2_b[B_ACT2], x, y)) {
+							svc_stop(t2_sel);
+						}
+						svc_save();
 						t2_draw(sht);
 					} else if (t2_tab == T2_TAB_USER) {
-						if (x >= 200 && x <= 288) {
+						if (ui_button_hit(&t2_b[B_ACT1], x, y)) {
 							timer_cancel(timer);
 							user_logoff();
 							return;
-						} else if (x >= 294 && x <= 382) {
+						} else if (ui_button_hit(&t2_b[B_ACT2], x, y)) {
 							timer_cancel(timer);
 							user_switch();
 							return;
 						}
 					}
-					t2_btn(sht, 12, T2_H - 28, 88, L_TM_END, 1);
-					t2_btn(sht, 106, T2_H - 28, 88, L_SVC_REFRESH, 0);
-					t2_btn(sht, 200, T2_H - 28, 88, L_TM_LOGOFF, 0);
-					t2_btn(sht, 294, T2_H - 28, 88, L_TM_SWITCHU, 0);
+					t2_paint_buttons(sht);
 					sheet_refresh(sht, 0, T2_H - 30, T2_W, T2_H);
 					continue;
 				}

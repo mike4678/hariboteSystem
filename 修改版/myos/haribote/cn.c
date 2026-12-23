@@ -8,10 +8,22 @@
 unsigned char *cn_font = 0;
 int cn_font_size = 0;
 
-/* 从 FAT32 根目录读取 HZK16.FNT（GB2312 16x16 点阵） */
+/* 全量 GB18030 字库（#71，GBF1 格式）：索引区 + 字模区，运行时从磁盘加载 */
+static unsigned char *full_font = 0;
+static int full_n = 0;
+static unsigned char *full_idx = 0;
+static unsigned char *full_gly = 0;
+
+/* 读小端 u16 */
+static unsigned int rd_u16(unsigned char *p)
+{
+	return ((unsigned int) p[0]) | ((unsigned int) p[1] << 8);
+}
+
+/* 从 FAT32 根目录读取 HZK16.FNT（GB2312 16x16 点阵，兜底） */
 void cn_init(void)
 {
-	int size = 0;
+	int size = 0, fn;
 	unsigned char *p;
 	size = 0;
 	p = f32_readname("HZK16.FNT", &size);
@@ -19,7 +31,29 @@ void cn_init(void)
 		cn_font = p;
 		cn_font_size = size;
 	}
+	/* 全量 GB18030.FNT（GBF1）：头 16B，索引 n*4，字模 n*32 */
+	fn = 0;
+	p = f32_readname("GB18030.FNT", &fn);
+	if (p != 0 && fn >= 20 && p[0] == 'G' && p[1] == 'B' && p[2] == 'F' && p[3] == '1') {
+		full_n = (int) rd_u16(p + 6);
+		if (full_n > 0 && full_n <= DWM_FONT_MAXN &&
+		    fn >= 16 + full_n * 4 + full_n * 32) {
+			full_font = p;
+			full_idx = p + 16;
+			full_gly = p + 16 + full_n * 4;
+		}
+	}
 	return;
+}
+
+int cn_full_count(void)
+{
+	return full_n;
+}
+
+unsigned char *cn_full_data(void)
+{
+	return full_font;
 }
 
 int cn_ready(void)
@@ -29,7 +63,27 @@ int cn_ready(void)
 
 static unsigned char *cn_glyph(unsigned char b1, unsigned char b2)
 {
-	int idx, k;
+	int idx, k, lo, hi, mid;
+	unsigned int code, gidx;
+
+	/* 优先全量 GB18030 索引（码点二分） */
+	if (full_font != 0) {
+		code = ((unsigned int) b1 << 8) | b2;
+		lo = 0;
+		hi = full_n - 1;
+		while (lo <= hi) {
+			mid = (lo + hi) / 2;
+			if (rd_u16(full_idx + mid * 4) == code) {
+				gidx = rd_u16(full_idx + mid * 4 + 2);
+				return full_gly + gidx * 32;
+			}
+			if (rd_u16(full_idx + mid * 4) < code) {
+				lo = mid + 1;
+			} else {
+				hi = mid - 1;
+			}
+		}
+	}
 	if (b1 < 0xa1 || b1 > 0xf7 || b2 < 0xa1 || b2 > 0xfe) {
 		return 0;
 	}

@@ -18,6 +18,10 @@
 #define ST_DRQ		0x08
 #define ST_ERR		0x01
 
+/* 累计磁盘读写字节（任务管理器性能页采样用） */
+unsigned int ata_rd_bytes = 0;
+unsigned int ata_wr_bytes = 0;
+
 static void ata_delay(void)
 {
 	int i;
@@ -74,6 +78,7 @@ static int ata_sel(int drive, unsigned int lba, int nsec)
 }
 
 unsigned int ata_total_sectors = 0;
+static char ata_model_buf[41];
 
 /* 检测指定盘（drive 0=master 1=slave），成功返回 0 并给出容量 */
 int ata_init_d(int drive, unsigned int *psectors)
@@ -108,6 +113,9 @@ int ata_init_d(int drive, unsigned int *psectors)
 				sec = w;
 			} else if (i == 61) {
 				sec |= ((unsigned int) w) << 16;
+			} else if (drive == 0 && i >= 27 && i <= 46) {
+				ata_model_buf[(i - 27) * 2] = (w >> 8) & 0xff;
+				ata_model_buf[(i - 27) * 2 + 1] = w & 0xff;
 			}
 		}
 	}
@@ -123,6 +131,21 @@ int ata_init_d(int drive, unsigned int *psectors)
 int ata_init(void)
 {
 	return ata_init_d(0, &ata_total_sectors);
+}
+
+void ata_model(char *out)
+{
+	int i = 0;
+	while (i < 40 && ata_model_buf[i] != 0) {
+		out[i] = ata_model_buf[i];
+		i++;
+	}
+	out[i] = 0;
+	while (i > 0 && (out[i - 1] == ' ' || out[i - 1] == 0)) {
+		i--;
+		out[i] = 0;
+	}
+	return;
 }
 
 /* 多扇区读（n <= 128） */
@@ -146,6 +169,7 @@ int ata_reads_n(int drive, unsigned int lba, unsigned char *buf, int n)
 	if (ata_wait_ready() != 0) {
 		return -1;
 	}
+	ata_rd_bytes += n * 512;
 	return 0;
 }
 
@@ -174,6 +198,7 @@ int ata_writes_n(int drive, unsigned int lba, unsigned char *buf, int n)
 	if (ata_wait_ready() != 0) {
 		return -1;
 	}
+	ata_wr_bytes += n * 512;
 	return 0;
 }
 
@@ -185,4 +210,16 @@ int ata_readsect(unsigned int lba, unsigned char *buf)
 int ata_writesect(unsigned int lba, unsigned char *buf)
 {
 	return ata_writes_n(0, lba, buf, 1);
+}
+
+
+/* Alpha 1.80: accessors for the block device layer (blkdev.c) */
+int ata_ready(void)
+{
+	return (ata_total_sectors != 0) ? 1 : 0;
+}
+
+unsigned int ata_sectors(void)
+{
+	return ata_total_sectors;
 }

@@ -1511,6 +1511,7 @@ int net_init(struct MEMMAN *memman)
 /* 网络守护任务：开机后 DHCP，然后持续收包 */
 void net_task(void)
 {
+	task_fpu_restore_now();	/* first entry: clears TS, loads own x87 state */
 	static char s_out[512], s_msg[64];
 	ndbg("net: daemon start\n");
 	net_dhcp();
@@ -1550,6 +1551,10 @@ void net_start(struct MEMMAN *memman)
 	task->tss.gs = 1 * 8;
 	fifo32_init(&task->fifo, 128, buf, task);
 	setname(task->name, "net");
-	task_run(task, 2, 1);
+	/* 1.76: keep the net daemon on the kernel task level.  At level 2 this
+	 * for(;;) helper starved the level 9 kernel task, so the login screen was
+	 * created but the main loop (desktop build, focus handling) never ran
+	 * again whenever an rtl8139 was present. */
+	task_run(task, MAX_TASKLEVELS - 1, 1);
 	return;
 }

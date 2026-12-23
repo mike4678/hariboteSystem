@@ -41,6 +41,8 @@ struct DWMSESS {
 	int bump;
 	int frames;
 	int fn;
+	int pix;		/* 累计 Present 像素数（性能探针） */
+	int prs;		/* 累计 Present 次数（性能探针） */
 	struct TIMER *wake;
 	struct { int off, size; } fl[64];
 	struct DWMSURF surf[DWM_NSURF];
@@ -102,6 +104,7 @@ void dwm_log(char *s)
 	ndbg(s);
 	return;
 }
+
 
 int dwm_state(void)
 {
@@ -319,7 +322,7 @@ void dwm_layer(struct SHEET *sht)
 	g_dwm.hdr->l_z[sid] = sht->height;
 	g_dwm.hdr->l_x[sid] = sht->vx0;
 	g_dwm.hdr->l_y[sid] = sht->vy0;
-	g_dwm.hdr->l_win[sid] = (sht->title[0] != 0) ? 1 : 0;
+	g_dwm.hdr->l_win[sid] = ((sht->title[0] != 0) && ((sht->flags & SHTF_NOCHROME) == 0)) ? 1 : 0;
 	return;
 }
 
@@ -503,55 +506,109 @@ void dwm_sync(void)
 	return;
 }
 
-/* 合成脏矩形合并（一帧一次 Present） */
-static int g_pend = 0, g_px0 = 0, g_py0 = 0, g_px1 = 0, g_py1 = 0;
+/* 合成脏矩形队列：一帧内可累积多个小矩形（拖动窗口时"旧位置+新位置"各一个），
+ * 合并只在重叠时发生，避免把两个分离的小矩形并成一个大矩形拖慢合成 */
+#define DWM_MAXRECT	64
+static int g_pn = 0;
+static int g_pr[DWM_MAXRECT][4];
+static int g_batch = 0;		/* >0 时挂起 Present（批量重绘期间不闪屏） */
 
-void dwm_present(int x0, int y0, int x1, int y1)
+int dwm_busy(void)
 {
 	if (g_dwm.state != 2) {
-		return;
+		return 0;
 	}
-	if (x0 > x1) {
-		int t = x0; x0 = x1; x1 = t;
+	if (g_pn > 0) {
+		return 1;
 	}
-	if (y0 > y1) {
-		int t = y0; y0 = y1; y1 = t;
+	if (g_dwm.done < g_dwm.submit) {
+		return 1;
 	}
-	if (x0 < 0) { x0 = 0; }
-	if (y0 < 0) { y0 = 0; }
-	if (x1 > 4096) { x1 = 4096; }
-	if (y1 > 4096) { y1 = 4096; }
-	/* 同一帧内的多次刷新合并成一个脏矩形，避免每个字符都做一次合成+搬屏 */
-	if (g_pend == 0) {
-		g_px0 = x0; g_py0 = y0; g_px1 = x1; g_py1 = y1;
-		g_pend = 1;
-	} else {
-		if (x0 < g_px0) { g_px0 = x0; }
-		if (y0 < g_py0) { g_py0 = y0; }
-		if (x1 > g_px1) { g_px1 = x1; }
-		if (y1 > g_py1) { g_py1 = y1; }
+	return (dwm_pending() != 0) ? 1 : 0;
+}
+
+void dwm_batch_begin(void)
+{
+	g_batch++;
+	return;
+}
+
+void dwm_batch_end(void)
+{
+	if (g_batch > 0) {
+		g_batch--;
 	}
 	return;
 }
 
-/* 把累积的脏矩形真正下发给 dwm.exe（一帧一次） */
+void dwm_present(int x0, int y0, int x1, int y1)
+{
+	int i, t;
+
+	if (g_dwm.state != 2) {
+		return;
+	}
+	if (x0 > x1) { t = x0; x0 = x1; x1 = t; }
+	if (y0 > y1) { t = y0; y0 = y1; y1 = t; }
+	if (x0 < 0) { x0 = 0; }
+	if (y0 < 0) { y0 = 0; }
+	if (x1 > 4096) { x1 = 4096; }
+	if (y1 > 4096) { y1 = 4096; }
+	for (i = 0; i < g_pn; i++) {
+		if (!(x1 < g_pr[i][0] || x0 > g_pr[i][2] || y1 < g_pr[i][1] || y0 > g_pr[i][3])) {
+			/* 与已有矩形相交 → 合并 */
+			if (x0 < g_pr[i][0]) { g_pr[i][0] = x0; }
+			if (y0 < g_pr[i][1]) { g_pr[i][1] = y0; }
+			if (x1 > g_pr[i][2]) { g_pr[i][2] = x1; }
+			if (y1 > g_pr[i][3]) { g_pr[i][3] = y1; }
+			return;
+		}
+	}
+	if (g_pn < DWM_MAXRECT) {
+		g_pr[g_pn][0] = x0;
+		g_pr[g_pn][1] = y0;
+		g_pr[g_pn][2] = x1;
+		g_pr[g_pn][3] = y1;
+		g_pn++;
+		return;
+	}
+	/* 队列满：并到第一块里 */
+	if (x0 < g_pr[0][0]) { g_pr[0][0] = x0; }
+	if (y0 < g_pr[0][1]) { g_pr[0][1] = y0; }
+	if (x1 > g_pr[0][2]) { g_pr[0][2] = x1; }
+	if (y1 > g_pr[0][3]) { g_pr[0][3] = y1; }
+	return;
+}
+
+/* 把累积的脏矩形真正下发给 dwm.exe（一帧一次，可多块） */
 void dwm_flush(void)
 {
 	struct DWMCMD *c;
-	int x0, y0, x1, y1;
+	int i, n;
+	int r[DWM_MAXRECT][4];
 
-	if (g_pend == 0) {
+	if (g_pn == 0) {
 		return;
 	}
-	/* 先清标志再提交，避免 commit 内的递归 sync 重复 flush */
-	x0 = g_px0; y0 = g_py0; x1 = g_px1; y1 = g_py1;
-	g_pend = 0;
-	if (g_dwm.state == 2) {
+	if (g_batch > 0) {
+		return;		/* 批量重绘中：只累积，不刷屏 */
+	}
+	n = g_pn;
+	for (i = 0; i < n; i++) {
+		r[i][0] = g_pr[i][0]; r[i][1] = g_pr[i][1];
+		r[i][2] = g_pr[i][2]; r[i][3] = g_pr[i][3];
+	}
+	g_pn = 0;		/* 先清空，避免 commit 内递归 flush 重复下发 */
+	if (g_dwm.state != 2) {
+		return;
+	}
+	for (i = 0; i < n; i++) {
 		c = dwm_newcmd(DWMC_PRESENT, 0);
-		if (c != 0) {
-			c->x0 = x0; c->y0 = y0; c->x1 = x1; c->y1 = y1;
-			dwm_commit(c);
+		if (c == 0) {
+			return;
 		}
+		c->x0 = r[i][0]; c->y0 = r[i][1]; c->x1 = r[i][2]; c->y1 = r[i][3];
+		dwm_commit(c);
 	}
 	return;
 }
@@ -649,6 +706,7 @@ void dwm_fallback(char *why)
 
 void dwm_poll(void)
 {
+	static int dpn = 0;
 	if (g_dwm.state == 2) {
 		g_dwm.hdr->tick = timerctl.count;
 	}
@@ -663,7 +721,7 @@ int dwm_api_attach(int heap_off, int heap_size)
 	struct DWMHDR *hdr;
 	struct BOOTINFO *binfo = (struct BOOTINFO *) ADR_BOOTINFO;
 	unsigned char *heap;
-	int i, front, cnkey, cndata;
+	int i, front;
 
 	dwm_init_once();
 	if (g_dwm.state != 1) {
@@ -707,22 +765,19 @@ int dwm_api_attach(int heap_off, int heap_size)
 		hdr->l_win[i] = 0;
 		hdr->l_anim[i] = 0;
 	}
-	/* ???ASCII 8x16 + ?? GB2312 ???????? dwm ? */
+	/* ASCII 8x16 + 全量 GB18030 字模灌入 dwm 堆（#71） */
 	{
 		extern char hankaku[4096];
-		extern unsigned char *cn_font;
-		extern int cn_font_size;
-		cnkey = DWM_CNKEY_OFF;
-		cndata = DWM_CNDATA_OFF;
+		unsigned char *ff = cn_full_data();
+		int fn = cn_full_count();
 		memcpy(heap + DWM_HANKAKU_OFF, hankaku, DWM_HANKAKU_SIZE);
-		memcpy(heap + cnkey, cnf_key, CNF_N * 2);
-		memcpy(heap + cndata, cnf_data, CNF_N * 32);
-		hdr->pad0 = CNF_N;					/* ????? */
-		hdr->pad1 = cndata - cnkey;			/* ????? */
+		hdr->pad0 = fn;					/* 全量字形数 */
+		hdr->pad1 = 0;
 		hdr->pad2 = 0;
-		if (cn_font != 0 && cn_font_size >= DWM_HZK_SIZE) {
-			memcpy(heap + DWM_HZK_OFF, cn_font, DWM_HZK_SIZE);
-			hdr->pad2 = 1;					/* ????? */
+		if (ff != 0 && fn > 0) {
+			memcpy(heap + DWM_FONTIDX_OFF, ff + 16, fn * 4);
+			memcpy(heap + DWM_FONTGLY_OFF, ff + 16 + fn * 4, fn * 32);
+			hdr->pad2 = 1;
 		}
 	}
 	/* ???????????? */
@@ -840,8 +895,20 @@ int dwm_api_present(int src_off, int x, int y, int w, int h)
 	}
 	svga_flush(x, y, w, h);
 	g_dwm.frames++;
+	g_dwm.pix += w * h;
+	g_dwm.prs++;
 	g_dwm.hdr->frames = g_dwm.frames;
 	return 0;
+}
+
+int dwm_pix_count(void)
+{
+	return g_dwm.pix;
+}
+
+int dwm_present_count(void)
+{
+	return g_dwm.prs;
 }
 
 int dwm_api_done(void)
@@ -904,6 +971,7 @@ void dwm_dump_layers(void)
 
 void dwm_task_main(void)
 {
+	task_fpu_restore_now();	/* first entry: clears TS, loads own x87 state */
 	struct TASK *task = task_now();
 	struct MEMMAN *memman = (struct MEMMAN *) MEMMAN_ADDR;
 	struct FAT32ENT ent;
@@ -975,6 +1043,7 @@ void dwm_task_main(void)
 out:
 	g_dwm.state = 3;
 	task->flags = 0;
+	task_fpu_release(task);
 	if (q != 0) {
 		memman_free_4k(memman, (int) q, segsiz);
 	}
@@ -1039,6 +1108,9 @@ struct TASK *dwm_start(void)
 	task->tss.gs = 1 * 8;
 	fifo32_init(&task->fifo, 32, fifobuf, task);
 	setname(task->name, "dwm");
+	task->parent = task_now();
+	task->parent_pid = task->parent ? (int)(task->parent - taskctl->tasks0) : -1;
+	task_set_cmdline(task, "dwm.exe");
 	g_dwm.task = task;
 	g_dwm.state = 1;
 	/* level 0?dwm ?????????????level 1??

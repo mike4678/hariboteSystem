@@ -39,6 +39,23 @@ int drv_letter(int i, char *buf)
 	return (int) v[0];
 }
 
+/* optical drive letter: registry "CDL" (default E:) */
+int drv_cd_letter(char *buf)
+{
+	char *p = reg_get("CDL");
+	char v = 'E';
+
+	if (p != 0 && p[0] >= 'A' && p[0] <= 'Z') {
+		v = p[0];
+	} else if (p != 0 && p[0] >= 'a' && p[0] <= 'z') {
+		v = (char) (p[0] - 'a' + 'A');
+	}
+	buf[0] = v;
+	buf[1] = ':';
+	buf[2] = 0;
+	return (int) v;
+}
+
 int drv_set(int i, int ch)
 {
 	char key[8], v[3];

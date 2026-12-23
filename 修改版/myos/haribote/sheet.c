@@ -261,16 +261,56 @@ void sheet_slide(struct SHEET *sht, int vx0, int vy0)
 {
 	struct SHTCTL *ctl = sht->ctl;
 	int old_vx0 = sht->vx0, old_vy0 = sht->vy0;
+	int w = sht->bxsize, h = sht->bysize;
+	int ox0, oy0, ox1, oy1, nx0, ny0, nx1, ny1, mx0, mx1;
+
 	sht->vx0 = vx0;
 	sht->vy0 = vy0;
 	if (sht->height >= 0) {
+		dwm_batch_begin();	/* ���������Ķ������ϲ�Ϊһ�� Present */
 		if (dwm_active()) {
-			dwm_layer(sht);		/* 先更新图层坐标，再让 dwm 重合成新旧两块 */
-		} /* �������\�����Ȃ�A�V�����������̏��ɉ����ĉ�ʂ�`������ */
-		sheet_refreshmap(ctl, old_vx0, old_vy0, old_vx0 + sht->bxsize, old_vy0 + sht->bysize, 0);
-		sheet_refreshmap(ctl, vx0, vy0, vx0 + sht->bxsize, vy0 + sht->bysize, sht->height);
-		sheet_refreshsub(ctl, old_vx0, old_vy0, old_vx0 + sht->bxsize, old_vy0 + sht->bysize, 0, sht->height - 1);
-		sheet_refreshsub(ctl, vx0, vy0, vx0 + sht->bxsize, vy0 + sht->bysize, sht->height, sht->height);
+			dwm_layer(sht);		/* 先更新图层坐标，再让 dwm 重合成受影响区域 */
+		}
+		ox0 = old_vx0; oy0 = old_vy0;
+		ox1 = old_vx0 + w; oy1 = old_vy0 + h;
+		nx0 = vx0; ny0 = vy0;
+		nx1 = vx0 + w; ny1 = vy0 + h;
+		/* map 仍整块更新：字节写代价远小于像素写，保证命中测试与后续绘制正确 */
+		sheet_refreshmap(ctl, ox0, oy0, ox1, oy1, 0);
+		sheet_refreshmap(ctl, nx0, ny0, nx1, ny1, sht->height);
+		if (nx0 == ox0 && ny0 == oy0) {
+			dwm_batch_end();
+			return;
+		}
+		/* 只重合成"旧位置减新位置"与"新位置减旧位置"两块差集：纯平移时相交区
+		   像素完全一致，不必重画。拖动一帧的像素量从"2x 窗口面积"降到
+		   "两条窄带"（拖动 5px 时约 1/50）。 */
+		if (nx0 > ox0) {
+			sheet_refreshsub(ctl, ox0, oy0, nx0, oy1, 0, sht->height - 1);
+		} else if (nx0 < ox0) {
+			sheet_refreshsub(ctl, nx1, oy0, ox1, oy1, 0, sht->height - 1);
+		}
+		if (nx1 > ox1) {
+			sheet_refreshsub(ctl, ox1, ny0, nx1, ny1, sht->height, sht->height);
+		} else if (nx1 < ox1) {
+			sheet_refreshsub(ctl, nx0, ny0, ox0, ny1, sht->height, sht->height);
+		}
+		/* 上下差集只存在于 x 重叠区间内 */
+		mx0 = (nx0 > ox0) ? nx0 : ox0;
+		mx1 = (nx1 < ox1) ? nx1 : ox1;
+		if (mx0 < mx1) {
+			if (ny0 > oy0) {
+				sheet_refreshsub(ctl, mx0, oy0, mx1, ny0, 0, sht->height - 1);
+			} else if (ny0 < oy0) {
+				sheet_refreshsub(ctl, mx0, ny1, mx1, oy1, 0, sht->height - 1);
+			}
+			if (ny1 > oy1) {
+				sheet_refreshsub(ctl, mx0, oy1, mx1, ny1, sht->height, sht->height);
+			} else if (ny1 < oy1) {
+				sheet_refreshsub(ctl, mx0, ny0, mx1, oy0, sht->height, sht->height);
+			}
+		}
+		dwm_batch_end();
 	}
 	return;
 }

@@ -1,0 +1,128 @@
+; ============================================================
+;  MyOS 64 -- AP trampoline (loaded at physical 0x8000 by BSP)
+;  Real -> protected -> long mode. Reuses the BSP 1GB identity
+;  page tables (cr3 = 0x1000). The two pointer slots at the end
+;  are filled by the BSP before SIPI is issued.
+; ============================================================
+[bits 16]
+[org 0x8000]
+
+trampoline_start:
+    cli
+
+    mov     ax, cs
+    mov     ds, ax
+    mov     es, ax
+    mov     ss, ax
+    mov     sp, 0x7c00
+
+    mov     al, 'A'
+    call    serial_putc
+
+    ; A20 gate bit (never touch reset bit 0)
+    in      al, 0x92
+    or      al, 0x02
+    out     0x92, al
+
+    lgdt    [gdt_desc]
+
+    ; enter protected mode
+    mov     eax, cr0
+    or      eax, 0x01
+    mov     cr0, eax
+    db      0x66, 0xEA
+    dd      pm_entry
+    dw      0x08
+
+; ------------------------------------------------------------
+[bits 32]
+pm_entry:
+    mov     ax, 0x10
+    mov     ds, ax
+    mov     es, ax
+    mov     fs, ax
+    mov     gs, ax
+    mov     ss, ax
+    mov     al, 'B'
+    call    serial_putc
+
+    ; reuse BSP page tables (identity 1GB mapping already built)
+    mov     eax, 0x1000
+    mov     cr3, eax
+
+    mov     eax, cr4
+    or      eax, 0x20                 ; PAE
+    mov     cr4, eax
+
+    mov     ecx, 0xC0000080
+    rdmsr
+    or      eax, 0x100                ; LME
+    wrmsr
+
+    mov     eax, cr0
+    or      eax, 0x80000000           ; paging -> long mode
+    mov     cr0, eax
+
+    jmp     0x18:long_entry
+
+; ------------------------------------------------------------
+[bits 64]
+long_entry:
+    mov     ax, 0x20
+    mov     ds, ax
+    mov     es, ax
+    mov     fs, ax
+    mov     gs, ax
+    mov     ss, ax
+
+    ; load per-AP stack first: any later call must push to a mapped stack
+    mov     rsp, [ap_stack_ptr]
+    xor     rbp, rbp
+
+    mov     al, 'C'
+    call    serial_putc
+
+    ; enable SSE before any C code
+    mov     rax, cr0
+    and     rax, 0xFFFFFFFFFFFFFFFB
+    or      rax, 0x22
+    mov     cr0, rax
+    mov     rax, cr4
+    or      rax, 0x600
+    mov     cr4, rax
+    fninit
+
+    mov     al, 'D'
+    call    serial_putc
+
+    mov     rax, [ap_entry_ptr]
+    mov     al, 'E'
+    call    serial_putc
+.hang:
+    hlt
+    jmp     .hang
+
+; ------------------------------------------------------------
+[bits 16]
+serial_putc:
+    mov     dx, 0x3F8
+    out     dx, al
+    ret
+
+align 8
+gdt:
+    dq 0
+    dq 0x00CF9A000000FFFF             ; 08 : 32-bit code
+    dq 0x00CF92000000FFFF             ; 10 : data
+    dq 0x00AF9A000000FFFF             ; 18 : 64-bit code
+    dq 0x00AF92000000FFFF             ; 20 : 64-bit data
+gdt_end:
+
+gdt_desc:
+    dw gdt_end - gdt - 1
+    dd gdt
+
+; --- BSP-filled slots (last 16 bytes of the trampoline image) ---
+align 8
+ap_stack_ptr: dq 0
+ap_entry_ptr: dq 0

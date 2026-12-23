@@ -718,6 +718,9 @@ void ui_open_logon(void)
 	}
 	logon_sht = gui_open((int) &logon_task, L_USR_WELCOME, w, h, 0, 0, &task);
 	if (logon_sht != 0) {
+		logon_sht->flags |= SHTF_NOCHROME;
+		logon_sht->title[0] = 0;
+		dwm_layer(logon_sht);
 		sheet_slide(logon_sht, 0, 0);
 		if (shtctl != 0) {
 			sheet_updown(logon_sht, shtctl->top);	/* 提到最上层（鼠标层之下） */
@@ -1321,5 +1324,118 @@ void user_logoff(void)
 void user_switch(void)
 {
 	user_logoff();
+	return;
+}
+
+
+/* ================= �ػ�/����/ע�� ����һ�Ի���#66 ��Դ��ڣ� ================= */
+static struct SHEET *pw_sht = 0;
+
+static void pw_btn(struct SHEET *sht, int x, int y, int w, int h, char *label)
+{
+	unsigned char *buf = sht->buf;
+	int W = sht->bxsize;
+	boxfill8(buf, W, COL8_c6c6c6, x, y, x + w - 1, y + h - 1);
+	boxfill8(buf, W, COL8_ffffff, x, y, x + w - 1, y);
+	boxfill8(buf, W, COL8_ffffff, x, y, x, y + h - 1);
+	boxfill8(buf, W, COL8_848484, x, y + h - 1, x + w - 1, y + h - 1);
+	boxfill8(buf, W, COL8_848484, x + w - 1, y, x + w - 1, y + h - 1);
+	putcn8_asc(buf, W, x + (w - cn_strwidth(label)) / 2, y + (h - 12) / 2,
+			COL8_000000, label);
+}
+
+static void pw_draw(struct SHEET *sht)
+{
+	unsigned char *buf = sht->buf;
+	int W = sht->bxsize, H = sht->bysize;
+	int px = W / 2 - 140, py = H / 2 - 90, pw = 280, ph = 180;
+	int bx = px + 40, bw = 200, bh = 32, gap = 12, by = py + 44;
+
+	/* ȫ��ѹ������ */
+	boxfill8(buf, W, 0xFF101828, 0, 0, W - 1, H - 1);
+	/* ������� */
+	boxfill8(buf, W, COL8_ffffff, px, py, px + pw - 1, py + ph - 1);
+	boxfill8(buf, W, COL8_848484, px, py, px + pw - 1, py);
+	boxfill8(buf, W, COL8_848484, px, py + ph - 1, px + pw - 1, py + ph - 1);
+	boxfill8(buf, W, COL8_848484, px, py, px, py + ph - 1);
+	boxfill8(buf, W, COL8_848484, px + pw - 1, py, px + pw - 1, py + ph - 1);
+	/* ����: �ػ�ѡ�� */
+	putcn8_asc(buf, W, px + 16, py + 16, COL8_000000,
+			"\xB9\xD8\xBB\xFA\xD1\xA1\xCF\xEE");
+	/* �ػ� / ���� / ע�� */
+	pw_btn(sht, bx, by, bw, bh, "\xB9\xD8\xBB\xFA");
+	pw_btn(sht, bx, by + bh + gap, bw, bh, "\xD6\xD8\xC6\xF4");
+	pw_btn(sht, bx, by + 2 * (bh + gap), bw, bh, "\xD7\xA2\xCF\xFA");
+
+	sheet_refresh(sht, 0, 0, W, H);
+	return;
+}
+
+static void pw_task(struct SHEET *sht, int dummy, char *arg)
+{
+	struct TASK *task = task_now();
+	int msg, x, y;
+	(void) dummy;
+	(void) arg;
+	task->cons = 0;
+	pw_draw(sht);
+
+	for (;;) {
+		io_cli();
+		if (fifo32_status(&task->fifo) == 0) {
+			task_sleep(task);
+			io_sti();
+		} else {
+			msg = fifo32_get(&task->fifo);
+			io_sti();
+			if (msg == MSG_CLICK) {
+				int W, H, px, py, bx, bw, bh, gap, by, b, ry;
+				io_cli();
+				x = fifo32_get(&task->fifo);
+				y = fifo32_get(&task->fifo);
+				io_sti();
+				W = sht->bxsize;
+				H = sht->bysize;
+				px = W / 2 - 140;
+				py = H / 2 - 90;
+				bx = px + 40;
+				bw = 200;
+				bh = 32;
+				gap = 12;
+				by = py + 44;
+				for (b = 0; b < 3; b++) {
+					ry = by + b * (bh + gap);
+					if (x >= bx && x < bx + bw && y >= ry && y < ry + bh) {
+						if (b == 0) { kernel_shutdown(); }
+						else if (b == 1) { kernel_reboot(); }
+						else { user_logoff(); }
+					}
+				}
+			} else if (msg == MSG_CLOSE) {
+				/* �������رձ������ƹ���¼ */
+			}
+		}
+	}
+}
+
+void ui_open_power(void)
+{
+	struct TASK *task;
+	struct SHTCTL *shtctl = (struct SHTCTL *) *((int *) 0x0fe4);
+	int w = 1024, h = 768;
+	if (shtctl != 0) {
+		w = shtctl->xsize;
+		h = shtctl->ysize;
+	}
+	pw_sht = gui_open((int) &pw_task, "\xB9\xD8\xBB\xFA", w, h, 0, 0, &task);
+	if (pw_sht != 0) {
+		pw_sht->flags |= SHTF_NOCHROME;
+		pw_sht->title[0] = 0;
+		dwm_layer(pw_sht);
+		sheet_slide(pw_sht, 0, 0);
+		if (shtctl != 0) {
+			sheet_updown(pw_sht, shtctl->top);
+		}
+	}
 	return;
 }

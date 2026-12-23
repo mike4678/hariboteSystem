@@ -9,378 +9,467 @@
      9 00000000                                 	EXTERN	_io_insw
     10 00000000                                 	EXTERN	_io_outsw
     11 00000000                                 [FILE "ata.c"]
-    12                                          [SECTION .text]
-    13 00000000                                 _ata_delay:
-    14 00000000 55                              	PUSH	EBP
-    15 00000001 89 E5                           	MOV	EBP,ESP
-    16 00000003 53                              	PUSH	EBX
-    17 00000004 BB 0000000F                     	MOV	EBX,15
-    18 00000009                                 L6:
-    19 00000009 68 000003F6                     	PUSH	1014
-    20 0000000E E8 [00000000]                   	CALL	_io_in8
-    21 00000013 4B                              	DEC	EBX
-    22 00000014 58                              	POP	EAX
-    23 00000015 79 F2                           	JNS	L6
-    24 00000017 8B 5D FC                        	MOV	EBX,DWORD [-4+EBP]
-    25 0000001A C9                              	LEAVE
-    26 0000001B C3                              	RET
-    27 0000001C                                 _ata_wait_ready:
-    28 0000001C 55                              	PUSH	EBP
-    29 0000001D 89 E5                           	MOV	EBP,ESP
-    30 0000001F 53                              	PUSH	EBX
-    31 00000020 31 DB                           	XOR	EBX,EBX
-    32 00000022                                 L15:
-    33 00000022 68 000001F7                     	PUSH	503
-    34 00000027 E8 [00000000]                   	CALL	_io_in8
-    35 0000002C 5A                              	POP	EDX
-    36 0000002D 31 D2                           	XOR	EDX,EDX
-    37 0000002F 84 C0                           	TEST	AL,AL
-    38 00000031 79 0C                           	JNS	L9
-    39 00000033 43                              	INC	EBX
-    40 00000034 81 FB 001E847F                  	CMP	EBX,1999999
-    41 0000003A 7E E6                           	JLE	L15
-    42 0000003C 83 CA FF                        	OR	EDX,-1
-    43 0000003F                                 L9:
-    44 0000003F 89 D0                           	MOV	EAX,EDX
-    45 00000041 8B 5D FC                        	MOV	EBX,DWORD [-4+EBP]
-    46 00000044 C9                              	LEAVE
-    47 00000045 C3                              	RET
-    48 00000046                                 _ata_wait_drq:
-    49 00000046 55                              	PUSH	EBP
-    50 00000047 89 E5                           	MOV	EBP,ESP
-    51 00000049 53                              	PUSH	EBX
-    52 0000004A 31 DB                           	XOR	EBX,EBX
-    53 0000004C                                 L26:
-    54 0000004C 68 000001F7                     	PUSH	503
-    55 00000051 E8 [00000000]                   	CALL	_io_in8
-    56 00000056 59                              	POP	ECX
-    57 00000057 84 C0                           	TEST	AL,AL
-    58 00000059 78 11                           	JS	L21
-    59 0000005B 83 CA FF                        	OR	EDX,-1
-    60 0000005E A9 00000001                     	TEST	EAX,1
-    61 00000063 75 13                           	JNE	L18
-    62 00000065 31 D2                           	XOR	EDX,EDX
-    63 00000067 83 E0 08                        	AND	EAX,8
-    64 0000006A 75 0C                           	JNE	L18
-    65 0000006C                                 L21:
-    66 0000006C 43                              	INC	EBX
-    67 0000006D 81 FB 001E847F                  	CMP	EBX,1999999
-    68 00000073 7E D7                           	JLE	L26
-    69 00000075 83 CA FF                        	OR	EDX,-1
-    70 00000078                                 L18:
-    71 00000078 89 D0                           	MOV	EAX,EDX
-    72 0000007A 8B 5D FC                        	MOV	EBX,DWORD [-4+EBP]
-    73 0000007D C9                              	LEAVE
-    74 0000007E C3                              	RET
-    75 0000007F                                 _ata_sel:
-    76 0000007F 55                              	PUSH	EBP
-    77 00000080 89 E5                           	MOV	EBP,ESP
-    78 00000082 53                              	PUSH	EBX
-    79 00000083 8B 5D 0C                        	MOV	EBX,DWORD [12+EBP]
-    80 00000086 E8 FFFFFF91                     	CALL	_ata_wait_ready
-    81 0000008B 83 CA FF                        	OR	EDX,-1
-    82 0000008E 85 C0                           	TEST	EAX,EAX
-    83 00000090 75 67                           	JNE	L29
-    84 00000092 89 D8                           	MOV	EAX,EBX
-    85 00000094 C1 E8 18                        	SHR	EAX,24
-    86 00000097 83 E0 0F                        	AND	EAX,15
-    87 0000009A F7 45 08 00000001               	TEST	DWORD [8+EBP],1
-    88 000000A1 74 5D                           	JE	L31
-    89 000000A3 0D 000000F0                     	OR	EAX,240
-    90 000000A8                                 L32:
-    91 000000A8 50                              	PUSH	EAX
-    92 000000A9 68 000001F6                     	PUSH	502
-    93 000000AE E8 [00000000]                   	CALL	_io_out8
-    94 000000B3 E8 FFFFFF48                     	CALL	_ata_delay
-    95 000000B8 0F B6 45 10                     	MOVZX	EAX,BYTE [16+EBP]
-    96 000000BC 50                              	PUSH	EAX
-    97 000000BD 68 000001F2                     	PUSH	498
-    98 000000C2 E8 [00000000]                   	CALL	_io_out8
-    99 000000C7 0F B6 C3                        	MOVZX	EAX,BL
-   100 000000CA 50                              	PUSH	EAX
-   101 000000CB 68 000001F3                     	PUSH	499
-   102 000000D0 E8 [00000000]                   	CALL	_io_out8
-   103 000000D5 0F B6 C7                        	MOVZX	EAX,BH
-   104 000000D8 C1 EB 10                        	SHR	EBX,16
-   105 000000DB 50                              	PUSH	EAX
-   106 000000DC 68 000001F4                     	PUSH	500
-   107 000000E1 E8 [00000000]                   	CALL	_io_out8
-   108 000000E6 83 C4 20                        	ADD	ESP,32
-   109 000000E9 0F B6 C3                        	MOVZX	EAX,BL
-   110 000000EC 50                              	PUSH	EAX
-   111 000000ED 68 000001F5                     	PUSH	501
-   112 000000F2 E8 [00000000]                   	CALL	_io_out8
-   113 000000F7 31 D2                           	XOR	EDX,EDX
-   114 000000F9                                 L29:
-   115 000000F9 89 D0                           	MOV	EAX,EDX
-   116 000000FB 8B 5D FC                        	MOV	EBX,DWORD [-4+EBP]
-   117 000000FE C9                              	LEAVE
-   118 000000FF C3                              	RET
-   119 00000100                                 L31:
-   120 00000100 0D 000000E0                     	OR	EAX,224
-   121 00000105 EB A1                           	JMP	L32
-   122 00000107                                 	GLOBAL	_ata_total_sectors
-   123                                          [SECTION .data]
-   124 00000000                                 	ALIGNB	4
-   125 00000000                                 _ata_total_sectors:
-   126 00000000 00000000                        	DD	0
-   127                                          [SECTION .text]
-   128 00000107                                 	GLOBAL	_ata_init_d
-   129 00000107                                 _ata_init_d:
-   130 00000107 55                              	PUSH	EBP
-   131 00000108 89 E5                           	MOV	EBP,ESP
-   132 0000010A 57                              	PUSH	EDI
-   133 0000010B 56                              	PUSH	ESI
-   134 0000010C 31 F6                           	XOR	ESI,ESI
-   135 0000010E 53                              	PUSH	EBX
-   136 0000010F 8B 7D 0C                        	MOV	EDI,DWORD [12+EBP]
-   137 00000112 F7 45 08 00000001               	TEST	DWORD [8+EBP],1
-   138 00000119 0F 84 000000E2                  	JE	L36
-   139 0000011F B8 000000F0                     	MOV	EAX,240
-   140 00000124                                 L37:
-   141 00000124 50                              	PUSH	EAX
-   142 00000125 68 000001F6                     	PUSH	502
-   143 0000012A E8 [00000000]                   	CALL	_io_out8
-   144 0000012F E8 FFFFFECC                     	CALL	_ata_delay
-   145 00000134 6A 00                           	PUSH	0
-   146 00000136 68 000001F2                     	PUSH	498
-   147 0000013B E8 [00000000]                   	CALL	_io_out8
-   148 00000140 6A 00                           	PUSH	0
-   149 00000142 68 000001F3                     	PUSH	499
-   150 00000147 E8 [00000000]                   	CALL	_io_out8
-   151 0000014C 6A 00                           	PUSH	0
-   152 0000014E 68 000001F4                     	PUSH	500
-   153 00000153 E8 [00000000]                   	CALL	_io_out8
-   154 00000158 83 C4 20                        	ADD	ESP,32
-   155 0000015B 6A 00                           	PUSH	0
-   156 0000015D 68 000001F5                     	PUSH	501
-   157 00000162 E8 [00000000]                   	CALL	_io_out8
-   158 00000167 68 000000EC                     	PUSH	236
-   159 0000016C 68 000001F7                     	PUSH	503
-   160 00000171 E8 [00000000]                   	CALL	_io_out8
-   161 00000176 68 000001F7                     	PUSH	503
-   162 0000017B E8 [00000000]                   	CALL	_io_in8
-   163 00000180 83 CA FF                        	OR	EDX,-1
-   164 00000183 83 C4 14                        	ADD	ESP,20
-   165 00000186 85 C0                           	TEST	EAX,EAX
-   166 00000188 74 62                           	JE	L33
-   167 0000018A 31 DB                           	XOR	EBX,EBX
-   168 0000018C                                 L44:
-   169 0000018C 68 000001F7                     	PUSH	503
-   170 00000191 E8 [00000000]                   	CALL	_io_in8
-   171 00000196 59                              	POP	ECX
-   172 00000197 84 C0                           	TEST	AL,AL
-   173 00000199 79 09                           	JNS	L40
-   174 0000019B 43                              	INC	EBX
-   175 0000019C 81 FB 001E847F                  	CMP	EBX,1999999
-   176 000001A2 7E E8                           	JLE	L44
-   177 000001A4                                 L40:
-   178 000001A4 83 CA FF                        	OR	EDX,-1
-   179 000001A7 A9 00000001                     	TEST	EAX,1
-   180 000001AC 75 3E                           	JNE	L33
-   181 000001AE 83 E0 08                        	AND	EAX,8
-   182 000001B1 74 25                           	JE	L46
-   183 000001B3 31 DB                           	XOR	EBX,EBX
-   184 000001B5                                 L54:
-   185 000001B5 68 000001F0                     	PUSH	496
-   186 000001BA E8 [00000000]                   	CALL	_io_in16
-   187 000001BF 5A                              	POP	EDX
-   188 000001C0 25 0000FFFF                     	AND	EAX,65535
-   189 000001C5 83 FB 3C                        	CMP	EBX,60
-   190 000001C8 74 33                           	JE	L59
-   191 000001CA 83 FB 3D                        	CMP	EBX,61
-   192 000001CD 74 27                           	JE	L60
-   193 000001CF                                 L49:
-   194 000001CF 43                              	INC	EBX
-   195 000001D0 81 FB 000000FF                  	CMP	EBX,255
-   196 000001D6 7E DD                           	JLE	L54
-   197 000001D8                                 L46:
-   198 000001D8 E8 FFFFFE3F                     	CALL	_ata_wait_ready
-   199 000001DD 83 CA FF                        	OR	EDX,-1
-   200 000001E0 85 C0                           	TEST	EAX,EAX
-   201 000001E2 75 08                           	JNE	L33
-   202 000001E4 85 FF                           	TEST	EDI,EDI
-   203 000001E6 74 02                           	JE	L56
-   204 000001E8 89 37                           	MOV	DWORD [EDI],ESI
-   205 000001EA                                 L56:
-   206 000001EA 31 D2                           	XOR	EDX,EDX
-   207 000001EC                                 L33:
-   208 000001EC 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
-   209 000001EF 89 D0                           	MOV	EAX,EDX
-   210 000001F1 5B                              	POP	EBX
-   211 000001F2 5E                              	POP	ESI
-   212 000001F3 5F                              	POP	EDI
-   213 000001F4 5D                              	POP	EBP
-   214 000001F5 C3                              	RET
-   215 000001F6                                 L60:
-   216 000001F6 C1 E0 10                        	SAL	EAX,16
-   217 000001F9 09 C6                           	OR	ESI,EAX
-   218 000001FB EB D2                           	JMP	L49
-   219 000001FD                                 L59:
-   220 000001FD 89 C6                           	MOV	ESI,EAX
-   221 000001FF EB CE                           	JMP	L49
-   222 00000201                                 L36:
-   223 00000201 B8 000000E0                     	MOV	EAX,224
-   224 00000206 E9 FFFFFF19                     	JMP	L37
-   225 0000020B                                 	GLOBAL	_ata_init
-   226 0000020B                                 _ata_init:
-   227 0000020B 55                              	PUSH	EBP
-   228 0000020C 89 E5                           	MOV	EBP,ESP
-   229 0000020E 68 [00000000]                   	PUSH	_ata_total_sectors
-   230 00000213 6A 00                           	PUSH	0
-   231 00000215 E8 FFFFFEED                     	CALL	_ata_init_d
-   232 0000021A C9                              	LEAVE
-   233 0000021B C3                              	RET
-   234 0000021C                                 	GLOBAL	_ata_reads_n
-   235 0000021C                                 _ata_reads_n:
-   236 0000021C 55                              	PUSH	EBP
-   237 0000021D 83 CA FF                        	OR	EDX,-1
-   238 00000220 89 E5                           	MOV	EBP,ESP
-   239 00000222 57                              	PUSH	EDI
-   240 00000223 56                              	PUSH	ESI
-   241 00000224 8B 7D 14                        	MOV	EDI,DWORD [20+EBP]
-   242 00000227 53                              	PUSH	EBX
-   243 00000228 8D 47 FF                        	LEA	EAX,DWORD [-1+EDI]
-   244 0000022B 83 F8 7F                        	CMP	EAX,127
-   245 0000022E 76 0A                           	JBE	L75
-   246 00000230                                 L62:
-   247 00000230 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
-   248 00000233 89 D0                           	MOV	EAX,EDX
-   249 00000235 5B                              	POP	EBX
-   250 00000236 5E                              	POP	ESI
-   251 00000237 5F                              	POP	EDI
-   252 00000238 5D                              	POP	EBP
-   253 00000239 C3                              	RET
-   254 0000023A                                 L75:
-   255 0000023A 57                              	PUSH	EDI
-   256 0000023B FF 75 0C                        	PUSH	DWORD [12+EBP]
-   257 0000023E FF 75 08                        	PUSH	DWORD [8+EBP]
-   258 00000241 E8 FFFFFE39                     	CALL	_ata_sel
-   259 00000246 83 CA FF                        	OR	EDX,-1
-   260 00000249 83 C4 0C                        	ADD	ESP,12
-   261 0000024C 85 C0                           	TEST	EAX,EAX
-   262 0000024E 75 E0                           	JNE	L62
-   263 00000250 6A 20                           	PUSH	32
-   264 00000252 31 F6                           	XOR	ESI,ESI
-   265 00000254 68 000001F7                     	PUSH	503
-   266 00000259 E8 [00000000]                   	CALL	_io_out8
-   267 0000025E 39 FE                           	CMP	ESI,EDI
-   268 00000260 5B                              	POP	EBX
-   269 00000261 58                              	POP	EAX
-   270 00000262 7D 2A                           	JGE	L73
-   271 00000264 8B 5D 10                        	MOV	EBX,DWORD [16+EBP]
-   272 00000267                                 L70:
-   273 00000267 E8 FFFFFDDA                     	CALL	_ata_wait_drq
-   274 0000026C 85 C0                           	TEST	EAX,EAX
-   275 0000026E 75 2D                           	JNE	L74
-   276 00000270 68 00000100                     	PUSH	256
-   277 00000275 46                              	INC	ESI
-   278 00000276 53                              	PUSH	EBX
-   279 00000277 81 C3 00000200                  	ADD	EBX,512
-   280 0000027D 68 000001F0                     	PUSH	496
-   281 00000282 E8 [00000000]                   	CALL	_io_insw
-   282 00000287 83 C4 0C                        	ADD	ESP,12
-   283 0000028A 39 FE                           	CMP	ESI,EDI
-   284 0000028C 7C D9                           	JL	L70
-   285 0000028E                                 L73:
-   286 0000028E E8 FFFFFD89                     	CALL	_ata_wait_ready
-   287 00000293 31 D2                           	XOR	EDX,EDX
-   288 00000295 85 C0                           	TEST	EAX,EAX
-   289 00000297 0F 94 C2                        	SETE	DL
-   290 0000029A 4A                              	DEC	EDX
-   291 0000029B EB 93                           	JMP	L62
-   292 0000029D                                 L74:
-   293 0000029D 83 CA FF                        	OR	EDX,-1
-   294 000002A0 EB 8E                           	JMP	L62
-   295 000002A2                                 	GLOBAL	_ata_writes_n
-   296 000002A2                                 _ata_writes_n:
-   297 000002A2 55                              	PUSH	EBP
-   298 000002A3 83 CA FF                        	OR	EDX,-1
-   299 000002A6 89 E5                           	MOV	EBP,ESP
-   300 000002A8 57                              	PUSH	EDI
-   301 000002A9 56                              	PUSH	ESI
-   302 000002AA 8B 7D 14                        	MOV	EDI,DWORD [20+EBP]
-   303 000002AD 53                              	PUSH	EBX
-   304 000002AE 8D 47 FF                        	LEA	EAX,DWORD [-1+EDI]
-   305 000002B1 83 F8 7F                        	CMP	EAX,127
-   306 000002B4 76 0A                           	JBE	L90
-   307 000002B6                                 L76:
-   308 000002B6 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
-   309 000002B9 89 D0                           	MOV	EAX,EDX
-   310 000002BB 5B                              	POP	EBX
-   311 000002BC 5E                              	POP	ESI
-   312 000002BD 5F                              	POP	EDI
-   313 000002BE 5D                              	POP	EBP
-   314 000002BF C3                              	RET
-   315 000002C0                                 L90:
-   316 000002C0 57                              	PUSH	EDI
-   317 000002C1 FF 75 0C                        	PUSH	DWORD [12+EBP]
-   318 000002C4 FF 75 08                        	PUSH	DWORD [8+EBP]
-   319 000002C7 E8 FFFFFDB3                     	CALL	_ata_sel
-   320 000002CC 83 CA FF                        	OR	EDX,-1
-   321 000002CF 83 C4 0C                        	ADD	ESP,12
-   322 000002D2 85 C0                           	TEST	EAX,EAX
-   323 000002D4 75 E0                           	JNE	L76
-   324 000002D6 6A 30                           	PUSH	48
-   325 000002D8 31 F6                           	XOR	ESI,ESI
-   326 000002DA 68 000001F7                     	PUSH	503
-   327 000002DF E8 [00000000]                   	CALL	_io_out8
-   328 000002E4 39 FE                           	CMP	ESI,EDI
-   329 000002E6 5B                              	POP	EBX
-   330 000002E7 58                              	POP	EAX
-   331 000002E8 7D 2A                           	JGE	L88
-   332 000002EA 8B 5D 10                        	MOV	EBX,DWORD [16+EBP]
-   333 000002ED                                 L84:
-   334 000002ED E8 FFFFFD54                     	CALL	_ata_wait_drq
-   335 000002F2 85 C0                           	TEST	EAX,EAX
-   336 000002F4 75 4D                           	JNE	L89
-   337 000002F6 68 00000100                     	PUSH	256
-   338 000002FB 46                              	INC	ESI
-   339 000002FC 53                              	PUSH	EBX
-   340 000002FD 81 C3 00000200                  	ADD	EBX,512
-   341 00000303 68 000001F0                     	PUSH	496
-   342 00000308 E8 [00000000]                   	CALL	_io_outsw
-   343 0000030D 83 C4 0C                        	ADD	ESP,12
-   344 00000310 39 FE                           	CMP	ESI,EDI
-   345 00000312 7C D9                           	JL	L84
-   346 00000314                                 L88:
-   347 00000314 E8 FFFFFD03                     	CALL	_ata_wait_ready
-   348 00000319 83 CA FF                        	OR	EDX,-1
-   349 0000031C 85 C0                           	TEST	EAX,EAX
-   350 0000031E 75 96                           	JNE	L76
-   351 00000320 68 000000E7                     	PUSH	231
-   352 00000325 68 000001F7                     	PUSH	503
-   353 0000032A E8 [00000000]                   	CALL	_io_out8
-   354 0000032F E8 FFFFFCE8                     	CALL	_ata_wait_ready
-   355 00000334 5A                              	POP	EDX
-   356 00000335 31 D2                           	XOR	EDX,EDX
-   357 00000337 59                              	POP	ECX
-   358 00000338 85 C0                           	TEST	EAX,EAX
-   359 0000033A 0F 94 C2                        	SETE	DL
-   360 0000033D 4A                              	DEC	EDX
-   361 0000033E E9 FFFFFF73                     	JMP	L76
-   362 00000343                                 L89:
-   363 00000343 83 CA FF                        	OR	EDX,-1
-   364 00000346 E9 FFFFFF6B                     	JMP	L76
-   365 0000034B                                 	GLOBAL	_ata_readsect
-   366 0000034B                                 _ata_readsect:
-   367 0000034B 55                              	PUSH	EBP
-   368 0000034C 89 E5                           	MOV	EBP,ESP
-   369 0000034E 6A 01                           	PUSH	1
-   370 00000350 FF 75 0C                        	PUSH	DWORD [12+EBP]
-   371 00000353 FF 75 08                        	PUSH	DWORD [8+EBP]
-   372 00000356 6A 00                           	PUSH	0
-   373 00000358 E8 FFFFFEBF                     	CALL	_ata_reads_n
-   374 0000035D C9                              	LEAVE
-   375 0000035E C3                              	RET
-   376 0000035F                                 	GLOBAL	_ata_writesect
-   377 0000035F                                 _ata_writesect:
-   378 0000035F 55                              	PUSH	EBP
-   379 00000360 89 E5                           	MOV	EBP,ESP
-   380 00000362 6A 01                           	PUSH	1
-   381 00000364 FF 75 0C                        	PUSH	DWORD [12+EBP]
-   382 00000367 FF 75 08                        	PUSH	DWORD [8+EBP]
-   383 0000036A 6A 00                           	PUSH	0
-   384 0000036C E8 FFFFFF31                     	CALL	_ata_writes_n
-   385 00000371 C9                              	LEAVE
-   386 00000372 C3                              	RET
+    12 00000000                                 	GLOBAL	_ata_rd_bytes
+    13                                          [SECTION .data]
+    14 00000000                                 	ALIGNB	4
+    15 00000000                                 _ata_rd_bytes:
+    16 00000000 00000000                        	DD	0
+    17 00000004                                 	GLOBAL	_ata_wr_bytes
+    18 00000004                                 	ALIGNB	4
+    19 00000004                                 _ata_wr_bytes:
+    20 00000004 00000000                        	DD	0
+    21                                          [SECTION .text]
+    22 00000000                                 _ata_delay:
+    23 00000000 55                              	PUSH	EBP
+    24 00000001 89 E5                           	MOV	EBP,ESP
+    25 00000003 53                              	PUSH	EBX
+    26 00000004 BB 0000000F                     	MOV	EBX,15
+    27 00000009                                 L6:
+    28 00000009 68 000003F6                     	PUSH	1014
+    29 0000000E E8 [00000000]                   	CALL	_io_in8
+    30 00000013 4B                              	DEC	EBX
+    31 00000014 58                              	POP	EAX
+    32 00000015 79 F2                           	JNS	L6
+    33 00000017 8B 5D FC                        	MOV	EBX,DWORD [-4+EBP]
+    34 0000001A C9                              	LEAVE
+    35 0000001B C3                              	RET
+    36 0000001C                                 _ata_wait_ready:
+    37 0000001C 55                              	PUSH	EBP
+    38 0000001D 89 E5                           	MOV	EBP,ESP
+    39 0000001F 53                              	PUSH	EBX
+    40 00000020 31 DB                           	XOR	EBX,EBX
+    41 00000022                                 L15:
+    42 00000022 68 000001F7                     	PUSH	503
+    43 00000027 E8 [00000000]                   	CALL	_io_in8
+    44 0000002C 5A                              	POP	EDX
+    45 0000002D 31 D2                           	XOR	EDX,EDX
+    46 0000002F 84 C0                           	TEST	AL,AL
+    47 00000031 79 0C                           	JNS	L9
+    48 00000033 43                              	INC	EBX
+    49 00000034 81 FB 001E847F                  	CMP	EBX,1999999
+    50 0000003A 7E E6                           	JLE	L15
+    51 0000003C 83 CA FF                        	OR	EDX,-1
+    52 0000003F                                 L9:
+    53 0000003F 89 D0                           	MOV	EAX,EDX
+    54 00000041 8B 5D FC                        	MOV	EBX,DWORD [-4+EBP]
+    55 00000044 C9                              	LEAVE
+    56 00000045 C3                              	RET
+    57 00000046                                 _ata_wait_drq:
+    58 00000046 55                              	PUSH	EBP
+    59 00000047 89 E5                           	MOV	EBP,ESP
+    60 00000049 53                              	PUSH	EBX
+    61 0000004A 31 DB                           	XOR	EBX,EBX
+    62 0000004C                                 L26:
+    63 0000004C 68 000001F7                     	PUSH	503
+    64 00000051 E8 [00000000]                   	CALL	_io_in8
+    65 00000056 59                              	POP	ECX
+    66 00000057 84 C0                           	TEST	AL,AL
+    67 00000059 78 11                           	JS	L21
+    68 0000005B 83 CA FF                        	OR	EDX,-1
+    69 0000005E A9 00000001                     	TEST	EAX,1
+    70 00000063 75 13                           	JNE	L18
+    71 00000065 31 D2                           	XOR	EDX,EDX
+    72 00000067 83 E0 08                        	AND	EAX,8
+    73 0000006A 75 0C                           	JNE	L18
+    74 0000006C                                 L21:
+    75 0000006C 43                              	INC	EBX
+    76 0000006D 81 FB 001E847F                  	CMP	EBX,1999999
+    77 00000073 7E D7                           	JLE	L26
+    78 00000075 83 CA FF                        	OR	EDX,-1
+    79 00000078                                 L18:
+    80 00000078 89 D0                           	MOV	EAX,EDX
+    81 0000007A 8B 5D FC                        	MOV	EBX,DWORD [-4+EBP]
+    82 0000007D C9                              	LEAVE
+    83 0000007E C3                              	RET
+    84 0000007F                                 _ata_sel:
+    85 0000007F 55                              	PUSH	EBP
+    86 00000080 89 E5                           	MOV	EBP,ESP
+    87 00000082 53                              	PUSH	EBX
+    88 00000083 8B 5D 0C                        	MOV	EBX,DWORD [12+EBP]
+    89 00000086 E8 FFFFFF91                     	CALL	_ata_wait_ready
+    90 0000008B 83 CA FF                        	OR	EDX,-1
+    91 0000008E 85 C0                           	TEST	EAX,EAX
+    92 00000090 75 67                           	JNE	L29
+    93 00000092 89 D8                           	MOV	EAX,EBX
+    94 00000094 C1 E8 18                        	SHR	EAX,24
+    95 00000097 83 E0 0F                        	AND	EAX,15
+    96 0000009A F7 45 08 00000001               	TEST	DWORD [8+EBP],1
+    97 000000A1 74 5D                           	JE	L31
+    98 000000A3 0D 000000F0                     	OR	EAX,240
+    99 000000A8                                 L32:
+   100 000000A8 50                              	PUSH	EAX
+   101 000000A9 68 000001F6                     	PUSH	502
+   102 000000AE E8 [00000000]                   	CALL	_io_out8
+   103 000000B3 E8 FFFFFF48                     	CALL	_ata_delay
+   104 000000B8 0F B6 45 10                     	MOVZX	EAX,BYTE [16+EBP]
+   105 000000BC 50                              	PUSH	EAX
+   106 000000BD 68 000001F2                     	PUSH	498
+   107 000000C2 E8 [00000000]                   	CALL	_io_out8
+   108 000000C7 0F B6 C3                        	MOVZX	EAX,BL
+   109 000000CA 50                              	PUSH	EAX
+   110 000000CB 68 000001F3                     	PUSH	499
+   111 000000D0 E8 [00000000]                   	CALL	_io_out8
+   112 000000D5 0F B6 C7                        	MOVZX	EAX,BH
+   113 000000D8 C1 EB 10                        	SHR	EBX,16
+   114 000000DB 50                              	PUSH	EAX
+   115 000000DC 68 000001F4                     	PUSH	500
+   116 000000E1 E8 [00000000]                   	CALL	_io_out8
+   117 000000E6 83 C4 20                        	ADD	ESP,32
+   118 000000E9 0F B6 C3                        	MOVZX	EAX,BL
+   119 000000EC 50                              	PUSH	EAX
+   120 000000ED 68 000001F5                     	PUSH	501
+   121 000000F2 E8 [00000000]                   	CALL	_io_out8
+   122 000000F7 31 D2                           	XOR	EDX,EDX
+   123 000000F9                                 L29:
+   124 000000F9 89 D0                           	MOV	EAX,EDX
+   125 000000FB 8B 5D FC                        	MOV	EBX,DWORD [-4+EBP]
+   126 000000FE C9                              	LEAVE
+   127 000000FF C3                              	RET
+   128 00000100                                 L31:
+   129 00000100 0D 000000E0                     	OR	EAX,224
+   130 00000105 EB A1                           	JMP	L32
+   131 00000107                                 	GLOBAL	_ata_total_sectors
+   132                                          [SECTION .data]
+   133 00000008                                 	ALIGNB	4
+   134 00000008                                 _ata_total_sectors:
+   135 00000008 00000000                        	DD	0
+   136                                          [SECTION .text]
+   137 00000107                                 	GLOBAL	_ata_init_d
+   138 00000107                                 _ata_init_d:
+   139 00000107 55                              	PUSH	EBP
+   140 00000108 B8 000000F0                     	MOV	EAX,240
+   141 0000010D 89 E5                           	MOV	EBP,ESP
+   142 0000010F 57                              	PUSH	EDI
+   143 00000110 56                              	PUSH	ESI
+   144 00000111 31 F6                           	XOR	ESI,ESI
+   145 00000113 8B 7D 08                        	MOV	EDI,DWORD [8+EBP]
+   146 00000116 53                              	PUSH	EBX
+   147 00000117 F7 C7 00000001                  	TEST	EDI,1
+   148 0000011D 75 05                           	JNE	L37
+   149 0000011F B8 000000E0                     	MOV	EAX,224
+   150 00000124                                 L37:
+   151 00000124 50                              	PUSH	EAX
+   152 00000125 68 000001F6                     	PUSH	502
+   153 0000012A E8 [00000000]                   	CALL	_io_out8
+   154 0000012F E8 FFFFFECC                     	CALL	_ata_delay
+   155 00000134 6A 00                           	PUSH	0
+   156 00000136 68 000001F2                     	PUSH	498
+   157 0000013B E8 [00000000]                   	CALL	_io_out8
+   158 00000140 6A 00                           	PUSH	0
+   159 00000142 68 000001F3                     	PUSH	499
+   160 00000147 E8 [00000000]                   	CALL	_io_out8
+   161 0000014C 6A 00                           	PUSH	0
+   162 0000014E 68 000001F4                     	PUSH	500
+   163 00000153 E8 [00000000]                   	CALL	_io_out8
+   164 00000158 83 C4 20                        	ADD	ESP,32
+   165 0000015B 6A 00                           	PUSH	0
+   166 0000015D 68 000001F5                     	PUSH	501
+   167 00000162 E8 [00000000]                   	CALL	_io_out8
+   168 00000167 68 000000EC                     	PUSH	236
+   169 0000016C 68 000001F7                     	PUSH	503
+   170 00000171 E8 [00000000]                   	CALL	_io_out8
+   171 00000176 68 000001F7                     	PUSH	503
+   172 0000017B E8 [00000000]                   	CALL	_io_in8
+   173 00000180 83 CA FF                        	OR	EDX,-1
+   174 00000183 83 C4 14                        	ADD	ESP,20
+   175 00000186 85 C0                           	TEST	EAX,EAX
+   176 00000188 0F 84 00000085                  	JE	L33
+   177 0000018E 31 DB                           	XOR	EBX,EBX
+   178 00000190                                 L44:
+   179 00000190 68 000001F7                     	PUSH	503
+   180 00000195 E8 [00000000]                   	CALL	_io_in8
+   181 0000019A 5A                              	POP	EDX
+   182 0000019B 84 C0                           	TEST	AL,AL
+   183 0000019D 79 09                           	JNS	L40
+   184 0000019F 43                              	INC	EBX
+   185 000001A0 81 FB 001E847F                  	CMP	EBX,1999999
+   186 000001A6 7E E8                           	JLE	L44
+   187 000001A8                                 L40:
+   188 000001A8 83 CA FF                        	OR	EDX,-1
+   189 000001AB A9 00000001                     	TEST	EAX,1
+   190 000001B0 75 61                           	JNE	L33
+   191 000001B2 83 E0 08                        	AND	EAX,8
+   192 000001B5 74 43                           	JE	L46
+   193 000001B7 31 DB                           	XOR	EBX,EBX
+   194 000001B9                                 L56:
+   195 000001B9 68 000001F0                     	PUSH	496
+   196 000001BE E8 [00000000]                   	CALL	_io_in16
+   197 000001C3 0F B7 C8                        	MOVZX	ECX,AX
+   198 000001C6 58                              	POP	EAX
+   199 000001C7 83 FB 3C                        	CMP	EBX,60
+   200 000001CA 74 58                           	JE	L61
+   201 000001CC 83 FB 3D                        	CMP	EBX,61
+   202 000001CF 74 4C                           	JE	L62
+   203 000001D1 85 FF                           	TEST	EDI,EDI
+   204 000001D3 75 1C                           	JNE	L49
+   205 000001D5 83 FB 1A                        	CMP	EBX,26
+   206 000001D8 7E 17                           	JLE	L49
+   207 000001DA 83 FB 2E                        	CMP	EBX,46
+   208 000001DD 7F 12                           	JG	L49
+   209 000001DF BA [00000010]                   	MOV	EDX,_ata_model_buf
+   210 000001E4 89 C8                           	MOV	EAX,ECX
+   211 000001E6 C1 F8 08                        	SAR	EAX,8
+   212 000001E9 88 44 5A CA                     	MOV	BYTE [-54+EDX+EBX*2],AL
+   213 000001ED 88 4C 5A CB                     	MOV	BYTE [-53+EDX+EBX*2],CL
+   214 000001F1                                 L49:
+   215 000001F1 43                              	INC	EBX
+   216 000001F2 81 FB 000000FF                  	CMP	EBX,255
+   217 000001F8 7E BF                           	JLE	L56
+   218 000001FA                                 L46:
+   219 000001FA E8 FFFFFE1D                     	CALL	_ata_wait_ready
+   220 000001FF 83 CA FF                        	OR	EDX,-1
+   221 00000202 85 C0                           	TEST	EAX,EAX
+   222 00000204 75 0D                           	JNE	L33
+   223 00000206 83 7D 0C 00                     	CMP	DWORD [12+EBP],0
+   224 0000020A 74 05                           	JE	L58
+   225 0000020C 8B 45 0C                        	MOV	EAX,DWORD [12+EBP]
+   226 0000020F 89 30                           	MOV	DWORD [EAX],ESI
+   227 00000211                                 L58:
+   228 00000211 31 D2                           	XOR	EDX,EDX
+   229 00000213                                 L33:
+   230 00000213 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
+   231 00000216 89 D0                           	MOV	EAX,EDX
+   232 00000218 5B                              	POP	EBX
+   233 00000219 5E                              	POP	ESI
+   234 0000021A 5F                              	POP	EDI
+   235 0000021B 5D                              	POP	EBP
+   236 0000021C C3                              	RET
+   237 0000021D                                 L62:
+   238 0000021D C1 E1 10                        	SAL	ECX,16
+   239 00000220 09 CE                           	OR	ESI,ECX
+   240 00000222 EB CD                           	JMP	L49
+   241 00000224                                 L61:
+   242 00000224 89 CE                           	MOV	ESI,ECX
+   243 00000226 EB C9                           	JMP	L49
+   244 00000228                                 	GLOBAL	_ata_init
+   245 00000228                                 _ata_init:
+   246 00000228 55                              	PUSH	EBP
+   247 00000229 89 E5                           	MOV	EBP,ESP
+   248 0000022B 68 [00000008]                   	PUSH	_ata_total_sectors
+   249 00000230 6A 00                           	PUSH	0
+   250 00000232 E8 FFFFFED0                     	CALL	_ata_init_d
+   251 00000237 C9                              	LEAVE
+   252 00000238 C3                              	RET
+   253 00000239                                 	GLOBAL	_ata_model
+   254 00000239                                 _ata_model:
+   255 00000239 55                              	PUSH	EBP
+   256 0000023A 31 C9                           	XOR	ECX,ECX
+   257 0000023C 89 E5                           	MOV	EBP,ESP
+   258 0000023E 80 3D [00000010] 00             	CMP	BYTE [_ata_model_buf],0
+   259 00000245 8B 55 08                        	MOV	EDX,DWORD [8+EBP]
+   260 00000248 74 18                           	JE	L66
+   261 0000024A                                 L69:
+   262 0000024A 8A 81 [00000010]                	MOV	AL,BYTE [_ata_model_buf+ECX]
+   263 00000250 88 04 11                        	MOV	BYTE [ECX+EDX*1],AL
+   264 00000253 41                              	INC	ECX
+   265 00000254 83 F9 27                        	CMP	ECX,39
+   266 00000257 7F 09                           	JG	L66
+   267 00000259 80 B9 [00000010] 00             	CMP	BYTE [_ata_model_buf+ECX],0
+   268 00000260 75 E8                           	JNE	L69
+   269 00000262                                 L66:
+   270 00000262 C6 04 11 00                     	MOV	BYTE [ECX+EDX*1],0
+   271 00000266 85 C9                           	TEST	ECX,ECX
+   272 00000268 7E 24                           	JLE	L64
+   273 0000026A 01 CA                           	ADD	EDX,ECX
+   274 0000026C 8A 42 FF                        	MOV	AL,BYTE [-1+EDX]
+   275 0000026F 3C 20                           	CMP	AL,32
+   276 00000271 74 04                           	JE	L76
+   277 00000273 84 C0                           	TEST	AL,AL
+   278 00000275 75 17                           	JNE	L64
+   279 00000277                                 L76:
+   280 00000277 89 D0                           	MOV	EAX,EDX
+   281 00000279                                 L74:
+   282 00000279 48                              	DEC	EAX
+   283 0000027A 49                              	DEC	ECX
+   284 0000027B 85 C9                           	TEST	ECX,ECX
+   285 0000027D C6 00 00                        	MOV	BYTE [EAX],0
+   286 00000280 7E 0C                           	JLE	L64
+   287 00000282 8A 50 FF                        	MOV	DL,BYTE [-1+EAX]
+   288 00000285 80 FA 20                        	CMP	DL,32
+   289 00000288 74 EF                           	JE	L74
+   290 0000028A 84 D2                           	TEST	DL,DL
+   291 0000028C 74 EB                           	JE	L74
+   292 0000028E                                 L64:
+   293 0000028E 5D                              	POP	EBP
+   294 0000028F C3                              	RET
+   295 00000290                                 	GLOBAL	_ata_reads_n
+   296 00000290                                 _ata_reads_n:
+   297 00000290 55                              	PUSH	EBP
+   298 00000291 83 CA FF                        	OR	EDX,-1
+   299 00000294 89 E5                           	MOV	EBP,ESP
+   300 00000296 57                              	PUSH	EDI
+   301 00000297 56                              	PUSH	ESI
+   302 00000298 8B 75 14                        	MOV	ESI,DWORD [20+EBP]
+   303 0000029B 53                              	PUSH	EBX
+   304 0000029C 8D 46 FF                        	LEA	EAX,DWORD [-1+ESI]
+   305 0000029F 83 F8 7F                        	CMP	EAX,127
+   306 000002A2 76 0A                           	JBE	L90
+   307 000002A4                                 L77:
+   308 000002A4 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
+   309 000002A7 89 D0                           	MOV	EAX,EDX
+   310 000002A9 5B                              	POP	EBX
+   311 000002AA 5E                              	POP	ESI
+   312 000002AB 5F                              	POP	EDI
+   313 000002AC 5D                              	POP	EBP
+   314 000002AD C3                              	RET
+   315 000002AE                                 L90:
+   316 000002AE 56                              	PUSH	ESI
+   317 000002AF FF 75 0C                        	PUSH	DWORD [12+EBP]
+   318 000002B2 FF 75 08                        	PUSH	DWORD [8+EBP]
+   319 000002B5 E8 FFFFFDC5                     	CALL	_ata_sel
+   320 000002BA 83 CA FF                        	OR	EDX,-1
+   321 000002BD 83 C4 0C                        	ADD	ESP,12
+   322 000002C0 85 C0                           	TEST	EAX,EAX
+   323 000002C2 75 E0                           	JNE	L77
+   324 000002C4 6A 20                           	PUSH	32
+   325 000002C6 31 FF                           	XOR	EDI,EDI
+   326 000002C8 68 000001F7                     	PUSH	503
+   327 000002CD E8 [00000000]                   	CALL	_io_out8
+   328 000002D2 39 F7                           	CMP	EDI,ESI
+   329 000002D4 59                              	POP	ECX
+   330 000002D5 5B                              	POP	EBX
+   331 000002D6 7D 2A                           	JGE	L88
+   332 000002D8 8B 5D 10                        	MOV	EBX,DWORD [16+EBP]
+   333 000002DB                                 L85:
+   334 000002DB E8 FFFFFD66                     	CALL	_ata_wait_drq
+   335 000002E0 85 C0                           	TEST	EAX,EAX
+   336 000002E2 75 37                           	JNE	L89
+   337 000002E4 68 00000100                     	PUSH	256
+   338 000002E9 47                              	INC	EDI
+   339 000002EA 53                              	PUSH	EBX
+   340 000002EB 81 C3 00000200                  	ADD	EBX,512
+   341 000002F1 68 000001F0                     	PUSH	496
+   342 000002F6 E8 [00000000]                   	CALL	_io_insw
+   343 000002FB 83 C4 0C                        	ADD	ESP,12
+   344 000002FE 39 F7                           	CMP	EDI,ESI
+   345 00000300 7C D9                           	JL	L85
+   346 00000302                                 L88:
+   347 00000302 E8 FFFFFD15                     	CALL	_ata_wait_ready
+   348 00000307 83 CA FF                        	OR	EDX,-1
+   349 0000030A 85 C0                           	TEST	EAX,EAX
+   350 0000030C 75 96                           	JNE	L77
+   351 0000030E C1 E6 09                        	SAL	ESI,9
+   352 00000311 31 D2                           	XOR	EDX,EDX
+   353 00000313 01 35 [00000000]                	ADD	DWORD [_ata_rd_bytes],ESI
+   354 00000319 EB 89                           	JMP	L77
+   355 0000031B                                 L89:
+   356 0000031B 83 CA FF                        	OR	EDX,-1
+   357 0000031E EB 84                           	JMP	L77
+   358 00000320                                 	GLOBAL	_ata_writes_n
+   359 00000320                                 _ata_writes_n:
+   360 00000320 55                              	PUSH	EBP
+   361 00000321 83 CA FF                        	OR	EDX,-1
+   362 00000324 89 E5                           	MOV	EBP,ESP
+   363 00000326 57                              	PUSH	EDI
+   364 00000327 56                              	PUSH	ESI
+   365 00000328 8B 75 14                        	MOV	ESI,DWORD [20+EBP]
+   366 0000032B 53                              	PUSH	EBX
+   367 0000032C 8D 46 FF                        	LEA	EAX,DWORD [-1+ESI]
+   368 0000032F 83 F8 7F                        	CMP	EAX,127
+   369 00000332 76 0A                           	JBE	L105
+   370 00000334                                 L91:
+   371 00000334 8D 65 F4                        	LEA	ESP,DWORD [-12+EBP]
+   372 00000337 89 D0                           	MOV	EAX,EDX
+   373 00000339 5B                              	POP	EBX
+   374 0000033A 5E                              	POP	ESI
+   375 0000033B 5F                              	POP	EDI
+   376 0000033C 5D                              	POP	EBP
+   377 0000033D C3                              	RET
+   378 0000033E                                 L105:
+   379 0000033E 56                              	PUSH	ESI
+   380 0000033F FF 75 0C                        	PUSH	DWORD [12+EBP]
+   381 00000342 FF 75 08                        	PUSH	DWORD [8+EBP]
+   382 00000345 E8 FFFFFD35                     	CALL	_ata_sel
+   383 0000034A 83 CA FF                        	OR	EDX,-1
+   384 0000034D 83 C4 0C                        	ADD	ESP,12
+   385 00000350 85 C0                           	TEST	EAX,EAX
+   386 00000352 75 E0                           	JNE	L91
+   387 00000354 6A 30                           	PUSH	48
+   388 00000356 31 FF                           	XOR	EDI,EDI
+   389 00000358 68 000001F7                     	PUSH	503
+   390 0000035D E8 [00000000]                   	CALL	_io_out8
+   391 00000362 39 F7                           	CMP	EDI,ESI
+   392 00000364 59                              	POP	ECX
+   393 00000365 5B                              	POP	EBX
+   394 00000366 7D 2A                           	JGE	L103
+   395 00000368 8B 5D 10                        	MOV	EBX,DWORD [16+EBP]
+   396 0000036B                                 L99:
+   397 0000036B E8 FFFFFCD6                     	CALL	_ata_wait_drq
+   398 00000370 85 C0                           	TEST	EAX,EAX
+   399 00000372 75 5B                           	JNE	L104
+   400 00000374 68 00000100                     	PUSH	256
+   401 00000379 47                              	INC	EDI
+   402 0000037A 53                              	PUSH	EBX
+   403 0000037B 81 C3 00000200                  	ADD	EBX,512
+   404 00000381 68 000001F0                     	PUSH	496
+   405 00000386 E8 [00000000]                   	CALL	_io_outsw
+   406 0000038B 83 C4 0C                        	ADD	ESP,12
+   407 0000038E 39 F7                           	CMP	EDI,ESI
+   408 00000390 7C D9                           	JL	L99
+   409 00000392                                 L103:
+   410 00000392 E8 FFFFFC85                     	CALL	_ata_wait_ready
+   411 00000397 83 CA FF                        	OR	EDX,-1
+   412 0000039A 85 C0                           	TEST	EAX,EAX
+   413 0000039C 75 96                           	JNE	L91
+   414 0000039E 68 000000E7                     	PUSH	231
+   415 000003A3 68 000001F7                     	PUSH	503
+   416 000003A8 E8 [00000000]                   	CALL	_io_out8
+   417 000003AD E8 FFFFFC6A                     	CALL	_ata_wait_ready
+   418 000003B2 5F                              	POP	EDI
+   419 000003B3 5A                              	POP	EDX
+   420 000003B4 83 CA FF                        	OR	EDX,-1
+   421 000003B7 85 C0                           	TEST	EAX,EAX
+   422 000003B9 0F 85 FFFFFF75                  	JNE	L91
+   423 000003BF C1 E6 09                        	SAL	ESI,9
+   424 000003C2 31 D2                           	XOR	EDX,EDX
+   425 000003C4 01 35 [00000004]                	ADD	DWORD [_ata_wr_bytes],ESI
+   426 000003CA E9 FFFFFF65                     	JMP	L91
+   427 000003CF                                 L104:
+   428 000003CF 83 CA FF                        	OR	EDX,-1
+   429 000003D2 E9 FFFFFF5D                     	JMP	L91
+   430 000003D7                                 	GLOBAL	_ata_readsect
+   431 000003D7                                 _ata_readsect:
+   432 000003D7 55                              	PUSH	EBP
+   433 000003D8 89 E5                           	MOV	EBP,ESP
+   434 000003DA 6A 01                           	PUSH	1
+   435 000003DC FF 75 0C                        	PUSH	DWORD [12+EBP]
+   436 000003DF FF 75 08                        	PUSH	DWORD [8+EBP]
+   437 000003E2 6A 00                           	PUSH	0
+   438 000003E4 E8 FFFFFEA7                     	CALL	_ata_reads_n
+   439 000003E9 C9                              	LEAVE
+   440 000003EA C3                              	RET
+   441 000003EB                                 	GLOBAL	_ata_writesect
+   442 000003EB                                 _ata_writesect:
+   443 000003EB 55                              	PUSH	EBP
+   444 000003EC 89 E5                           	MOV	EBP,ESP
+   445 000003EE 6A 01                           	PUSH	1
+   446 000003F0 FF 75 0C                        	PUSH	DWORD [12+EBP]
+   447 000003F3 FF 75 08                        	PUSH	DWORD [8+EBP]
+   448 000003F6 6A 00                           	PUSH	0
+   449 000003F8 E8 FFFFFF23                     	CALL	_ata_writes_n
+   450 000003FD C9                              	LEAVE
+   451 000003FE C3                              	RET
+   452 000003FF                                 	GLOBAL	_ata_ready
+   453 000003FF                                 _ata_ready:
+   454 000003FF 55                              	PUSH	EBP
+   455 00000400 31 C0                           	XOR	EAX,EAX
+   456 00000402 89 E5                           	MOV	EBP,ESP
+   457 00000404 5D                              	POP	EBP
+   458 00000405 83 3D [00000008] 00             	CMP	DWORD [_ata_total_sectors],0
+   459 0000040C 0F 95 C0                        	SETNE	AL
+   460 0000040F C3                              	RET
+   461 00000410                                 	GLOBAL	_ata_sectors
+   462 00000410                                 _ata_sectors:
+   463 00000410 55                              	PUSH	EBP
+   464 00000411 A1 [00000008]                   	MOV	EAX,DWORD [_ata_total_sectors]
+   465 00000416 89 E5                           	MOV	EBP,ESP
+   466 00000418 5D                              	POP	EBP
+   467 00000419 C3                              	RET
+   468                                          [SECTION .data]
+   469 0000000C 00 00 00 00                     	ALIGNB	16
+   470 00000010                                 _ata_model_buf:
+   471 00000010 00 00 00 00 00 00 00 00 00 00   	RESB	41
+       0000001A 00 00 00 00 00 00 00 00 00 00 
+       00000024 00 00 00 00 00 00 00 00 00 00 
+       0000002E 00 00 00 00 00 00 00 00 00 00 
+       00000038 00 

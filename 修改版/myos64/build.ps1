@@ -4,7 +4,7 @@
 $ErrorActionPreference = 'Stop'
 
 $root  = 'E:\OSDev\myos64'
-$nasm  = 'E:\OSDev\tools\nasm-2.16.03\nasm.exe'
+$nasm  = 'E:\OSDev\tools\nasm\nasm-2.16.03\nasm.exe'
 $vsRoot = 'D:\Program Files\Microsoft Visual Studio\2019\Professional'
 $msvc  = (Get-ChildItem "$vsRoot\VC\Tools\MSVC" -Directory | Sort-Object Name -Descending | Select-Object -First 1).FullName
 $cl    = "$msvc\bin\Hostx64\x64\cl.exe"
@@ -20,12 +20,20 @@ $objDir = Join-Path $root 'obj'
 New-Item -ItemType Directory -Force -Path $objDir | Out-Null
 Remove-Item "$objDir\*.obj","$objDir\*.bin","$objDir\*.exe" -ErrorAction SilentlyContinue
 
-Write-Host "[1/6] assembling asm64"
+Write-Host "[1/6] assembling asm64 + AP trampoline"
 & $nasm -f win64 -o (Join-Path $objDir 'asm64.obj') (Join-Path $root 'kernel\asm64.asm')
 if ($LASTEXITCODE -ne 0) { throw "asm64.asm failed" }
+& $nasm -f bin -o (Join-Path $objDir 'trampoline.bin') (Join-Path $root 'boot\trampoline.asm')
+if ($LASTEXITCODE -ne 0) { throw "trampoline.asm failed" }
+
+# embed trampoline as a C header so the BSP can copy it to low memory
+$tb = [IO.File]::ReadAllBytes((Join-Path $objDir 'trampoline.bin'))
+$hex = ($tb | ForEach-Object { '0x{0:X2}' -f $_ }) -join ','
+$hdr = "static const unsigned char trampoline_bin[] = {$hex};`nstatic const unsigned int trampoline_len = $($tb.Length);`n"
+[IO.File]::WriteAllText((Join-Path $objDir 'trampoline_data.h'), $hdr)
 
 Write-Host "[2/6] compiling C with MSVC (x64)"
-$incArgs = @("/I$inc1")
+$incArgs = @("/I$inc1", "/I$objDir")
 if ($ucrt) {
     $incArgs += "/I$($ucrt.FullName)\ucrt"
     $incArgs += "/I$($ucrt.FullName)\shared"

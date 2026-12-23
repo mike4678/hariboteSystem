@@ -1,0 +1,36 @@
+#ifndef MYOS_SCHED_H
+#define MYOS_SCHED_H
+#include "types.h"
+
+/* Task states. */
+#define TASK_RUNNABLE 0
+#define TASK_RUNNING  1
+#define TASK_IDLE     2
+
+/*
+ * Minimal 64-bit kernel task descriptor. The 64-bit kernel currently has no
+ * thread switch context switcher yet; this skeleton establishes the task
+ * model, per-CPU run queues and the pick-next hook so the actual context
+ * switch (stack/register save/restore) can be layered on next.
+ */
+struct task {
+    u32  tid;
+    u32  state;        /* TASK_* */
+    u32  cpu;          /* bound / current cpu (APIC id index) */
+    u32  priority;
+    u64  stack_top;    /* private kernel stack top (reserved for switch) */
+    u64  entry;         /* task entry function address (reserved) */
+    struct task *next;
+    struct task *prev;
+};
+
+void sched_init(void);
+
+/* Per-CPU run queue operations. */
+void         sched_enqueue(struct task *t);
+struct task *sched_dequeue(u32 cpu);
+struct task *sched_pick_next(u32 cpu);   /* runnable head, else idle task */
+struct task *sched_idle_task(u32 cpu);
+u32          sched_runnable_count(u32 cpu);
+
+#endif

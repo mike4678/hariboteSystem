@@ -22,7 +22,6 @@
 
 static char *heap;
 static int gtrace = 0;
-static int pr_n = 0, pr_area = 0, pr_max = 0, pr_tick = 0;
 static int HEAP_SIZE_ACT;
 static struct DWMHDR *hdr;
 static unsigned int *front;
@@ -229,35 +228,32 @@ static unsigned char *glyph_ascii(int c)
 	return (unsigned char *) (heap + DWM_HANKAKU_OFF + (c & 0xff) * 16);
 }
 
-/* 内嵌 GB2312 表（408 字）二分查找，查不到再退到 HZK16 全字库 */
+/* 全量 GB18030 索引（#71）：索引区每项 4B = code(u16) + glyph(u16)，码点升序 */
 static unsigned char *glyph_cn(unsigned char b1, unsigned char b2)
 {
-	unsigned short *key = (unsigned short *) (heap + DWM_CNKEY_OFF);
-	int n, lo, hi, mid, idx;
-	unsigned int k;
+	unsigned char *idx;
+	int n, lo, hi, mid;
+	unsigned int code, mc, g;
 
-	if (b1 < 0xa1 || b1 > 0xf7 || b2 < 0xa1 || b2 > 0xfe) {
+	n = hdr->pad0;
+	if (n <= 0) {
 		return 0;
 	}
-	n = hdr->pad0;
-	k = ((unsigned int) b1 << 8) | b2;
+	idx = heap + DWM_FONTIDX_OFF;
+	code = ((unsigned int) b1 << 8) | b2;
 	lo = 0;
 	hi = n - 1;
 	while (lo <= hi) {
 		mid = (lo + hi) / 2;
-		if (key[mid] == k) {
-			return (unsigned char *) (heap + DWM_CNDATA_OFF + mid * 32);
+		mc = (unsigned int) idx[mid * 4] | ((unsigned int) idx[mid * 4 + 1] << 8);
+		if (mc == code) {
+			g = (unsigned int) idx[mid * 4 + 2] | ((unsigned int) idx[mid * 4 + 3] << 8);
+			return heap + DWM_FONTGLY_OFF + g * 32;
 		}
-		if (key[mid] < k) {
+		if (mc < code) {
 			lo = mid + 1;
 		} else {
 			hi = mid - 1;
-		}
-	}
-	if (hdr->pad2 != 0) {
-		idx = ((b1 - 0xa1) * 94 + (b2 - 0xa1)) * 32;
-		if (idx >= 0 && idx + 32 <= DWM_HZK_SIZE) {
-			return (unsigned char *) (heap + DWM_HZK_OFF + idx);
 		}
 	}
 	return 0;
@@ -497,6 +493,35 @@ static void compose(int rx0, int ry0, int rx1, int ry1)
 	eff = hdr->effect;
 
 	for (y = ry0; y < ry1; y++) {
+		/* 快速路径：若整行都被最顶层不透明表面完整覆盖，直接整行拷贝，
+		 * 省掉逐像素叠层（拖动窗口/整屏重绘时快一个数量级） */
+		if (n > 0) {
+			sid = order[n - 1];
+			lx = hdr->l_x[sid];
+			ly = hdr->l_y[sid];
+			w = hdr->s_w[sid];
+			h = hdr->s_h[sid];
+			sy = y - ly;
+			if (rx0 >= lx && rx1 <= lx + w && sy >= 0 && sy < h && hdr->s_inv[sid] == -1) {
+				int ok = 1;
+				if (hdr->l_win[sid] != 0) {
+					if ((eff & DWMF_ROUND) != 0 && (sy < ROUND_R || sy >= h - ROUND_R)) {
+						ok = 0;
+					}
+					if ((eff & DWMF_GLASS) != 0 && sy < GLASS_H && w < scr_w) {
+						ok = 0;
+					}
+					if ((eff & DWMF_FADE) != 0 && hdr->l_anim[sid] != 0) {
+						ok = 0;
+					}
+				}
+				if (ok != 0) {
+					src = (unsigned int *) (heap + hdr->s_off[sid]) + sy * w + (rx0 - lx);
+					memcpy(front + y * scr_w + rx0, src, (rx1 - rx0) * 4);
+					continue;
+				}
+			}
+		}
 		for (x = rx0; x < rx1; x++) {
 			out = 0xFF000000;
 			covered = 0;
@@ -1104,11 +1129,6 @@ static void exec(struct DWMCMD *c)
 		break;
 	case DWMC_PRESENT:
 		update_active();
-		pr_n++;
-		pr_area += (c->x1 - c->x0) * (c->y1 - c->y0);
-		if ((c->x1 - c->x0) * (c->y1 - c->y0) > pr_max) {
-			pr_max = (c->x1 - c->x0) * (c->y1 - c->y0);
-		}
 		present_rect(c->x0, c->y0, c->x1, c->y1);
 		break;
 	case DWMC_SETMODE:
@@ -1154,14 +1174,6 @@ void HariMain(void)
 				}
 			}
 			api_dwm_done();
-		}
-		if (hdr->tick - pr_tick >= 100) {
-			pr_tick = hdr->tick;
-			log_num("PR n=", pr_n);
-			log_num(",a=", pr_area);
-			log_num(",m=", pr_max);
-			log("");
-			pr_n = 0; pr_area = 0; pr_max = 0;
 		}
 		if (anim_active() != 0) {
 			/* 淡入动画期间由 dwm 自己驱动重绘 */

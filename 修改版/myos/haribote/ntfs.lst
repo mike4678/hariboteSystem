@@ -5,7 +5,7 @@
      5 00000000                                 [BITS 32]
      6 00000000                                 	EXTERN	_ntfs_spc
      7 00000000                                 	EXTERN	_ntfs_lba
-     8 00000000                                 	EXTERN	_ata_readsect
+     8 00000000                                 	EXTERN	_blk_readsect
      9 00000000                                 	EXTERN	_ntfs_bps
     10 00000000                                 	EXTERN	_ntfs_csize
     11 00000000                                 	EXTERN	_n_run
@@ -157,7 +157,7 @@
    157 000000D1 53                              	PUSH	EBX
    158 000000D2 8D 04 3E                        	LEA	EAX,DWORD [ESI+EDI*1]
    159 000000D5 50                              	PUSH	EAX
-   160 000000D6 E8 [00000000]                   	CALL	_ata_readsect
+   160 000000D6 E8 [00000000]                   	CALL	_blk_readsect
    161 000000DB 5A                              	POP	EDX
    162 000000DC 59                              	POP	ECX
    163 000000DD 83 CA FF                        	OR	EDX,-1
@@ -226,7 +226,7 @@
    226 0000016D 89 55 EC                        	MOV	DWORD [-20+EBP],EDX
    227 00000170 8D 04 08                        	LEA	EAX,DWORD [EAX+ECX*1]
    228 00000173 50                              	PUSH	EAX
-   229 00000174 E8 [00000000]                   	CALL	_ata_readsect
+   229 00000174 E8 [00000000]                   	CALL	_blk_readsect
    230 00000179 5A                              	POP	EDX
    231 0000017A 59                              	POP	ECX
    232 0000017B 83 CA FF                        	OR	EDX,-1
@@ -579,7 +579,7 @@
    579 000004E6 75 3E                           	JNE	L106
    580 000004E8 68 [00000350]                   	PUSH	_ntfs_sec
    581 000004ED 6A 00                           	PUSH	0
-   582 000004EF E8 [00000000]                   	CALL	_ata_readsect
+   582 000004EF E8 [00000000]                   	CALL	_blk_readsect
    583 000004F4 5E                              	POP	ESI
    584 000004F5 5A                              	POP	EDX
    585 000004F6 83 CA FF                        	OR	EDX,-1
@@ -602,7 +602,7 @@
    602 00000526                                 L106:
    603 00000526 68 [00000350]                   	PUSH	_ntfs_sec
    604 0000052B 53                              	PUSH	EBX
-   605 0000052C E8 [00000000]                   	CALL	_ata_readsect
+   605 0000052C E8 [00000000]                   	CALL	_blk_readsect
    606 00000531 5E                              	POP	ESI
    607 00000532 5A                              	POP	EDX
    608 00000533 83 CA FF                        	OR	EDX,-1

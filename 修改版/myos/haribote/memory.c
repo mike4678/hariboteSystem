@@ -158,3 +158,42 @@ int memman_free_4k(struct MEMMAN *man, unsigned int addr, unsigned int size)
 	i = memman_free(man, addr, size);
 	return i;
 }
+
+/* Allocate 4K-aligned memory from the highest free block instead of the
+ * lowest one.  The 64 KB of page tables the paging base needs cannot come
+ * out of the 636 KB low heap (the UI layer lives there, see the 1.75 queue
+ * bug), and the task queue code already used this policy by hand. */
+unsigned int memman_alloc_high_4k(struct MEMMAN *man, unsigned int size)
+{
+	unsigned int i, a, top = 0;
+	int idx = -1;
+
+	size = (size + 0xfff) & 0xfffff000;
+	if (size == 0) {
+		return 0;
+	}
+	for (i = 0; i < man->frees; i++) {
+		if (man->free[i].size >= size) {
+			unsigned int t = man->free[i].addr + man->free[i].size;
+			if (t > top) {
+				top = t;
+				idx = (int) i;
+			}
+		}
+	}
+	if (idx < 0) {
+		return 0;
+	}
+	a = (man->free[idx].addr + man->free[idx].size - size) & 0xfffff000;
+	if (a < man->free[idx].addr) {
+		return 0;
+	}
+	man->free[idx].size = a - man->free[idx].addr;
+	if (man->free[idx].size == 0) {
+		man->frees--;
+		for (i = (unsigned int) idx; i < man->frees; i++) {
+			man->free[i] = man->free[i + 1];
+		}
+	}
+	return a;
+}

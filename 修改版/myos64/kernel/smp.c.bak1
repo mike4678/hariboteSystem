@@ -1,0 +1,259 @@
+#include "smp.h"
+#include "lapic.h"
+#include "acpi.h"
+#include "mm.h"
+#include "kstring.h"
+#include "console.h"
+#include "asm64.h"
+#include "idt.h"
+#include "trampoline_data.h"
+
+/* Trampoline is copied to physical 0x8000 (4KB aligned, SIPI vector = page #). */
+#define TRAMP_BASE   0x8000u
+#define STACK_SIZE   0x4000u    /* 16 KiB per AP, carved from the kernel heap */
+#define FAULT_STACK  0x4000u    /* 16 KiB dedicated IST1 fault stack per core */
+#define PERCPU_MAX   256
+
+/* IA32_GS_BASE MSR: ring0 GS base for the current core's private area. */
+#define MSR_GS_BASE  0xC0000101
+
+/* GDT layout shared with head.asm; the C-side GDT keeps the same code/data
+   selectors and appends one 16-byte 64-bit TSS descriptor pair per core. */
+#define GDT_NULL    0
+#define GDT_32CODE  1
+#define GDT_DATA    2
+#define GDT_64CODE  3
+#define GDT_64DATA  4
+#define GDT_TSS_OFF 5
+
+#define GDT_32CODE_Q  0x00CF9A000000FFFFULL
+#define GDT_DATA_Q    0x00CF92000000FFFFULL
+#define GDT_64CODE_Q  0x00AF9A000000FFFFULL
+#define GDT_64DATA_Q  0x00AF92000000FFFFULL
+
+static struct percpu percpu[PERCPU_MAX];
+static volatile u32 ap_ready = 0;
+
+/* C-side GDT: 5 flat descriptors + TSS pair per core. */
+static u64 gdt_tab[GDT_TSS_OFF + PERCPU_MAX * 2];
+
+#pragma pack(push, 1)
+static struct {
+    u16 limit;
+    u64 base;
+} gdtr;
+#pragma pack(pop)
+
+static void udelay(u32 us)
+{
+    u64 t0 = rdtsc64();
+    u64 ticks = (u64) us * 2000;   /* rough ~2 GHz guest TSC */
+    while (rdtsc64() - t0 < ticks) {
+        /* spin */
+    }
+}
+
+struct percpu *this_cpu(void)
+{
+    return (struct percpu *)(u64)msr_read(MSR_GS_BASE);
+}
+
+/* Build a 64-bit TSS descriptor (two 8-byte entries) at GDT index `idx`. */
+static void gdt_set_tss(u32 idx, u64 base, u32 limit)
+{
+    u64 lo = 0, hi = 0;
+    lo |= (u64)(limit & 0xFFFF);
+    lo |= (u64)((base & 0xFFFFFF) << 16);
+    lo |= (u64)0x89ULL << 40;              /* P=1 S=0(system) type=0x9 avail 64 TSS */
+    lo |= (u64)((limit >> 16) & 0xF) << 48;
+    lo |= (u64)((base >> 24) & 0xFF) << 56;
+    hi |= (base >> 32);
+    gdt_tab[idx]     = lo;
+    gdt_tab[idx + 1] = hi;
+}
+
+u16 tss_selector(u32 id)
+{
+    return (u16)((GDT_TSS_OFF + id * 2) * 8);
+}
+
+void gdt_reload(void)
+{
+    gdtr.limit = (u16)(sizeof(gdt_tab) - 1);
+    gdtr.base  = (u64)gdt_tab;
+    gdt_load(&gdtr);
+}
+
+static void gdt_build_flat(void)
+{
+    gdt_tab[GDT_NULL]   = 0;
+    gdt_tab[GDT_32CODE]  = GDT_32CODE_Q;
+    gdt_tab[GDT_DATA]   = GDT_DATA_Q;
+    gdt_tab[GDT_64CODE] = GDT_64CODE_Q;
+    gdt_tab[GDT_64DATA]  = GDT_64DATA_Q;
+}
+
+void ap_entry(void)
+{
+    u32 id = lapic_self_id();
+
+    lapic_init();   /* enable this AP's own LAPIC SVR / TPR */
+
+    /* load the C-side GDT, then this AP's TSS */
+    gdt_reload();
+
+    if (id < PERCPU_MAX) {
+        struct percpu *pc = &percpu[id];
+        pc->apic_id = id;
+        pc->online  = 1;
+        msr_write(MSR_GS_BASE, (u64)pc);
+        gdt_set_tss(GDT_TSS_OFF + id * 2, (u64)&pc->tss,
+                    (u32)sizeof(pc->tss) - 1);
+        tss_load(tss_selector(id));
+    }
+
+    /* The AP starts from a reset IDTR (base 0) and does not inherit the BSP's
+       IDTR: reload the shared IDT before enabling interrupts. The ISR stub
+       saves/restores all registers and keeps the stack 16-byte aligned; the
+       per-core TSS/IST1 fault stack and %gs percpu slot are set above. */
+    idt_reload();
+    ap_ready++;
+
+    /* Idle with interrupts enabled: cpu_halt() parks with cli/hlt, which would
+       leave interrupts masked on this AP. cpu_idle() does sti/hlt so a pending
+       IPI wakes the core and the handler can service it. */
+    for (;;) {
+        cpu_idle();
+    }
+}
+
+/* APIC interrupt dispatch: fixed-vector IPIs land here, not in the exception
+   halt path. Per-CPU accounting, then EOI. */
+void apic_irq_handler(u64 vector)
+{
+    struct percpu *pc = this_cpu();
+
+    if (pc != 0) {
+        pc->ipi_count++;
+    }
+    /* Vector 0x81 (TLB shootdown) has no remote invalidation primitive yet;
+       the count above proves the IPI path. Drop a hook here later. */
+    (void)vector;
+    lapic_eoi();
+}
+
+/* Send a reschedule IPI to every online AP except the BSP self. */
+void smp_broadcast_resched(void)
+{
+    u32 self = lapic_self_id();
+    u32 i;
+
+    for (i = 0; i < acpi_cpu_count(); i++) {
+        u8 id = acpi_cpu_apic_id(i);
+        if (id == self || id == 0xFF) {
+            continue;
+        }
+        lapic_send_ipi(id, LAPIC_VEC_RESCHED, LAPIC_IPI_FIXED);
+    }
+}
+
+void smp_init(void)
+{
+    u32 i, expect = 0;
+    u32 self = lapic_self_id();
+    u64 *stack_slot = (u64 *) (u64) (TRAMP_BASE + trampoline_len - 16);
+    u64 *entry_slot = (u64 *) (u64) (TRAMP_BASE + trampoline_len - 8);
+
+    lapic_init();
+
+    /* register BSP private slot and point %gs at it */
+    if (self < PERCPU_MAX) {
+        struct percpu *pc;
+        percpu[self].apic_id = self;
+        percpu[self].online  = 1;
+        msr_write(MSR_GS_BASE, (u64)&percpu[self]);
+        pc = this_cpu();
+        kprintf("  bsp percpu=%p gs_apic=%u\n", (void *)pc, pc->apic_id);
+    }
+
+    /* C-side flat GDT + BSP TSS descriptor, then reload and load BSP TSS. */
+    gdt_build_flat();
+    if (self < PERCPU_MAX) {
+        struct percpu *pc = &percpu[self];
+        void *fault = kmalloc(FAULT_STACK);
+        pc->tss.rsp0  = 0x200000;         /* BSP boot stack top */
+        pc->tss.ist1  = (u64)fault + FAULT_STACK;
+        gdt_set_tss(GDT_TSS_OFF + self * 2, (u64)&pc->tss,
+                    (u32)sizeof(pc->tss) - 1);
+    }
+    gdt_reload();
+    if (self < PERCPU_MAX) {
+        tss_load(tss_selector(self));
+    }
+
+    kprintf("SMP: self=%u, present=%u\n", self, acpi_cpu_count());
+
+    /* wipe the low-memory trampoline page, then drop our stub in */
+    kmemset((void *) TRAMP_BASE, 0, 0x1000);
+    kmemcpy((void *) TRAMP_BASE, trampoline_bin, trampoline_len);
+
+    for (i = 0; i < acpi_cpu_count(); i++) {
+        u8 id = acpi_cpu_apic_id(i);
+        void *stk;
+
+        if (id == self || id == 0xFF) {
+            continue;
+        }
+
+        /* per-AP stack carved from heap + entry point into trampoline slots */
+        stk = kmalloc(STACK_SIZE);
+        {
+            void *fault = kmalloc(FAULT_STACK);
+            stack_slot[0] = (u64) stk + STACK_SIZE;
+            entry_slot[0] = (u64) ap_entry;
+
+            /* publish AP kernel stack + IST1 fault stack before waking it */
+            if (id < PERCPU_MAX) {
+                percpu[id].tss.rsp0 = (u64) stk + STACK_SIZE;
+                percpu[id].tss.ist1 = (u64) fault + FAULT_STACK;
+            }
+        }
+        kprintf("  wake apic=%u stk=%p entry=%p\n",
+                id, (void *) stack_slot[0], (void *) entry_slot[0]);
+
+        lapic_send_ipi(id, 0, LAPIC_IPI_INIT);
+        udelay(10000);                                   /* INIT hold */
+        lapic_send_ipi(id, TRAMP_BASE / 0x1000, LAPIC_IPI_SIPI);
+        udelay(200);
+        lapic_send_ipi(id, TRAMP_BASE / 0x1000, LAPIC_IPI_SIPI);
+
+        expect++;
+    }
+
+    /* bounded wait for APs to reach ap_entry */
+    {
+        u32 spins = 20000000;
+        while (ap_ready < expect && spins--) {
+            /* spin */
+        }
+    }
+    kprintf("SMP: %u AP online (expected %u)\n", ap_ready, expect);
+
+    /* Active IPI loop-back probe: ping each online AP with the fixed-vector
+       reschedule IPI, then read back its per-core ipi_count to prove the full
+       path ICR -> LAPIC -> IDT -> handler -> EOI. APs are running with
+       interrupts enabled (see ap_entry); each serviced IPI bumps percpu.ipi_count. */
+    {
+        u32 i;
+        udelay(1000);                       /* let APs settle into the sti/hlt loop */
+        smp_broadcast_resched();
+        udelay(2000);                       /* wait for remote handlers to run */
+        for (i = 0; i < acpi_cpu_count(); i++) {
+            u8 id = acpi_cpu_apic_id(i);
+            if (id == 0xFF || id == self) {
+                continue;
+            }
+            kprintf("  apic=%u ipi_count=%u\n", id, percpu[id].ipi_count);
+        }
+    }
+}

@@ -23,6 +23,7 @@ static void nc_ip(struct CONSOLE *cons, unsigned int ip)
 
 void netcheck_task(struct SHEET *sht, int dummy, char *arg)
 {
+	task_fpu_restore_now();	/* first entry: clears TS, loads own x87 state */
 	struct CONSOLE *cons = 0;
 	struct TASK *ctask = (struct TASK *) arg;
 	struct TASK *task = task_now();

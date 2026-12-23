@@ -1,7 +1,7 @@
 OBJS_BOOTPACK = bootpack.obj naskfunc.obj alloca.obj hankaku.obj graphic.obj dsctbl.obj \
 		int.obj fifo.obj keyboard.obj mouse.obj memory.obj sheet.obj timer.obj \
-		mtask.obj window.obj console.obj file.obj ata.obj tek.obj ui.obj pe.obj ntfs.obj cn.obj \
-		sys.obj part.obj ui2.obj lang.obj net.obj gdi.obj menu.obj reg.obj sound.obj installer.obj netapp.obj netcheck.obj cnfont.obj font.obj user.obj svc.obj sched.obj gp.obj tm2.obj recycle.obj wallpaper.obj search.obj log.obj jpeg.obj viewer.obj dbg.obj ntp.obj assoc.obj pkg.obj pnp.obj usb.obj ime.obj ime_tab.obj dispset.obj drv.obj pci.obj drvreg.obj video.obj about.obj crypt.obj ntlm.obj smb2.obj dwm.obj
+		mtask.obj window.obj console.obj file.obj ata.obj atapi.obj blkdev.obj ahci.obj iso.obj u2g.obj tek.obj ui.obj pe.obj ntfs.obj cn.obj \
+		sys.obj part.obj ui2.obj lang.obj net.obj gdi.obj menu.obj reg.obj sound.obj installer.obj netapp.obj netcheck.obj cnfont.obj font.obj user.obj svc.obj sched.obj gp.obj tm2.obj recycle.obj wallpaper.obj search.obj log.obj jpeg.obj viewer.obj dbg.obj ntp.obj assoc.obj pkg.obj pnp.obj usb.obj ime.obj ime_tab.obj dispset.obj drv.obj pci.obj drvreg.obj video.obj about.obj uiscroll.obj uilib.obj uilib2.obj uilib3.obj uilib4.obj spd.obj crypt.obj ntlm.obj smb2.obj dwm.obj note.obj calc.obj winmine.obj logview.obj cdrom.obj filedlg.obj exc.obj smp.obj smp_blob.obj cpustat.obj pg.obj
 
 TOOLPATH = ../../z_tools/
 INCPATH  = ../../z_tools/haribote/
@@ -44,6 +44,13 @@ hankaku.bin : hankaku.txt Makefile
 
 hankaku.obj : hankaku.bin Makefile
 	$(BIN2OBJ) hankaku.bin hankaku.obj _hankaku
+
+
+smp.bin : smp_tramp.nas Makefile
+	$(NASK) smp_tramp.nas smp.bin smp.lst
+
+smp_blob.obj : smp.bin Makefile
+	$(BIN2OBJ) smp.bin smp_blob.obj _smpblob
 
 bootpack.bim : $(OBJS_BOOTPACK) Makefile
 	$(OBJ2BIM) @$(RULEFILE) out:bootpack.bim stack:3136k map:bootpack.map \

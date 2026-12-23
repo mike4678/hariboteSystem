@@ -13,18 +13,26 @@
 		GLOBAL	_io_insw, _io_outsw
 		GLOBAL	_io_load_eflags, _io_store_eflags
 		GLOBAL	_load_gdtr, _load_idtr
-		GLOBAL	_load_cr0, _store_cr0
+		GLOBAL	_load_cr0, _store_cr0, _load_cr2, _load_cr3, _store_cr3, _load_cr4, _store_cr4, _asm_paging_on
 		GLOBAL	_load_tr
 		GLOBAL	_asm_inthandler20, _asm_inthandler21
 		GLOBAL	_asm_inthandler2c, _asm_inthandler0c
 		GLOBAL	_asm_inthandler0d, _asm_end_app
+	GLOBAL	_asm_exc00, _asm_exc03, _asm_exc06, _asm_exc07, _asm_exc09
+	GLOBAL	_asm_exc08, _asm_exc0a, _asm_exc0b, _asm_exc0e
 		GLOBAL	_memtest_sub
 		GLOBAL	_farjmp, _farcall
+	GLOBAL	_pe_call_dllmain
+	GLOBAL	_asm_inthandler80, _asm_inthandler81, _asm_inthandler82, _asm_inthandler83, _asm_inthandler_ff
+	GLOBAL	_xchg32, _smp_invlpg, _smp_tsc, _smp_ctx_switch, _smp_cpuid, _asm_fpu_enable, _asm_fxsave, _asm_fxrstor, _asm_fpu_getcw, _asm_fpu_setcw
 		GLOBAL	_asm_hrb_api, _start_app
 		EXTERN	_inthandler20, _inthandler21
 		EXTERN	_inthandler2c, _inthandler0d
 		EXTERN	_inthandler0c
 		EXTERN	_hrb_api
+	EXTERN	_exc_nocode00, _exc_nocode03, _exc_nocode06, _exc_nocode07, _exc_nocode09
+	EXTERN	_exc_code08, _exc_code0a, _exc_code0b, _exc_code0e
+	EXTERN	_smp_ipi_handler
 
 [SECTION .text]
 
@@ -140,6 +148,41 @@ _store_cr0:		; void store_cr0(int cr0);
 		MOV		CR0,EAX
 		RET
 
+_load_cr2:		; int load_cr2(void);
+		MOV		EAX,CR2
+		RET
+
+_load_cr3:		; int load_cr3(void);
+		MOV		EAX,CR3
+		RET
+
+_store_cr3:		; void store_cr3(int cr3);
+		MOV		EAX,[ESP+4]
+		MOV		CR3,EAX
+		RET
+
+_load_cr4:		; int load_cr4(void);
+		MOV		EAX,CR4
+		RET
+
+_store_cr4:		; void store_cr4(int cr4);
+		MOV		EAX,[ESP+4]
+		MOV		CR4,EAX
+		RET
+
+; void asm_paging_on(int cr3);
+; CR4.PSE (4 MB pages) + CR0.PG|CR0.WP, with the identity map already built
+_asm_paging_on:
+		MOV		EAX,[ESP+4]
+		MOV		CR3,EAX
+		MOV		EAX,CR4
+		OR		EAX,0x00000010		; PSE
+		MOV		CR4,EAX
+		MOV		EAX,CR0
+		OR		EAX,0x80010000		; PG | WP
+		MOV		CR0,EAX
+		RET
+
 _load_tr:		; void load_tr(int tr);
 		LTR		[ESP+4]			; tr
 		RET
@@ -234,6 +277,181 @@ _asm_inthandler0d:
 		POP		DS
 		POP		ES
 		ADD		ESP,4			; INT 0x0d �ł́A���ꂪ�K�v
+		IRETD
+
+_asm_exc00:
+		STI
+		PUSH	ES
+		PUSH	DS
+		PUSHAD
+		MOV	EAX,ESP
+		PUSH	EAX
+		MOV	AX,SS
+		MOV	DS,AX
+		MOV	ES,AX
+		CALL	_exc_nocode00
+		CMP	EAX,0
+		JNE	_asm_end_app
+		POP	EAX
+		POPAD
+		POP	DS
+		POP	ES
+		IRETD
+
+_asm_exc03:
+		STI
+		PUSH	ES
+		PUSH	DS
+		PUSHAD
+		MOV	EAX,ESP
+		PUSH	EAX
+		MOV	AX,SS
+		MOV	DS,AX
+		MOV	ES,AX
+		CALL	_exc_nocode03
+		CMP	EAX,0
+		JNE	_asm_end_app
+		POP	EAX
+		POPAD
+		POP	DS
+		POP	ES
+		IRETD
+
+_asm_exc06:
+		STI
+		PUSH	ES
+		PUSH	DS
+		PUSHAD
+		MOV	EAX,ESP
+		PUSH	EAX
+		MOV	AX,SS
+		MOV	DS,AX
+		MOV	ES,AX
+		CALL	_exc_nocode06
+		CMP	EAX,0
+		JNE	_asm_end_app
+		POP	EAX
+		POPAD
+		POP	DS
+		POP	ES
+		IRETD
+
+_asm_exc07:
+		STI
+		PUSH	ES
+		PUSH	DS
+		PUSHAD
+		MOV	EAX,ESP
+		PUSH	EAX
+		MOV	AX,SS
+		MOV	DS,AX
+		MOV	ES,AX
+		CALL	_exc_nocode07
+		CMP	EAX,0
+		JNE	_asm_end_app
+		POP	EAX
+		POPAD
+		POP	DS
+		POP	ES
+		IRETD
+
+_asm_exc09:
+		STI
+		PUSH	ES
+		PUSH	DS
+		PUSHAD
+		MOV	EAX,ESP
+		PUSH	EAX
+		MOV	AX,SS
+		MOV	DS,AX
+		MOV	ES,AX
+		CALL	_exc_nocode09
+		CMP	EAX,0
+		JNE	_asm_end_app
+		POP	EAX
+		POPAD
+		POP	DS
+		POP	ES
+		IRETD
+
+_asm_exc08:
+		STI
+		PUSH	ES
+		PUSH	DS
+		PUSHAD
+		MOV	EAX,ESP
+		PUSH	EAX
+		MOV	AX,SS
+		MOV	DS,AX
+		MOV	ES,AX
+		CALL	_exc_code08
+		CMP	EAX,0
+		JNE	_asm_end_app
+		POP	EAX
+		POPAD
+		POP	DS
+		POP	ES
+		ADD	ESP,4			; skip pushed error code
+		IRETD
+
+_asm_exc0a:
+		STI
+		PUSH	ES
+		PUSH	DS
+		PUSHAD
+		MOV	EAX,ESP
+		PUSH	EAX
+		MOV	AX,SS
+		MOV	DS,AX
+		MOV	ES,AX
+		CALL	_exc_code0a
+		CMP	EAX,0
+		JNE	_asm_end_app
+		POP	EAX
+		POPAD
+		POP	DS
+		POP	ES
+		ADD	ESP,4			; skip pushed error code
+		IRETD
+
+_asm_exc0b:
+		STI
+		PUSH	ES
+		PUSH	DS
+		PUSHAD
+		MOV	EAX,ESP
+		PUSH	EAX
+		MOV	AX,SS
+		MOV	DS,AX
+		MOV	ES,AX
+		CALL	_exc_code0b
+		CMP	EAX,0
+		JNE	_asm_end_app
+		POP	EAX
+		POPAD
+		POP	DS
+		POP	ES
+		ADD	ESP,4			; skip pushed error code
+		IRETD
+
+_asm_exc0e:
+		STI
+		PUSH	ES
+		PUSH	DS
+		PUSHAD
+		MOV	EAX,ESP
+		PUSH	EAX
+		MOV	AX,SS
+		MOV	DS,AX
+		MOV	ES,AX
+		CALL	_exc_code0e
+		CMP	EAX,0
+		JNE	_asm_end_app
+		POP	EAX
+		POPAD
+		POP	DS
+		POP	ES
+		ADD	ESP,4			; skip pushed error code
 		IRETD
 
 _memtest_sub:	; unsigned int memtest_sub(unsigned int start, unsigned int end)
@@ -360,4 +578,176 @@ _cpu_id32_sub:
 		POP		EDI
 		POP		EBX
 		POP		EBP
+		RET
+		GLOBAL	_rdtsc32
+_rdtsc32:		; unsigned int rdtsc32(void), EDX:EAX = tsc
+		DB		0x0f, 0x31
+		RET
+
+; int pe_call_dllmain(entry, hinst, reason, reserved); stdcall via callee ret 0xC
+_pe_call_dllmain:
+		PUSH	EBX
+		PUSH	ESI
+		MOV		EBX,[ESP+0x0C]	; entry
+		MOV		EAX,[ESP+0x10]	; hinst
+		MOV		ECX,[ESP+0x14]	; reason
+		MOV		EDX,[ESP+0x18]	; reserved
+		PUSH	EDX
+		PUSH	ECX
+		PUSH	EAX
+		CALL	EBX
+		POP		ESI
+		POP		EBX
+		RET
+
+; ---- 32-bit SMP: IPI vector handlers (0x80 resched / 0x81 tlb shootdown) ----
+_asm_inthandler80:
+		PUSH	ES
+		PUSH	DS
+		PUSHAD
+		MOV		AX,SS
+		MOV		DS,AX
+		MOV		ES,AX
+		PUSH	DWORD 0x80
+		CALL	_smp_ipi_handler
+		ADD		ESP,4
+		POPAD
+		POP		DS
+		POP		ES
+		IRETD
+
+_asm_inthandler81:
+		PUSH	ES
+		PUSH	DS
+		PUSHAD
+		MOV		AX,SS
+		MOV		DS,AX
+		MOV		ES,AX
+		PUSH	DWORD 0x81
+		CALL	_smp_ipi_handler
+		ADD		ESP,4
+		POPAD
+		POP		DS
+		POP		ES
+		IRETD
+
+_asm_inthandler82:
+		PUSH	ES
+		PUSH	DS
+		PUSHAD
+		MOV		AX,SS
+		MOV		DS,AX
+		MOV		ES,AX
+		PUSH	DWORD 0x82
+		CALL	_smp_ipi_handler
+		ADD		ESP,4
+		POPAD
+		POP		DS
+		POP		ES
+		IRETD
+
+_asm_inthandler83:
+		PUSH	ES
+		PUSH	DS
+		PUSHAD
+		MOV		AX,SS
+		MOV		DS,AX
+		MOV		ES,AX
+		PUSH	DWORD 0x83
+		CALL	_smp_ipi_handler
+		ADD		ESP,4
+		POPAD
+		POP		DS
+		POP		ES
+		IRETD
+
+_asm_inthandler_ff:
+		IRETD
+
+_xchg32:	; int xchg32(int *ptr, int val)
+		MOV		EDX,[ESP+4]
+		MOV		EAX,[ESP+8]
+		XCHG	EAX,[EDX]
+		RET
+
+_smp_invlpg:	; void smp_invlpg(unsigned int vaddr)
+		MOV		EAX,[ESP+4]
+		INVLPG	[EAX]
+		RET
+
+_smp_tsc:	; unsigned int smp_tsc(void)  (low 32 bits of the cycle counter)
+		RDTSC
+		RET
+
+_smp_cpuid:	; void smp_cpuid(int leaf, int sub, unsigned int *out)
+		PUSH	EBP
+		MOV		EBP,ESP
+		PUSH	EBX
+		PUSH	ESI
+		MOV		ESI,[EBP+16]		; out
+		MOV		EAX,[EBP+8]		; leaf
+		MOV		ECX,[EBP+12]		; subleaf
+		DB		0x0f,0xa2		; CPUID (raw bytes for gas2nask)
+		MOV		[ESI],EAX
+		MOV		[ESI+4],EBX
+		MOV		[ESI+8],ECX
+		MOV		[ESI+12],EDX
+		POP		ESI
+		POP		EBX
+		POP		EBP
+		RET
+
+_smp_ctx_switch:	; void smp_ctx_switch(unsigned int *save_esp, unsigned int load_esp)
+		MOV		EAX,[ESP+4]
+		MOV		EDX,[ESP+8]
+		PUSH	EBP
+		PUSH	EBX
+		PUSH	ESI
+		PUSH	EDI
+		MOV		[EAX],ESP
+		MOV		ESP,EDX
+		POP		EDI
+		POP		ESI
+		POP		EBX
+		POP		EBP
+		RET
+
+; ---- fpu / sse state (pre-ring3 requirement) -------------------------
+
+_asm_fpu_enable:	; unsigned int asm_fpu_enable(void)
+		DB		0x0f,0x20,0xc0		; mov eax,cr0
+		MOV		EDX,EAX
+		AND		EAX,0xfffffff3		; clear EM(2) and TS(3)
+		OR		EAX,0x22			; set MP(1) and NE(5)
+		DB		0x0f,0x22,0xc0		; mov cr0,eax
+		DB		0x0f,0x20,0xe0		; mov eax,cr4
+		OR		EAX,0x600			; OSFXSR(9), OSXMMEXCPT(10)
+		DB		0x0f,0x22,0xe0		; mov cr4,eax
+		DB		0xdb,0xe3			; fninit
+		MOV		EAX,EDX
+		RET
+
+_asm_fxsave:	; void asm_fxsave(void *p)
+		MOV		EAX,[ESP+4]
+		DB		0x0f,0xae,0x00		; fxsave [eax]
+		RET
+
+_asm_fxrstor:	; void asm_fxrstor(void *p)
+		MOV		EAX,[ESP+4]
+		DB		0x0f,0xae,0x08		; fxrstor [eax]
+		RET
+
+_asm_fpu_getcw:	; unsigned int asm_fpu_getcw(void)
+		SUB		ESP,8
+		DB		0xd9,0x3c,0x24		; fnstcw [esp]
+		MOV		EAX,[ESP]
+		ADD		ESP,8
+		RET
+
+_asm_fpu_setcw:	; void asm_fpu_setcw(unsigned int w)
+		MOV		EAX,[ESP+4]
+		SUB		ESP,8
+		MOV		[ESP],EAX
+		DB		0xd9,0x2c,0x24		; fldcw [esp]
+		ADD		ESP,8
 		RET

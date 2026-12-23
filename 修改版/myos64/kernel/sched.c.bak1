@@ -1,0 +1,103 @@
+#include "sched.h"
+#include "smp.h"
+#include "kstring.h"
+
+#define MAXCPU 256
+
+static struct task *runq[MAXCPU];       /* runnable list per cpu (APIC id) */
+static struct task *idle_task[MAXCPU];  /* idle task per cpu */
+static struct task  idle_slots[MAXCPU];
+static u32 tid_next = 1;
+
+void sched_init(void)
+{
+    u32 i;
+    for (i = 0; i < MAXCPU; i++) {
+        runq[i] = 0;
+        idle_slots[i].tid       = 0;
+        idle_slots[i].state     = TASK_IDLE;
+        idle_slots[i].cpu       = i;
+        idle_slots[i].priority  = 0;
+        idle_slots[i].stack_top = 0;
+        idle_slots[i].entry     = 0;
+        idle_slots[i].next      = 0;
+        idle_slots[i].prev      = 0;
+        idle_task[i] = &idle_slots[i];
+    }
+}
+
+static void list_push_tail(struct task **head, struct task *t)
+{
+    t->next = 0;
+    t->prev = 0;
+    if (*head == 0) {
+        *head = t;
+        return;
+    }
+    struct task *q = *head;
+    while (q->next) {
+        q = q->next;
+    }
+    q->next = t;
+    t->prev = q;
+}
+
+void sched_enqueue(struct task *t)
+{
+    if (t == 0) {
+        return;
+    }
+    t->state = TASK_RUNNABLE;
+    list_push_tail(&runq[t->cpu], t);
+}
+
+struct task *sched_dequeue(u32 cpu)
+{
+    struct task *t;
+    if (cpu >= MAXCPU) {
+        return 0;
+    }
+    t = runq[cpu];
+    if (t == 0) {
+        return 0;
+    }
+    runq[cpu] = t->next;
+    if (runq[cpu] != 0) {
+        runq[cpu]->prev = 0;
+    }
+    t->next = 0;
+    t->prev = 0;
+    return t;
+}
+
+struct task *sched_pick_next(u32 cpu)
+{
+    struct task *t = sched_dequeue(cpu);
+    if (t != 0) {
+        return t;
+    }
+    return idle_task[cpu];
+}
+
+struct task *sched_idle_task(u32 cpu)
+{
+    if (cpu < MAXCPU) {
+        return idle_task[cpu];
+    }
+    return 0;
+}
+
+u32 sched_runnable_count(u32 cpu)
+{
+    u32 n = 0;
+    struct task *q;
+    if (cpu >= MAXCPU) {
+        return 0;
+    }
+    q = runq[cpu];
+    while (q != 0) {
+        n++;
+        q = q->next;
+    }
+    return n;
+}

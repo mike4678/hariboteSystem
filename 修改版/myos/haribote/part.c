@@ -85,7 +85,7 @@ static int probe_fs(unsigned int lba)
 	if (lba == 0) {
 		return 0;
 	}
-	if (ata_readsect(lba, pbuf) != 0) {
+	if (blk_readsect(lba, pbuf) != 0) {
 		return 0;
 	}
 	if (pbuf[510] != 0x55 || pbuf[511] != 0xaa) {
@@ -187,7 +187,7 @@ static int gpt_get_ent(unsigned int idx, unsigned char *out)
 	}
 	lba = g_ent_lba + (idx * g_ent_sz) / 512;
 	off = (idx * g_ent_sz) % 512;
-	if (ata_readsect(lba, pbuf) != 0) {
+	if (blk_readsect(lba, pbuf) != 0) {
 		return -1;
 	}
 	for (i = 0; i < 128; i++) {
@@ -206,13 +206,13 @@ static int gpt_put_ent(unsigned int idx, unsigned char *ent)
 	}
 	lba = g_ent_lba + (idx * g_ent_sz) / 512;
 	off = (idx * g_ent_sz) % 512;
-	if (ata_readsect(lba, pbuf) != 0) {
+	if (blk_readsect(lba, pbuf) != 0) {
 		return -1;
 	}
 	for (i = 0; i < 128; i++) {
 		pbuf[off + i] = ent[i];
 	}
-	return ata_writesect(lba, pbuf);
+	return blk_writesect(lba, pbuf);
 }
 
 static unsigned int gpt_calc_ent_crc(void)
@@ -224,7 +224,7 @@ static unsigned int gpt_calc_ent_crc(void)
 		return 0xffffffff;
 	}
 	for (i = 0; i < total; i += 512) {
-		if (ata_readsect(g_ent_lba + i / 512, pbuf) != 0) {
+		if (blk_readsect(g_ent_lba + i / 512, pbuf) != 0) {
 			return 0xffffffff;
 		}
 		n = total - i;
@@ -241,7 +241,7 @@ static int gpt_read_hdr(void)
 {
 	unsigned int hs, want, calc, i;
 
-	if (ata_readsect(1, pbuf) != 0) {
+	if (blk_readsect(1, pbuf) != 0) {
 		return -1;
 	}
 	if (!(pbuf[0] == 'E' && pbuf[1] == 'F' && pbuf[2] == 'I' && pbuf[3] == ' ' &&
@@ -349,7 +349,7 @@ int part_scan(void)
 		parts[i].name[0] = 0;
 	}
 
-	if (ata_readsect(0, pbuf) != 0) {
+	if (blk_readsect(0, pbuf) != 0) {
 		return -1;
 	}
 	if (pbuf[510] != 0x55 || pbuf[511] != 0xaa) {
@@ -526,7 +526,7 @@ static unsigned int find_free_gpt(unsigned int *psec)
 /* ---------- 简易 FAT32 格式化 ---------- */
 static int wr_sect(unsigned int lba, unsigned char *b)
 {
-	return ata_writesect(lba, b);
+	return blk_writesect(lba, b);
 }
 
 static int fmt_fat32(unsigned int lba, unsigned int secs)
@@ -630,7 +630,7 @@ static int write_entry(int slot, int type, unsigned int lba, unsigned int secs)
 {
 	unsigned char *e;
 
-	if (ata_readsect(0, pbuf) != 0) {
+	if (blk_readsect(0, pbuf) != 0) {
 		return -1;
 	}
 	e = pbuf + 446 + slot * 16;
@@ -647,7 +647,7 @@ static int write_entry(int slot, int type, unsigned int lba, unsigned int secs)
 	}
 	pbuf[510] = 0x55;
 	pbuf[511] = 0xaa;
-	if (ata_writesect(0, pbuf) != 0) {
+	if (blk_writesect(0, pbuf) != 0) {
 		return -1;
 	}
 	return 0;
@@ -676,7 +676,7 @@ static int gpt_write_hdr(unsigned int cur, unsigned int alt, unsigned int ent)
 	pwr32(pbuf + 84, g_ent_sz);
 	pwr32(pbuf + 88, g_ent_crc);
 	pwr32(pbuf + 16, crc32_buf(0xffffffff, pbuf, 92) ^ 0xffffffff);
-	return ata_writesect(cur, pbuf);
+	return blk_writesect(cur, pbuf);
 }
 
 /* 重算项 CRC，写主头、备份项数组、备份头 */
@@ -691,10 +691,10 @@ static int gpt_sync(void)
 	g_ent_crc = crc;
 	if (g_backup_lba > GPT_ENT_SEC) {
 		for (i = 0; i < GPT_ENT_SEC; i++) {
-			if (ata_readsect(g_ent_lba + i, pbuf) != 0) {
+			if (blk_readsect(g_ent_lba + i, pbuf) != 0) {
 				return -1;
 			}
-			if (ata_writesect(g_backup_lba - GPT_ENT_SEC + i, pbuf) != 0) {
+			if (blk_writesect(g_backup_lba - GPT_ENT_SEC + i, pbuf) != 0) {
 				return -1;
 			}
 		}
@@ -785,7 +785,7 @@ int part_create(void)
 	if (lba == 0) {
 		return -1;
 	}
-	if (ata_readsect(0, pbuf) != 0) {
+	if (blk_readsect(0, pbuf) != 0) {
 		return -1;
 	}
 	for (i = 0; i < 4; i++) {
@@ -859,14 +859,14 @@ int part_delete(int i)
 		return 0;
 	}
 
-	if (ata_readsect(0, pbuf) != 0) {
+	if (blk_readsect(0, pbuf) != 0) {
 		return -1;
 	}
 	e = pbuf + 446 + i * 16;
 	zero_buf(e, 16);
 	pbuf[510] = 0x55;
 	pbuf[511] = 0xaa;
-	if (ata_writesect(0, pbuf) != 0) {
+	if (blk_writesect(0, pbuf) != 0) {
 		return -1;
 	}
 	part_scan();
@@ -906,7 +906,7 @@ int part_togpt(void)
 	if (nparts <= 0) {
 		return -1;
 	}
-	if (ata_readsect(0, pbuf) != 0) {
+	if (blk_readsect(0, pbuf) != 0) {
 		return -1;
 	}
 	n = 0;
@@ -952,10 +952,10 @@ int part_togpt(void)
 	/* 清空主项数组 + 备份项数组 */
 	zero_buf(pbuf, 512);
 	for (i = 0; i < GPT_ENT_SEC; i++) {
-		if (ata_writesect(g_ent_lba + i, pbuf) != 0) {
+		if (blk_writesect(g_ent_lba + i, pbuf) != 0) {
 			return -1;
 		}
-		if (ata_writesect(g_backup_lba - GPT_ENT_SEC + i, pbuf) != 0) {
+		if (blk_writesect(g_backup_lba - GPT_ENT_SEC + i, pbuf) != 0) {
 			return -1;
 		}
 	}
@@ -992,7 +992,7 @@ int part_togpt(void)
 	/* 保护性 MBR：保留原有引导代码，只重写分区表
 	   slot0 = hybrid 0x0C（mbr.nas 固定读第一项，必须放在这里才能继续引导）
 	   slot1 = 0xEE 保护项，覆盖整盘 */
-	if (ata_readsect(0, pbuf) != 0) {
+	if (blk_readsect(0, pbuf) != 0) {
 		return -1;
 	}
 	for (i = 446; i < 510; i++) {
@@ -1019,7 +1019,7 @@ int part_togpt(void)
 	}
 	pbuf[510] = 0x55;
 	pbuf[511] = 0xaa;
-	if (ata_writesect(0, pbuf) != 0) {
+	if (blk_writesect(0, pbuf) != 0) {
 		return -1;
 	}
 

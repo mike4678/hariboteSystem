@@ -3,12 +3,12 @@
      3 00000000                                 [OPTIMIZE 1]
      4 00000000                                 [OPTION 1]
      5 00000000                                 [BITS 32]
-     6 00000000                                 	EXTERN	_ata_readsect
+     6 00000000                                 	EXTERN	_blk_readsect
      7 00000000                                 	EXTERN	_nparts
      8 00000000                                 	EXTERN	_g_num_ent
      9 00000000                                 	EXTERN	_g_ent_sz
     10 00000000                                 	EXTERN	_g_ent_lba
-    11 00000000                                 	EXTERN	_ata_writesect
+    11 00000000                                 	EXTERN	_blk_writesect
     12 00000000                                 	EXTERN	_g_hdr_ok
     13 00000000                                 	EXTERN	_g_backup_lba
     14 00000000                                 	EXTERN	_g_first_usable
@@ -171,7 +171,7 @@
    171 000000D2                                 L43:
    172 000000D2 68 [00000270]                   	PUSH	_pbuf
    173 000000D7 50                              	PUSH	EAX
-   174 000000D8 E8 [00000000]                   	CALL	_ata_readsect
+   174 000000D8 E8 [00000000]                   	CALL	_blk_readsect
    175 000000DD 5A                              	POP	EDX
    176 000000DE 59                              	POP	ECX
    177 000000DF 31 D2                           	XOR	EDX,EDX
@@ -421,7 +421,7 @@
    418 00000305 03 15 [00000010]                	ADD	EDX,DWORD [_g_ent_lba]
    419 0000030B 81 E3 000001FF                  	AND	EBX,511
    420 00000311 52                              	PUSH	EDX
-   421 00000312 E8 [00000000]                   	CALL	_ata_readsect
+   421 00000312 E8 [00000000]                   	CALL	_blk_readsect
    422 00000317 5A                              	POP	EDX
    423 00000318 59                              	POP	ECX
    424 00000319 83 CA FF                        	OR	EDX,-1
@@ -465,7 +465,7 @@
    462 0000036B 03 1D [00000010]                	ADD	EBX,DWORD [_g_ent_lba]
    463 00000371 68 [00000270]                   	PUSH	_pbuf
    464 00000376 53                              	PUSH	EBX
-   465 00000377 E8 [00000000]                   	CALL	_ata_readsect
+   465 00000377 E8 [00000000]                   	CALL	_blk_readsect
    466 0000037C 5A                              	POP	EDX
    467 0000037D 59                              	POP	ECX
    468 0000037E 85 C0                           	TEST	EAX,EAX
@@ -486,7 +486,7 @@
    483 000003A4 5E                              	POP	ESI
    484 000003A5 5F                              	POP	EDI
    485 000003A6 5D                              	POP	EBP
-   486 000003A7 E9 [00000000]                   	JMP	_ata_writesect
+   486 000003A7 E9 [00000000]                   	JMP	_blk_writesect
    487 000003AC                                 _gpt_calc_ent_crc:
    488 000003AC 55                              	PUSH	EBP
    489 000003AD A1 [00000024]                   	MOV	EAX,DWORD [_g_ent_sz]
@@ -521,7 +521,7 @@
    518 000003EB C1 E8 09                        	SHR	EAX,9
    519 000003EE 03 05 [00000010]                	ADD	EAX,DWORD [_g_ent_lba]
    520 000003F4 50                              	PUSH	EAX
-   521 000003F5 E8 [00000000]                   	CALL	_ata_readsect
+   521 000003F5 E8 [00000000]                   	CALL	_blk_readsect
    522 000003FA 5A                              	POP	EDX
    523 000003FB 59                              	POP	ECX
    524 000003FC 85 C0                           	TEST	EAX,EAX
@@ -552,7 +552,7 @@
    549 00000436 53                              	PUSH	EBX
    550 00000437 68 [00000270]                   	PUSH	_pbuf
    551 0000043C 6A 01                           	PUSH	1
-   552 0000043E E8 [00000000]                   	CALL	_ata_readsect
+   552 0000043E E8 [00000000]                   	CALL	_blk_readsect
    553 00000443 5A                              	POP	EDX
    554 00000444 59                              	POP	ECX
    555 00000445 83 CA FF                        	OR	EDX,-1
@@ -787,7 +787,7 @@
    784 0000076B 79 DF                           	JNS	L165
    785 0000076D 68 [00000270]                   	PUSH	_pbuf
    786 00000772 6A 00                           	PUSH	0
-   787 00000774 E8 [00000000]                   	CALL	_ata_readsect
+   787 00000774 E8 [00000000]                   	CALL	_blk_readsect
    788 00000779 83 CA FF                        	OR	EDX,-1
    789 0000077C 5E                              	POP	ESI
    790 0000077D 85 C0                           	TEST	EAX,EAX
@@ -1151,7 +1151,7 @@
   1148 00000AF3 55                              	PUSH	EBP
   1149 00000AF4 89 E5                           	MOV	EBP,ESP
   1150 00000AF6 5D                              	POP	EBP
-  1151 00000AF7 E9 [00000000]                   	JMP	_ata_writesect
+  1151 00000AF7 E9 [00000000]                   	JMP	_blk_writesect
   1152 00000AFC                                 _fmt_fat32:
   1153 00000AFC 55                              	PUSH	EBP
   1154 00000AFD 83 CA FF                        	OR	EDX,-1
@@ -1415,7 +1415,7 @@
   1412 00000F06 53                              	PUSH	EBX
   1413 00000F07 68 [00000270]                   	PUSH	_pbuf
   1414 00000F0C 6A 00                           	PUSH	0
-  1415 00000F0E E8 [00000000]                   	CALL	_ata_readsect
+  1415 00000F0E E8 [00000000]                   	CALL	_blk_readsect
   1416 00000F13 83 CA FF                        	OR	EDX,-1
   1417 00000F16 59                              	POP	ECX
   1418 00000F17 85 C0                           	TEST	EAX,EAX
@@ -1437,7 +1437,7 @@
   1434 00000F3F 6A 00                           	PUSH	0
   1435 00000F41 C6 05 [0000046E] 55             	MOV	BYTE [_pbuf+510],85
   1436 00000F48 C6 05 [0000046F] AA             	MOV	BYTE [_pbuf+511],-86
-  1437 00000F4F E8 [00000000]                   	CALL	_ata_writesect
+  1437 00000F4F E8 [00000000]                   	CALL	_blk_writesect
   1438 00000F54 31 D2                           	XOR	EDX,EDX
   1439 00000F56 5B                              	POP	EBX
   1440 00000F57 85 C0                           	TEST	EAX,EAX
@@ -1555,7 +1555,7 @@
   1552 000010EA 5E                              	POP	ESI
   1553 000010EB 5F                              	POP	EDI
   1554 000010EC 5D                              	POP	EBP
-  1555 000010ED E9 [00000000]                   	JMP	_ata_writesect
+  1555 000010ED E9 [00000000]                   	JMP	_blk_writesect
   1556 000010F2                                 _gpt_sync:
   1557 000010F2 55                              	PUSH	EBP
   1558 000010F3 89 E5                           	MOV	EBP,ESP
@@ -1573,7 +1573,7 @@
   1570 00001118 68 [00000270]                   	PUSH	_pbuf
   1571 0000111D 01 D8                           	ADD	EAX,EBX
   1572 0000111F 50                              	PUSH	EAX
-  1573 00001120 E8 [00000000]                   	CALL	_ata_readsect
+  1573 00001120 E8 [00000000]                   	CALL	_blk_readsect
   1574 00001125 5A                              	POP	EDX
   1575 00001126 59                              	POP	ECX
   1576 00001127 85 C0                           	TEST	EAX,EAX
@@ -1583,7 +1583,7 @@
   1580 00001135 01 D8                           	ADD	EAX,EBX
   1581 00001137 83 E8 20                        	SUB	EAX,32
   1582 0000113A 50                              	PUSH	EAX
-  1583 0000113B E8 [00000000]                   	CALL	_ata_writesect
+  1583 0000113B E8 [00000000]                   	CALL	_blk_writesect
   1584 00001140 5A                              	POP	EDX
   1585 00001141 59                              	POP	ECX
   1586 00001142 85 C0                           	TEST	EAX,EAX
@@ -1690,7 +1690,7 @@
   1687 00001233 74 E4                           	JE	L352
   1688 00001235 68 [00000270]                   	PUSH	_pbuf
   1689 0000123A 6A 00                           	PUSH	0
-  1690 0000123C E8 [00000000]                   	CALL	_ata_readsect
+  1690 0000123C E8 [00000000]                   	CALL	_blk_readsect
   1691 00001241 5A                              	POP	EDX
   1692 00001242 59                              	POP	ECX
   1693 00001243 83 CA FF                        	OR	EDX,-1
@@ -1872,7 +1872,7 @@
   1869 0000148B 74 5C                           	JE	L411
   1870 0000148D 68 [00000270]                   	PUSH	_pbuf
   1871 00001492 6A 00                           	PUSH	0
-  1872 00001494 E8 [00000000]                   	CALL	_ata_readsect
+  1872 00001494 E8 [00000000]                   	CALL	_blk_readsect
   1873 00001499 5E                              	POP	ESI
   1874 0000149A 5A                              	POP	EDX
   1875 0000149B 83 CA FF                        	OR	EDX,-1
@@ -1895,7 +1895,7 @@
   1892 000014C1 6A 00                           	PUSH	0
   1893 000014C3 C6 05 [0000046E] 55             	MOV	BYTE [_pbuf+510],85
   1894 000014CA C6 05 [0000046F] AA             	MOV	BYTE [_pbuf+511],-86
-  1895 000014D1 E8 [00000000]                   	CALL	_ata_writesect
+  1895 000014D1 E8 [00000000]                   	CALL	_blk_writesect
   1896 000014D6 83 C4 10                        	ADD	ESP,16
   1897 000014D9                                 L410:
   1898 000014D9 83 CA FF                        	OR	EDX,-1
@@ -2007,7 +2007,7 @@
   2004 000015F3 0F 8E 000003FF                  	JLE	L480
   2005 000015F9 68 [00000270]                   	PUSH	_pbuf
   2006 000015FE 6A 00                           	PUSH	0
-  2007 00001600 E8 [00000000]                   	CALL	_ata_readsect
+  2007 00001600 E8 [00000000]                   	CALL	_blk_readsect
   2008 00001605 83 CA FF                        	OR	EDX,-1
   2009 00001608 5B                              	POP	EBX
   2010 00001609 85 C0                           	TEST	EAX,EAX
@@ -2109,7 +2109,7 @@
   2106 0000175F 68 [00000270]                   	PUSH	_pbuf
   2107 00001764 01 D8                           	ADD	EAX,EBX
   2108 00001766 50                              	PUSH	EAX
-  2109 00001767 E8 [00000000]                   	CALL	_ata_writesect
+  2109 00001767 E8 [00000000]                   	CALL	_blk_writesect
   2110 0000176C 5A                              	POP	EDX
   2111 0000176D 59                              	POP	ECX
   2112 0000176E 85 C0                           	TEST	EAX,EAX
@@ -2119,7 +2119,7 @@
   2116 00001780 01 D8                           	ADD	EAX,EBX
   2117 00001782 83 E8 20                        	SUB	EAX,32
   2118 00001785 50                              	PUSH	EAX
-  2119 00001786 E8 [00000000]                   	CALL	_ata_writesect
+  2119 00001786 E8 [00000000]                   	CALL	_blk_writesect
   2120 0000178B 59                              	POP	ECX
   2121 0000178C 5E                              	POP	ESI
   2122 0000178D 85 C0                           	TEST	EAX,EAX
@@ -2186,7 +2186,7 @@
   2183 000018B2                                 L474:
   2184 000018B2 68 [00000270]                   	PUSH	_pbuf
   2185 000018B7 6A 00                           	PUSH	0
-  2186 000018B9 E8 [00000000]                   	CALL	_ata_readsect
+  2186 000018B9 E8 [00000000]                   	CALL	_blk_readsect
   2187 000018BE 5A                              	POP	EDX
   2188 000018BF 59                              	POP	ECX
   2189 000018C0 83 CA FF                        	OR	EDX,-1
@@ -2230,7 +2230,7 @@
   2227 00001953 6A 00                           	PUSH	0
   2228 00001955 C6 05 [0000046E] 55             	MOV	BYTE [_pbuf+510],85
   2229 0000195C C6 05 [0000046F] AA             	MOV	BYTE [_pbuf+511],-86
-  2230 00001963 E8 [00000000]                   	CALL	_ata_writesect
+  2230 00001963 E8 [00000000]                   	CALL	_blk_writesect
   2231 00001968 83 CA FF                        	OR	EDX,-1
   2232 0000196B 5B                              	POP	EBX
   2233 0000196C 85 C0                           	TEST	EAX,EAX

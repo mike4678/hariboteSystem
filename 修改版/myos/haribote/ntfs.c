@@ -69,7 +69,7 @@ static int ntfs_read_cluster(unsigned int lcn, unsigned char *buf)
 	int i;
 	unsigned int lba = ntfs_lba + lcn * ntfs_spc;
 	for (i = 0; i < ntfs_spc; i++) {
-		if (ata_readsect(lba + i, buf + i * 512) != 0) {
+		if (blk_readsect(lba + i, buf + i * 512) != 0) {
 			return -1;
 		}
 	}
@@ -92,7 +92,7 @@ static int ntfs_read_raw(unsigned int lcn, int off, unsigned char *buf, int len)
 	while (done < len) {
 		lba = ntfs_lba + lcn * ntfs_spc + off / 512;
 		sofs = off % 512;
-		if (ata_readsect(lba, ntfs_sec) != 0) {
+		if (blk_readsect(lba, ntfs_sec) != 0) {
 			return -1;
 		}
 		{
@@ -240,7 +240,7 @@ int ntfs_mount(unsigned int part_lba)
 	}
 	if (part_lba == 0) {
 		/* 读 MBR，扫描分区表 */
-		if (ata_readsect(0, ntfs_sec) != 0) {
+		if (blk_readsect(0, ntfs_sec) != 0) {
 			return -1;
 		}
 		part_lba = 0;
@@ -255,7 +255,7 @@ int ntfs_mount(unsigned int part_lba)
 			return -1;
 		}
 	}
-	if (ata_readsect(part_lba, ntfs_sec) != 0) {
+	if (blk_readsect(part_lba, ntfs_sec) != 0) {
 		return -1;
 	}
 	if (ntfs_sec[3] != 'N' || ntfs_sec[4] != 'T' || ntfs_sec[5] != 'F' ||

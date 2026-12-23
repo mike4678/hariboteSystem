@@ -1,0 +1,6054 @@
+	.file	"smp.c"
+	.data
+	.balign 4
+_smp_bsp_index:
+	.long	-1
+	.balign 4
+_smp_timer_ticr:
+	.long	1048576
+	.balign 4
+_smp_bkl_owner:
+	.long	-1
+	.balign 4
+_smp_bkl_cls:
+	.long	-1
+	.text
+	.balign 2
+	.def	_smp_dr;	.scl	3;	.type	32;	.endef
+_smp_dr:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	popl	%ebp
+	movl	40960(,%eax,4), %eax
+	ret
+	.balign 2
+	.def	_smp_dw;	.scl	3;	.type	32;	.endef
+_smp_dw:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	movl	12(%ebp), %edx
+	movl	%edx, 40960(,%eax,4)
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_smp_tw;	.scl	3;	.type	32;	.endef
+_smp_tw:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	movl	12(%ebp), %edx
+	movl	%edx, 43008(,%eax,4)
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_smp_putc;	.scl	3;	.type	32;	.endef
+_smp_putc:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%ebx
+	xorl	%ebx, %ebx
+L10:
+	pushl	$1021
+	call	_io_in8
+	popl	%edx
+	andl	$32, %eax
+	jne	L6
+	incl	%ebx
+	cmpl	$99999, %ebx
+	jle	L10
+L6:
+	movzbl	8(%ebp),%eax
+	pushl	%eax
+	pushl	$1016
+	call	_io_out8
+	movl	-4(%ebp), %ebx
+	leave
+	ret
+	.balign 2
+	.def	_smp_logval;	.scl	3;	.type	32;	.endef
+_smp_logval:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	xorl	%esi, %esi
+	pushl	%ebx
+	movl	8(%ebp), %ebx
+	movl	12(%ebp), %edi
+	cmpb	$0, (%ebx)
+	jne	L17
+L28:
+	pushl	$61
+	movl	$28, %ebx
+	call	_smp_putc
+	popl	%esi
+L26:
+	movl	%edi, %eax
+	movb	%bl, %cl
+	shrl	%cl, %eax
+	andl	$15, %eax
+	cmpl	$9, %eax
+	jg	L24
+	addl	$48, %eax
+L25:
+	pushl	%eax
+	call	_smp_putc
+	subl	$4, %ebx
+	popl	%ecx
+	jns	L26
+	movl	$10, 8(%ebp)
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	jmp	_smp_putc
+L24:
+	addl	$87, %eax
+	jmp	L25
+L17:
+	movsbl	(%esi,%ebx),%eax
+	incl	%esi
+	pushl	%eax
+	call	_smp_putc
+	popl	%eax
+	cmpb	$0, (%esi,%ebx)
+	jne	L17
+	jmp	L28
+	.balign 2
+	.def	_smp_pit2_init;	.scl	3;	.type	32;	.endef
+_smp_pit2_init:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	$97
+	call	_io_in8
+	andl	$252, %eax
+	orl	$1, %eax
+	movl	%eax, (%esp)
+	pushl	$97
+	call	_io_out8
+	pushl	$180
+	pushl	$67
+	call	_io_out8
+	pushl	$0
+	pushl	$66
+	call	_io_out8
+	pushl	$0
+	pushl	$66
+	call	_io_out8
+	movl	$1, _smp_pit2_ready
+	leave
+	ret
+	.balign 2
+	.def	_smp_pit2_read;	.scl	3;	.type	32;	.endef
+_smp_pit2_read:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%ebx
+	pushl	$128
+	pushl	$67
+	call	_io_out8
+	pushl	$66
+	call	_io_in8
+	pushl	$66
+	movl	%eax, %ebx
+	call	_io_in8
+	sall	$8, %eax
+	orl	%eax, %ebx
+	movl	%ebx, %eax
+	movl	-4(%ebp), %ebx
+	leave
+	ret
+	.balign 2
+	.def	_smp_udelay;	.scl	3;	.type	32;	.endef
+_smp_udelay:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%eax
+	movl	8(%ebp), %ebx
+	testl	%ebx, %ebx
+	jle	L33
+	cmpl	$0, _smp_pit2_ready
+	je	L46
+L35:
+	imull	$1193, %ebx, %ebx
+	movl	$1000, %edx
+	movl	%ebx, %eax
+	movl	%edx, %ecx
+	xorl	%edx, %edx
+	divl	%ecx
+	movl	%eax, %esi
+	cmpl	$1, %eax
+	ja	L36
+	movl	$2, %esi
+L36:
+	xorl	%edi, %edi
+	call	_smp_pit2_read
+	movl	%eax, %ebx
+	movl	$0, -16(%ebp)
+L44:
+	call	_smp_pit2_read
+	cmpl	%ebx, %eax
+	ja	L41
+	movl	%ebx, %edx
+	subl	%eax, %edx
+L42:
+	addl	%edx, -16(%ebp)
+	movl	%eax, %ebx
+	cmpl	%esi, -16(%ebp)
+	jae	L33
+	incl	%edi
+	cmpl	$3999999, %edi
+	jbe	L44
+L33:
+	popl	%eax
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L41:
+	subl	%eax, %ebx
+	leal	65536(%ebx), %edx
+	jmp	L42
+L46:
+	call	_smp_pit2_init
+	jmp	L35
+	.balign 2
+	.def	_smp_sum_bytes;	.scl	3;	.type	32;	.endef
+_smp_sum_bytes:
+	pushl	%ebp
+	xorl	%ecx, %ecx
+	movl	%esp, %ebp
+	xorl	%edx, %edx
+	pushl	%esi
+	pushl	%ebx
+	movl	8(%ebp), %esi
+	movl	12(%ebp), %ebx
+	cmpl	%ebx, %ecx
+	jae	L54
+L52:
+	movzbl	(%edx,%esi), %eax
+	incl	%edx
+	addl	%eax, %ecx
+	cmpl	%ebx, %edx
+	jb	L52
+L54:
+	popl	%ebx
+	movl	%ecx, %eax
+	popl	%esi
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_smp_fill_block;	.scl	3;	.type	32;	.endef
+_smp_fill_block:
+	pushl	%ebp
+	xorl	%edx, %edx
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	movl	8(%ebp), %edi
+	movl	12(%ebp), %ebx
+	movl	16(%ebp), %esi
+	cmpl	%ebx, %edx
+	jae	L62
+	xorl	%ecx, %ecx
+L60:
+	leal	(%esi,%ecx), %eax
+	addl	$7, %ecx
+	movb	%al, (%edx,%edi)
+	incl	%edx
+	cmpl	%ebx, %edx
+	jb	L60
+L62:
+	popl	%ebx
+	xorl	%eax, %eax
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_smp_checksum;	.scl	3;	.type	32;	.endef
+_smp_checksum:
+	pushl	%ebp
+	xorl	%eax, %eax
+	movl	%esp, %ebp
+	xorl	%edx, %edx
+	pushl	%ebx
+	movl	12(%ebp), %ecx
+	movl	8(%ebp), %ebx
+	cmpl	%ecx, %eax
+	jge	L70
+L68:
+	addb	(%eax,%ebx), %dl
+	incl	%eax
+	cmpl	%ecx, %eax
+	jl	L68
+L70:
+	popl	%ebx
+	xorl	%eax, %eax
+	popl	%ebp
+	testb	%dl, %dl
+	sete	%al
+	ret
+	.balign 2
+	.def	_smp_find_rsdp;	.scl	3;	.type	32;	.endef
+_smp_find_rsdp:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	movzwl	1038, %esi
+	sall	$4, %esi
+	leal	-262144(%esi), %eax
+	cmpl	$393215, %eax
+	ja	L72
+	xorl	%edi, %edi
+L78:
+	leal	(%edi,%esi), %ebx
+	cmpb	$82, (%ebx)
+	je	L88
+L75:
+	addl	$16, %edi
+	cmpl	$1023, %edi
+	jbe	L78
+L72:
+	movl	$917504, %ebx
+L84:
+	cmpb	$82, (%ebx)
+	je	L89
+L81:
+	addl	$16, %ebx
+	cmpl	$1048575, %ebx
+	jbe	L84
+	xorl	%edx, %edx
+L71:
+	leal	-12(%ebp), %esp
+	movl	%edx, %eax
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L89:
+	cmpb	$83, 1(%ebx)
+	jne	L81
+	cmpb	$68, 2(%ebx)
+	jne	L81
+	cmpb	$32, 3(%ebx)
+	jne	L81
+	cmpb	$80, 4(%ebx)
+	jne	L81
+	cmpb	$84, 5(%ebx)
+	jne	L81
+	cmpb	$82, 6(%ebx)
+	jne	L81
+	cmpb	$32, 7(%ebx)
+	jne	L81
+	pushl	$20
+	pushl	%ebx
+	call	_smp_checksum
+	popl	%edx
+	popl	%ecx
+	testl	%eax, %eax
+	movl	%ebx, %edx
+	je	L81
+	jmp	L71
+L88:
+	cmpb	$83, 1(%ebx)
+	jne	L75
+	cmpb	$68, 2(%ebx)
+	jne	L75
+	cmpb	$32, 3(%ebx)
+	jne	L75
+	cmpb	$80, 4(%ebx)
+	jne	L75
+	cmpb	$84, 5(%ebx)
+	jne	L75
+	cmpb	$82, 6(%ebx)
+	jne	L75
+	cmpb	$32, 7(%ebx)
+	jne	L75
+	pushl	$20
+	pushl	%ebx
+	call	_smp_checksum
+	popl	%edx
+	popl	%ecx
+	testl	%eax, %eax
+	movl	%ebx, %edx
+	je	L75
+	jmp	L71
+	.balign 2
+	.def	_smp_acpi_scan;	.scl	3;	.type	32;	.endef
+_smp_acpi_scan:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$12, %esp
+	movl	$0, -16(%ebp)
+	movl	$0, _smp_ncpu
+	call	_smp_find_rsdp
+	movl	%eax, _smp_rsdp_addr
+	pushl	%eax
+	pushl	$126
+	call	_smp_dw
+	pushl	_smp_rsdp_addr
+	pushl	$0
+	call	_smp_dw
+	orl	$-1, %ecx
+	movl	_smp_rsdp_addr, %eax
+	addl	$16, %esp
+	movl	$0, _smp_state
+	testl	%eax, %eax
+	je	L90
+	cmpb	$1, 15(%eax)
+	jbe	L92
+	movl	24(%eax), %edx
+	testl	%edx, %edx
+	jne	L94
+L92:
+	movl	16(%eax), %edx
+L94:
+	leal	-1(%edx), %eax
+	movl	$-2, %ecx
+	cmpl	$536870911, %eax
+	ja	L90
+	cmpb	$82, (%edx)
+	je	L122
+L97:
+	movl	$-3, %ecx
+L90:
+	leal	-12(%ebp), %esp
+	movl	%ecx, %eax
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L122:
+	cmpb	$83, 1(%edx)
+	jne	L97
+	cmpb	$68, 2(%edx)
+	jne	L97
+	cmpb	$84, 3(%edx)
+	jne	L97
+	movl	4(%edx), %eax
+	movl	$-4, %ecx
+	subl	$36, %eax
+	cmpl	$16348, %eax
+	ja	L90
+	movl	%eax, %esi
+	xorl	%ebx, %ebx
+	shrl	$2, %esi
+	xorl	%ecx, %ecx
+	leal	36(%edx), %eax
+	cmpl	%esi, %ebx
+	jae	L100
+L105:
+	movl	(%eax,%ecx,4), %edx
+	testl	%edx, %edx
+	je	L101
+	cmpb	$65, (%edx)
+	je	L123
+L101:
+	incl	%ecx
+	cmpl	%esi, %ecx
+	jb	L105
+L100:
+	pushl	%ebx
+	movl	%ebx, _smp_madt_addr
+	pushl	$1
+	call	_smp_dw
+	testl	%ebx, %ebx
+	popl	%esi
+	movl	$-5, %ecx
+	popl	%edi
+	je	L90
+	movl	36(%ebx), %edi
+	pushl	%edi
+	movl	%edi, _smp_lapic_base
+	pushl	$2
+	call	_smp_dw
+	popl	%edx
+	movl	4(%ebx), %esi
+	popl	%ecx
+	movl	$-6, %ecx
+	leal	-44(%esi), %eax
+	cmpl	$16340, %eax
+	ja	L90
+	leal	(%esi,%ebx), %esi
+	leal	46(%ebx), %eax
+	leal	44(%ebx), %edx
+	cmpl	%esi, %eax
+	ja	L109
+L116:
+	movzbl	1(%edx), %ebx
+	cmpl	$1, %ebx
+	jbe	L109
+	cmpb	$0, (%edx)
+	jne	L112
+	movzbl	3(%edx), %eax
+	movl	4(%edx), %ecx
+	movl	%eax, -20(%ebp)
+	movl	%ecx, -24(%ebp)
+	cmpl	$255, -16(%ebp)
+	ja	L112
+	movl	-16(%ebp), %ecx
+	testl	$1, -24(%ebp)
+	movl	%eax, _smp_apid(,%ecx,4)
+	setne	_smp_apfl(%ecx)
+	incl	%ecx
+	movl	%ecx, -16(%ebp)
+L112:
+	addl	%ebx, %edx
+	leal	2(%edx), %eax
+	cmpl	%esi, %eax
+	jbe	L116
+L109:
+	cmpl	$0, -16(%ebp)
+	je	L118
+	testl	%edi, %edi
+	jne	L117
+L118:
+	movl	$-7, %ecx
+	jmp	L90
+L117:
+	movl	-16(%ebp), %eax
+	pushl	%eax
+	movl	%eax, _smp_ncpu
+	pushl	$3
+	movl	$1, _smp_state
+	call	_smp_dw
+	xorl	%ecx, %ecx
+	jmp	L90
+L123:
+	cmpb	$80, 1(%edx)
+	jne	L101
+	cmpb	$73, 2(%edx)
+	jne	L101
+	cmpb	$67, 3(%edx)
+	jne	L101
+	movl	%edx, %ebx
+	jmp	L100
+	.balign 2
+.globl _smp_early
+	.def	_smp_early;	.scl	2;	.type	32;	.endef
+_smp_early:
+	pushl	%ebp
+	movl	%esp, %ebp
+	popl	%ebp
+	jmp	_smp_acpi_scan
+	.balign 2
+	.def	_lapic_read;	.scl	3;	.type	32;	.endef
+_lapic_read:
+	pushl	%ebp
+	movl	_smp_lapic_base, %eax
+	movl	%esp, %ebp
+	movl	8(%ebp), %edx
+	popl	%ebp
+	movl	(%edx,%eax), %eax
+	ret
+	.balign 2
+	.def	_lapic_write;	.scl	3;	.type	32;	.endef
+_lapic_write:
+	pushl	%ebp
+	movl	_smp_lapic_base, %edx
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	movl	12(%ebp), %ecx
+	movl	%ecx, (%eax,%edx)
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_lapic_eoi;	.scl	3;	.type	32;	.endef
+_lapic_eoi:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	$0
+	pushl	$176
+	call	_lapic_write
+	leave
+	ret
+	.balign 2
+	.def	_lapic_enable;	.scl	3;	.type	32;	.endef
+_lapic_enable:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	$511
+	pushl	$240
+	call	_lapic_write
+	pushl	$0
+	pushl	$128
+	call	_lapic_write
+	pushl	$0
+	pushl	$176
+	call	_lapic_write
+	leave
+	ret
+	.balign 2
+	.def	_lapic_send_ipi;	.scl	3;	.type	32;	.endef
+_lapic_send_ipi:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%ebx
+	movl	8(%ebp), %eax
+	movl	12(%ebp), %ebx
+	sall	$24, %eax
+	andl	$255, %ebx
+	pushl	%eax
+	orl	$16384, %ebx
+	pushl	$784
+	call	_lapic_write
+	popl	%eax
+	popl	%edx
+	movl	%ebx, 12(%ebp)
+	movl	$768, 8(%ebp)
+	movl	-4(%ebp), %ebx
+	leave
+	jmp	_lapic_write
+	.balign 2
+	.def	_smp_timer_calibrate;	.scl	3;	.type	32;	.endef
+_smp_timer_calibrate:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	xorl	%edi, %edi
+	pushl	%ebx
+	orl	$-1, %esi
+	pushl	%ecx
+	pushl	%ecx
+	pushl	$11
+	pushl	$992
+	call	_lapic_write
+	pushl	$196739
+	pushl	$800
+	call	_lapic_write
+	pushl	$-1
+	pushl	$896
+	call	_lapic_write
+	addl	$24, %esp
+L137:
+	pushl	$912
+	call	_lapic_read
+	pushl	$20000
+	movl	%eax, %ebx
+	call	_smp_udelay
+	pushl	$912
+	call	_lapic_read
+	addl	$12, %esp
+	movl	%ebx, %edx
+	subl	%eax, %edx
+	cmpl	%eax, %ebx
+	jae	L135
+	decl	%edx
+L135:
+	cmpl	%esi, %edx
+	jae	L133
+	movl	%edx, %esi
+L133:
+	incl	%edi
+	cmpl	$2, %edi
+	jbe	L137
+	cmpl	$999, %esi
+	jbe	L143
+	movl	%esi, %eax
+	shrl	%eax
+	movl	%eax, _smp_timer_ticr
+	cmpl	$999, %eax
+	ja	L139
+	movl	$1000, _smp_timer_ticr
+L139:
+	movl	$1000, %edi
+	movl	$20000, %eax
+	xorl	%edx, %edx
+	pushl	%esi
+	divl	%edi
+	xorl	%edx, %edx
+	movl	%eax, %ebx
+	movl	%esi, %eax
+	pushl	$35
+	divl	%ebx
+	xorl	%edx, %edx
+	movl	%eax, -20(%ebp)
+	divl	%edi
+	movl	%eax, %ebx
+	call	_smp_dw
+	pushl	_smp_timer_ticr
+	pushl	$34
+	call	_smp_dw
+	pushl	%ebx
+L142:
+	pushl	$36
+	call	_smp_dw
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L143:
+	pushl	%esi
+	pushl	$35
+	movl	$1048576, _smp_timer_ticr
+	call	_smp_dw
+	pushl	_smp_timer_ticr
+	pushl	$34
+	call	_smp_dw
+	pushl	$0
+	jmp	L142
+	.balign 2
+.globl _smp_lapic_timer_start
+	.def	_smp_lapic_timer_start;	.scl	2;	.type	32;	.endef
+_smp_lapic_timer_start:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	$11
+	pushl	$992
+	call	_lapic_write
+	pushl	$131203
+	pushl	$800
+	call	_lapic_write
+	pushl	8(%ebp)
+	pushl	$896
+	call	_lapic_write
+	leave
+	ret
+	.balign 2
+.globl _smp_preempt_enable
+	.def	_smp_preempt_enable;	.scl	2;	.type	32;	.endef
+_smp_preempt_enable:
+	pushl	%ebp
+	movl	_smp_preempt_on, %eax
+	movl	%esp, %ebp
+	xorl	%edx, %edx
+	cmpl	$0, 8(%ebp)
+	popl	%ebp
+	setne	%dl
+	movl	%edx, _smp_preempt_on
+	ret
+	.balign 2
+.globl _smp_this_cpu
+	.def	_smp_this_cpu;	.scl	2;	.type	32;	.endef
+_smp_this_cpu:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%ebx
+	pushl	$32
+	call	_lapic_read
+	movl	_smp_cpu, %edx
+	movl	%eax, %ebx
+	popl	%eax
+	shrl	$24, %ebx
+	testl	%edx, %edx
+	jne	L147
+	xorl	%eax, %eax
+	movl	_smp_ncpu, %edx
+	cmpl	%edx, %eax
+	jge	L163
+L153:
+	cmpl	%ebx, _smp_apid(,%eax,4)
+	je	L146
+	incl	%eax
+	cmpl	%edx, %eax
+	jl	L153
+L163:
+	orl	$-1, %eax
+L146:
+	movl	-4(%ebp), %ebx
+	leave
+	ret
+L147:
+	xorl	%eax, %eax
+	movl	_smp_ncpu, %ecx
+	cmpl	%ecx, %eax
+	jge	L163
+L159:
+	cmpl	%ebx, (%edx)
+	je	L146
+	incl	%eax
+	addl	$120, %edx
+	cmpl	%ecx, %eax
+	jl	L159
+	jmp	L163
+	.balign 2
+.globl _smp_cpu_count
+	.def	_smp_cpu_count;	.scl	2;	.type	32;	.endef
+_smp_cpu_count:
+	pushl	%ebp
+	movl	_smp_ncpu, %eax
+	movl	%esp, %ebp
+	popl	%ebp
+	ret
+	.balign 2
+.globl _smp_online_count
+	.def	_smp_online_count;	.scl	2;	.type	32;	.endef
+_smp_online_count:
+	pushl	%ebp
+	movl	_smp_online, %eax
+	movl	%esp, %ebp
+	popl	%ebp
+	ret
+	.balign 2
+.globl _smp_cpu_apic
+	.def	_smp_cpu_apic;	.scl	2;	.type	32;	.endef
+_smp_cpu_apic:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	testl	%eax, %eax
+	js	L170
+	cmpl	_smp_ncpu, %eax
+	jl	L169
+L170:
+	orl	$-1, %eax
+L168:
+	popl	%ebp
+	ret
+L169:
+	imull	$120, %eax, %edx
+	movl	_smp_cpu, %eax
+	movl	(%eax,%edx), %eax
+	jmp	L168
+	.balign 2
+.globl _smp_is_bsp
+	.def	_smp_is_bsp;	.scl	2;	.type	32;	.endef
+_smp_is_bsp:
+	pushl	%ebp
+	movl	%esp, %ebp
+	call	_smp_this_cpu
+	popl	%ebp
+	cmpl	_smp_bsp_index, %eax
+	sete	%al
+	movzbl	%al, %eax
+	ret
+	.balign 2
+	.def	_smp_tss_setup;	.scl	3;	.type	32;	.endef
+_smp_tss_setup:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	movl	8(%ebp), %esi
+	pushl	%ebx
+	testl	%esi, %esi
+	js	L174
+	cmpl	_smp_cap, %esi
+	jl	L173
+L174:
+	orl	$-1, %eax
+L172:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L173:
+	imull	$120, %esi, %edi
+	movl	_smp_cpu, %eax
+	movl	28(%eax,%edi), %edx
+	movl	$-2, %eax
+	testl	%edx, %edx
+	je	L172
+	imull	$104, %esi, %ebx
+	addl	_smp_tss, %ebx
+	movl	%edx, 4(%ebx)
+	movl	$8, 8(%ebx)
+	movl	$1073741824, 100(%ebx)
+	call	_pg_kernel_cr3
+	movl	%eax, 28(%ebx)
+	pushl	$137
+	pushl	%ebx
+	leal	0(,%esi,8), %ebx
+	pushl	$103
+	leal	2561504(%ebx), %eax
+	addl	$5600, %ebx
+	pushl	%eax
+	call	_set_segmdesc
+	movl	_smp_cpu, %eax
+	movl	%ebx, 32(%eax,%edi)
+	xorl	%eax, %eax
+	jmp	L172
+	.balign 2
+.globl _smp_cpu_tss_sel
+	.def	_smp_cpu_tss_sel;	.scl	2;	.type	32;	.endef
+_smp_cpu_tss_sel:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	testl	%eax, %eax
+	js	L178
+	cmpl	_smp_cap, %eax
+	jl	L177
+L178:
+	xorl	%eax, %eax
+L176:
+	popl	%ebp
+	ret
+L177:
+	imull	$120, %eax, %edx
+	movl	_smp_cpu, %eax
+	movl	32(%eax,%edx), %eax
+	jmp	L176
+	.balign 2
+.globl _smp_cpu_set_task
+	.def	_smp_cpu_set_task;	.scl	2;	.type	32;	.endef
+_smp_cpu_set_task:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	testl	%eax, %eax
+	js	L179
+	cmpl	_smp_cap, %eax
+	jge	L179
+	imull	$120, %eax, %eax
+	movl	_smp_cpu, %ecx
+	xorl	%edx, %edx
+	cmpl	$0, 12(%ebp)
+	setne	%dl
+	movl	%edx, 100(%ecx,%eax)
+L179:
+	popl	%ebp
+	ret
+	.balign 2
+.globl _smp_cpu_in_task
+	.def	_smp_cpu_in_task;	.scl	2;	.type	32;	.endef
+_smp_cpu_in_task:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	testl	%eax, %eax
+	js	L184
+	cmpl	_smp_cap, %eax
+	jl	L183
+L184:
+	xorl	%eax, %eax
+L182:
+	popl	%ebp
+	ret
+L183:
+	imull	$120, %eax, %edx
+	movl	_smp_cpu, %eax
+	movl	100(%eax,%edx), %eax
+	jmp	L182
+	.balign 2
+.globl _smp_tss_load
+	.def	_smp_tss_load;	.scl	2;	.type	32;	.endef
+_smp_tss_load:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	movl	8(%ebp), %ebx
+	testl	%ebx, %ebx
+	js	L187
+	cmpl	_smp_ncpu, %ebx
+	jl	L186
+L187:
+	orl	$-1, %eax
+L185:
+	leal	-8(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+L186:
+	imull	$120, %ebx, %esi
+	movl	_smp_cpu, %eax
+	movl	32(%eax,%esi), %edx
+	movl	$-2, %eax
+	testl	%edx, %edx
+	je	L185
+	pushl	%edx
+	call	_load_tr
+	call	_smp_this_cpu
+	popl	%ecx
+	cmpl	%eax, %ebx
+	je	L190
+L189:
+	xorl	%eax, %eax
+	jmp	L185
+L190:
+	movl	_smp_cpu, %eax
+	pushl	32(%eax,%esi)
+	pushl	$21
+	call	_smp_dw
+	popl	%eax
+	popl	%edx
+	jmp	L189
+	.balign 2
+	.def	_smp_tramp_param;	.scl	3;	.type	32;	.endef
+_smp_tramp_param:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	movl	12(%ebp), %edx
+	movl	%edx, 28400(%eax)
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_smp_build_temp_gdt;	.scl	3;	.type	32;	.endef
+_smp_build_temp_gdt:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	$0
+	pushl	$0
+	pushl	$0
+	pushl	$28160
+	call	_set_segmdesc
+	pushl	$16530
+	pushl	$0
+	pushl	$-1
+	pushl	$28168
+	call	_set_segmdesc
+	addl	$32, %esp
+	pushl	$16538
+	pushl	$2621440
+	pushl	$-1
+	pushl	$28176
+	call	_set_segmdesc
+	pushl	$16538
+	pushl	$0
+	pushl	$-1
+	pushl	$28184
+	call	_set_segmdesc
+	movw	$47, 28464
+	movl	$28160, 28466
+	leave
+	ret
+	.balign 2
+.globl _smp_trampoline_reserve
+	.def	_smp_trampoline_reserve;	.scl	2;	.type	32;	.endef
+_smp_trampoline_reserve:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	movl	8(%ebp), %esi
+L200:
+	pushl	$4096
+	pushl	%esi
+	call	_memman_alloc_4k
+	popl	%edx
+	popl	%ecx
+	testl	%eax, %eax
+	je	L193
+	cmpl	$61439, %eax
+	ja	L202
+	incl	%ebx
+	cmpl	$159, %ebx
+	jle	L200
+L193:
+	leal	-8(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+L202:
+	pushl	$4096
+	pushl	%eax
+	pushl	%esi
+	call	_memman_free_4k
+	addl	$12, %esp
+	jmp	L193
+	.balign 2
+	.def	_smp_copy_tramp;	.scl	3;	.type	32;	.endef
+_smp_copy_tramp:
+	pushl	%ebp
+	xorl	%edx, %edx
+	movl	%esp, %ebp
+L208:
+	movb	_smpblob(%edx), %al
+	movb	%al, 28672(%edx)
+	incl	%edx
+	cmpl	$4095, %edx
+	jle	L208
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_smp_wake_deassert;	.scl	3;	.type	32;	.endef
+_smp_wake_deassert:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%ebx
+	movl	8(%ebp), %ebx
+	pushl	$0
+	imull	$120, %ebx, %ebx
+	pushl	$640
+	call	_lapic_write
+	movl	_smp_cpu, %eax
+	movl	(%eax,%ebx), %eax
+	sall	$24, %eax
+	pushl	%eax
+	pushl	$784
+	call	_lapic_write
+	pushl	$34048
+	pushl	$768
+	call	_lapic_write
+	movl	-4(%ebp), %ebx
+	addl	$24, %esp
+	movl	$200, 8(%ebp)
+	leave
+	jmp	_smp_udelay
+	.data
+LC0:
+	.ascii "W init\0"
+LC1:
+	.ascii "W sipi\0"
+LC2:
+	.ascii "W ack\0"
+	.text
+	.balign 2
+	.def	_smp_wake_ap;	.scl	3;	.type	32;	.endef
+_smp_wake_ap:
+	pushl	%ebp
+	movl	_smp_cpu, %eax
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	xorl	%edi, %edi
+	movl	8(%ebp), %esi
+	pushl	%ebx
+	imull	$120, %esi, %ebx
+	movl	28(%eax,%ebx), %eax
+	movl	$0, 28432
+	movl	$_smp_ap_enter, 28400
+	movw	$16, 28404
+	pushl	%eax
+	pushl	$20
+	call	_smp_tramp_param
+	pushl	%esi
+	pushl	$24
+	call	_smp_tramp_param
+	movl	_smp_cpu, %eax
+	pushl	(%eax,%ebx)
+	pushl	$28
+	call	_smp_tramp_param
+	pushl	$0
+	pushl	$640
+	call	_lapic_write
+	movl	_smp_cpu, %eax
+	addl	$32, %esp
+	movl	(%eax,%ebx), %eax
+	sall	$24, %eax
+	pushl	%eax
+	pushl	$784
+	call	_lapic_write
+	pushl	$50432
+	pushl	$768
+	call	_lapic_write
+	pushl	$768
+	call	_lapic_read
+	movl	%eax, (%esp)
+	pushl	$7
+	call	_smp_dw
+	pushl	%esi
+	pushl	$LC0
+	call	_smp_logval
+	addl	$32, %esp
+	pushl	$10000
+	call	_smp_udelay
+	pushl	%esi
+	call	_smp_wake_deassert
+	popl	%ecx
+	popl	%ebx
+L223:
+	pushl	$0
+	xorl	%ebx, %ebx
+	pushl	$640
+	call	_lapic_write
+	movl	_smp_cpu, %eax
+	imull	$120, %esi, %edx
+	movl	(%eax,%edx), %eax
+	sall	$24, %eax
+	pushl	%eax
+	pushl	$784
+	call	_lapic_write
+	pushl	$17927
+	pushl	$768
+	call	_lapic_write
+	pushl	$768
+	call	_lapic_read
+	movl	%eax, (%esp)
+	pushl	$8
+	call	_smp_dw
+	addl	$32, %esp
+	pushl	%esi
+	pushl	$LC1
+	call	_smp_logval
+	popl	%eax
+	popl	%edx
+L222:
+	movl	28432, %eax
+	cmpl	$1515852340, %eax
+	je	L227
+	pushl	$50
+	incl	%ebx
+	call	_smp_udelay
+	cmpl	$599, %ebx
+	popl	%eax
+	jle	L222
+	incl	%edi
+	cmpl	$1, %edi
+	jle	L223
+L212:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L227:
+	pushl	%esi
+	pushl	$125
+	call	_smp_dw
+	pushl	%esi
+	pushl	$LC2
+	call	_smp_logval
+	jmp	L212
+	.balign 2
+	.def	_smp_cpu_info;	.scl	3;	.type	32;	.endef
+_smp_cpu_info:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	movl	$1, %esi
+	pushl	%ebx
+	leal	-28(%ebp), %edi
+	subl	$48, %esp
+	movl	$1, -56(%ebp)
+	pushl	%edi
+	pushl	$0
+	pushl	$0
+	movl	$1, -60(%ebp)
+	call	_smp_cpuid
+	movl	-28(%ebp), %eax
+	imull	$120, 8(%ebp), %ebx
+	movl	%eax, -48(%ebp)
+	movl	_smp_cpu, %eax
+	movl	-48(%ebp), %edx
+	movl	%edx, 80(%eax,%ebx)
+	pushl	%edi
+	pushl	$0
+	pushl	$1
+	call	_smp_cpuid
+	addl	$24, %esp
+	movl	_smp_cpu, %eax
+	movzbl	-22(%ebp), %ecx
+	movl	%ecx, 84(%eax,%ebx)
+	movl	%ecx, -52(%ebp)
+	movl	8(%ebp), %eax
+	cmpl	_smp_bsp_index, %eax
+	je	L250
+L229:
+	cmpl	$10, -48(%ebp)
+	ja	L251
+	cmpl	$3, -48(%ebp)
+	jbe	L241
+	pushl	%edi
+	pushl	$0
+	pushl	$4
+	call	_smp_cpuid
+	addl	$12, %esp
+	movl	-28(%ebp), %eax
+	shrl	$26, %eax
+	cmpl	$63, %eax
+	leal	1(%eax), %esi
+	jbe	L240
+L248:
+	movl	$1, %esi
+L240:
+	imull	$120, 8(%ebp), %ebx
+	movl	_smp_cpu, %eax
+	movl	-56(%ebp), %edx
+	movl	-60(%ebp), %ecx
+	movl	%edx, 68(%eax,%ebx)
+	movl	%esi, 72(%eax,%ebx)
+	movl	%ecx, 76(%eax,%ebx)
+	cmpl	$6, -48(%ebp)
+	ja	L252
+	movl	$0, 88(%eax,%ebx)
+L247:
+	leal	-28(%ebp), %eax
+	pushl	%eax
+	pushl	$0
+	pushl	$26
+	call	_smp_cpuid
+	movl	_smp_cpu, %eax
+	imull	$120, 8(%ebp), %edx
+	movzbl	-25(%ebp), %ecx
+	movl	%ecx, 92(%eax,%edx)
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L252:
+	leal	-28(%ebp), %eax
+	pushl	%eax
+	pushl	$0
+	pushl	$7
+	call	_smp_cpuid
+	addl	$12, %esp
+	movl	-16(%ebp), %eax
+	movl	_smp_cpu, %edx
+	shrl	$15, %eax
+	andl	$1, %eax
+	movl	%eax, 88(%edx,%ebx)
+	jmp	L247
+L241:
+	leal	-44(%ebp), %ebx
+	pushl	%ebx
+	pushl	$0
+	pushl	$-2147483648
+	call	_smp_cpuid
+	addl	$12, %esp
+	cmpl	$-2147483641, -44(%ebp)
+	jbe	L240
+	pushl	%ebx
+	pushl	$0
+	pushl	$-2147483640
+	call	_smp_cpuid
+	addl	$12, %esp
+	movl	$1, -56(%ebp)
+	movzbl	-36(%ebp), %esi
+L249:
+	testl	%esi, %esi
+	jne	L240
+	jmp	L248
+L251:
+	pushl	%edi
+	xorl	%esi, %esi
+	pushl	$0
+	xorl	%ebx, %ebx
+	pushl	$11
+	call	_smp_cpuid
+	addl	$12, %esp
+	cmpb	$0, -23(%ebp)
+	je	L231
+	movl	-28(%ebp), %esi
+	andl	$31, %esi
+L231:
+	pushl	%edi
+	pushl	$1
+	pushl	$11
+	call	_smp_cpuid
+	addl	$12, %esp
+	cmpb	$0, -23(%ebp)
+	je	L232
+	movl	-28(%ebp), %ebx
+	andl	$31, %ebx
+L232:
+	pushl	%edi
+	pushl	$2
+	pushl	$11
+	call	_smp_cpuid
+	addl	$12, %esp
+	movl	-24(%ebp), %eax
+	shrl	$8, %eax
+	testb	%al, %al
+	je	L233
+	movzbl	-27(%ebp), %eax
+	testl	%eax, %eax
+	je	L233
+	movl	%eax, -60(%ebp)
+L233:
+	testl	%esi, %esi
+	je	L235
+	cmpl	%esi, %ebx
+	jbe	L235
+	movl	%ebx, %ecx
+	subl	%esi, %ecx
+	movl	$1, -56(%ebp)
+	sall	%cl, -56(%ebp)
+L236:
+	testl	%ebx, %ebx
+	je	L248
+	movl	-52(%ebp), %esi
+	movb	%bl, %cl
+	shrl	%cl, %esi
+	jmp	L249
+L235:
+	movl	$1, -56(%ebp)
+	jmp	L236
+L250:
+	pushl	-48(%ebp)
+	pushl	$73
+	call	_smp_dw
+	pushl	-24(%ebp)
+	pushl	$74
+	call	_smp_dw
+	addl	$16, %esp
+	jmp	L229
+	.balign 2
+	.def	_smp_topo_collect;	.scl	3;	.type	32;	.endef
+_smp_topo_collect:
+	pushl	%ebp
+	xorl	%eax, %eax
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	xorl	%edi, %edi
+	pushl	%ebx
+	xorl	%esi, %esi
+	subl	$28, %esp
+	cmpl	_smp_ncpu, %eax
+	movl	$0, -16(%ebp)
+	movl	$0, -20(%ebp)
+	movl	$0, -24(%ebp)
+	movl	$0, -28(%ebp)
+	movl	$0, -32(%ebp)
+	movl	$0, -36(%ebp)
+	movl	$0, -40(%ebp)
+	jge	L270
+	xorl	%ebx, %ebx
+L268:
+	pushl	%esi
+	call	_smp_cpu_info
+	popl	%ecx
+	movl	_smp_cpu, %eax
+	movl	68(%eax,%ebx), %edx
+	cmpl	-16(%ebp), %edx
+	jbe	L258
+	movl	%edx, -16(%ebp)
+L258:
+	movl	72(%eax,%ebx), %edx
+	cmpl	-20(%ebp), %edx
+	jbe	L259
+	movl	%edx, -20(%ebp)
+L259:
+	movl	76(%eax,%ebx), %edx
+	cmpl	-24(%ebp), %edx
+	jbe	L260
+	movl	%edx, -24(%ebp)
+L260:
+	movl	80(%eax,%ebx), %edx
+	cmpl	-28(%ebp), %edx
+	jbe	L261
+	movl	%edx, -28(%ebp)
+L261:
+	movl	84(%eax,%ebx), %edx
+	cmpl	-32(%ebp), %edx
+	jbe	L262
+	movl	%edx, -32(%ebp)
+L262:
+	cmpl	$0, 88(%eax,%ebx)
+	je	L263
+	movl	$1, -36(%ebp)
+L263:
+	movl	92(%eax,%ebx), %eax
+	testl	%eax, %eax
+	je	L256
+	testl	%edi, %edi
+	jne	L265
+	movl	%eax, %edi
+L256:
+	incl	%esi
+	addl	$120, %ebx
+	cmpl	_smp_ncpu, %esi
+	jl	L268
+L270:
+	pushl	-16(%ebp)
+	pushl	$64
+	call	_smp_dw
+	pushl	-20(%ebp)
+	pushl	$65
+	call	_smp_dw
+	pushl	-24(%ebp)
+	pushl	$66
+	call	_smp_dw
+	pushl	-28(%ebp)
+	pushl	$67
+	call	_smp_dw
+	addl	$32, %esp
+	pushl	-32(%ebp)
+	pushl	$68
+	call	_smp_dw
+	pushl	-36(%ebp)
+	pushl	$106
+	call	_smp_dw
+	pushl	%edi
+	pushl	$107
+	call	_smp_dw
+	pushl	-40(%ebp)
+	pushl	$108
+	call	_smp_dw
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L265:
+	cmpl	%eax, %edi
+	je	L256
+	movl	$1, -40(%ebp)
+	jmp	L256
+	.balign 2
+.globl _smp_ipi_handler
+	.def	_smp_ipi_handler;	.scl	2;	.type	32;	.endef
+_smp_ipi_handler:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%eax
+	pushl	%eax
+	movl	8(%ebp), %ebx
+	call	_smp_this_cpu
+	movl	%eax, %esi
+	testl	%eax, %eax
+	js	L284
+	pushl	%ebx
+	leal	51(%eax), %eax
+	pushl	%eax
+	call	_smp_tw
+	cmpl	$128, %ebx
+	popl	%edi
+	popl	%eax
+	je	L280
+	cmpl	$129, %ebx
+	je	L285
+	cmpl	$130, %ebx
+	je	L286
+	cmpl	$131, %ebx
+	je	L287
+L280:
+	imull	$120, %esi, %eax
+	movl	_smp_cpu, %edx
+	incl	12(%edx,%eax)
+L274:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	jmp	_lapic_eoi
+L287:
+	imull	$120, %esi, %ebx
+	movl	_smp_cpu, %eax
+	incl	96(%eax,%ebx)
+	call	_lapic_eoi
+	movl	_smp_cpu, %eax
+	cmpl	$0, 100(%eax,%ebx)
+	je	L281
+	pushl	$1
+	pushl	%esi
+	call	_cpustat_tick_ap
+	popl	%ebx
+	popl	%edi
+	movl	%esi, 8(%ebp)
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	jmp	_task_switch_cpu
+L281:
+	movl	%esi, 8(%ebp)
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	jmp	_smp_timer_tick
+L286:
+	imull	$120, %esi, %edi
+	movl	_smp_cpu, %edx
+	movl	108(%edx,%edi), %eax
+	testl	%eax, %eax
+	je	L274
+	movl	116(%edx,%edi), %eax
+	movl	40(%edx,%edi), %ebx
+	movl	%eax, -16(%ebp)
+	movl	36(%edx,%edi), %esi
+	call	_smp_tsc
+	movl	%eax, -20(%ebp)
+	movl	_smp_cpu, %eax
+	movl	$0, 108(%eax,%edi)
+	pushl	%ebx
+	pushl	%esi
+	call	*-16(%ebp)
+	movl	_smp_cpu, %ebx
+	movl	%eax, 44(%ebx,%edi)
+	call	_smp_tsc
+	subl	-20(%ebp), %eax
+	movl	%eax, 48(%ebx,%edi)
+	movl	_smp_cpu, %eax
+	movl	$1, 112(%eax,%edi)
+L283:
+	popl	%eax
+	popl	%edx
+	jmp	L274
+L285:
+	imull	$120, %esi, %ebx
+	movl	_smp_cpu, %eax
+	pushl	20(%eax,%ebx)
+	call	_smp_invlpg
+	movl	_smp_cpu, %eax
+	incl	16(%eax,%ebx)
+	popl	%ecx
+	jmp	L274
+L284:
+	pushl	$47824
+	pushl	$50
+	call	_smp_tw
+	jmp	L283
+	.balign 2
+.globl _smp_call
+	.def	_smp_call;	.scl	2;	.type	32;	.endef
+_smp_call:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	movl	8(%ebp), %edi
+	pushl	%ebx
+	testl	%edi, %edi
+	js	L290
+	cmpl	_smp_ncpu, %edi
+	jl	L289
+L290:
+	orl	$-1, %eax
+L288:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L289:
+	call	_smp_this_cpu
+	cmpl	%eax, %edi
+	je	L292
+	imull	$120, %edi, %edx
+	movl	_smp_cpu, %ecx
+	cmpl	$0, 8(%ecx,%edx)
+	jne	L291
+L292:
+	movl	$-2, %eax
+	jmp	L288
+L291:
+	movl	12(%ebp), %eax
+	xorl	%esi, %esi
+	movl	%eax, 116(%ecx,%edx)
+	movl	16(%ebp), %eax
+	movl	%eax, 36(%ecx,%edx)
+	movl	20(%ebp), %eax
+	movl	%eax, 40(%ecx,%edx)
+	movl	$0, 112(%ecx,%edx)
+	movl	$0, 44(%ecx,%edx)
+	movl	$1, 108(%ecx,%edx)
+	pushl	$130
+	pushl	(%ecx,%edx)
+	call	_lapic_send_ipi
+	popl	%eax
+	popl	%edx
+L299:
+	imull	$120, %edi, %ebx
+	movl	_smp_cpu, %edx
+	movl	112(%edx,%ebx), %eax
+	testl	%eax, %eax
+	jne	L302
+	pushl	$10
+	incl	%esi
+	call	_smp_udelay
+	cmpl	$99999, %esi
+	popl	%eax
+	jle	L299
+	movl	_smp_cpu, %eax
+	movl	$0, 108(%eax,%ebx)
+	movl	$-3, %eax
+	jmp	L288
+L302:
+	cmpl	$0, 24(%ebp)
+	je	L298
+	movl	44(%edx,%ebx), %eax
+	movl	24(%ebp), %edx
+	movl	%eax, (%edx)
+L298:
+	xorl	%eax, %eax
+	jmp	L288
+	.balign 2
+.globl _smp_parallel
+	.def	_smp_parallel;	.scl	2;	.type	32;	.endef
+_smp_parallel:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$24, %esp
+	movl	16(%ebp), %esi
+	movl	$0, -28(%ebp)
+	movl	$0, -36(%ebp)
+	cmpl	$1, _smp_online
+	jle	L330
+	pushl	%esi
+	pushl	12(%ebp)
+	call	*8(%ebp)
+	xorl	%edx, %edx
+	popl	%ecx
+	movl	%eax, -20(%ebp)
+	popl	%ebx
+	movl	%esi, %eax
+	divl	_smp_online
+	andl	$-4, %eax
+	movl	%eax, -16(%ebp)
+	jne	L305
+	movl	20(%ebp), %eax
+	movl	-20(%ebp), %edx
+	movl	%edx, (%eax)
+L303:
+	leal	-12(%ebp), %esp
+	xorl	%eax, %eax
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L305:
+	movl	-28(%ebp), %eax
+	movl	$0, -32(%ebp)
+	cmpl	_smp_ncpu, %eax
+	jge	L307
+	xorl	%edi, %edi
+L316:
+	call	_smp_this_cpu
+	cmpl	%eax, -32(%ebp)
+	je	L308
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%edi)
+	je	L308
+	movl	-36(%ebp), %ebx
+	movl	-16(%ebp), %eax
+	incl	%ebx
+	imull	%ebx, %eax
+	cmpl	%esi, %eax
+	jae	L307
+	movl	%esi, %edx
+	pushl	$0
+	subl	%eax, %edx
+	cmpl	-16(%ebp), %edx
+	jbe	L314
+	movl	-16(%ebp), %edx
+L314:
+	addl	12(%ebp), %eax
+	pushl	%edx
+	pushl	%eax
+	pushl	8(%ebp)
+	pushl	-32(%ebp)
+	call	_smp_call
+	addl	$20, %esp
+	testl	%eax, %eax
+	jne	L308
+	movl	_smp_cpu, %eax
+	movl	%ebx, -36(%ebp)
+	movl	48(%eax,%edi), %eax
+	cmpl	-28(%ebp), %eax
+	jbe	L308
+	movl	%eax, -28(%ebp)
+L308:
+	incl	-32(%ebp)
+	addl	$120, %edi
+	movl	-32(%ebp), %edx
+	cmpl	_smp_ncpu, %edx
+	jl	L316
+L307:
+	call	_smp_tsc
+	pushl	-16(%ebp)
+	pushl	12(%ebp)
+	movl	%eax, %ebx
+	call	*8(%ebp)
+	movl	%eax, %edi
+	call	_smp_tsc
+	movl	$0, -32(%ebp)
+	movl	%eax, -24(%ebp)
+	popl	%eax
+	xorl	%eax, %eax
+	popl	%edx
+	subl	%ebx, -24(%ebp)
+	cmpl	_smp_ncpu, %eax
+	jge	L328
+	xorl	%ebx, %ebx
+L324:
+	call	_smp_this_cpu
+	cmpl	%eax, -32(%ebp)
+	je	L319
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%ebx)
+	je	L319
+	movl	44(%eax,%ebx), %edx
+	testl	%edx, %edx
+	je	L319
+	addl	%edx, %edi
+	movl	$0, 44(%eax,%ebx)
+L319:
+	incl	-32(%ebp)
+	addl	$120, %ebx
+	movl	-32(%ebp), %edx
+	cmpl	_smp_ncpu, %edx
+	jl	L324
+L328:
+	movl	-36(%ebp), %eax
+	incl	%eax
+	imull	-16(%ebp), %eax
+	cmpl	%esi, %eax
+	jb	L331
+L325:
+	movl	20(%ebp), %eax
+	movl	%edi, (%eax)
+	pushl	-20(%ebp)
+	pushl	$25
+	call	_smp_dw
+	pushl	%edi
+	pushl	$26
+	call	_smp_dw
+	movl	-24(%ebp), %edx
+	imull	_smp_online, %edx
+	pushl	%edx
+	pushl	$27
+	call	_smp_dw
+	pushl	-28(%ebp)
+	pushl	$28
+L329:
+	call	_smp_dw
+	jmp	L303
+L331:
+	subl	%eax, %esi
+	addl	12(%ebp), %eax
+	pushl	%esi
+	pushl	%eax
+	call	*8(%ebp)
+	popl	%ecx
+	addl	%eax, %edi
+	popl	%ebx
+	jmp	L325
+L330:
+	call	_smp_tsc
+	pushl	%esi
+	pushl	12(%ebp)
+	movl	%eax, %ebx
+	call	*8(%ebp)
+	movl	20(%ebp), %edx
+	movl	%eax, (%edx)
+	call	_smp_tsc
+	subl	%ebx, %eax
+	pushl	%eax
+	pushl	$27
+	jmp	L329
+	.balign 2
+.globl _smp_job_submit
+	.def	_smp_job_submit;	.scl	2;	.type	32;	.endef
+_smp_job_submit:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	orl	$-1, %edi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	pushl	$_smp_bkl_lock
+	call	_smp_lock
+	movl	$_smp_job+4, %edx
+	movl	%eax, %ecx
+	popl	%esi
+L338:
+	movl	16(%edx), %eax
+	testl	%eax, %eax
+	je	L351
+	incl	%ebx
+	addl	$24, %edx
+	cmpl	$31, %ebx
+	jle	L338
+L334:
+	testl	%edi, %edi
+	js	L339
+	imull	$24, %edi, %eax
+	movl	8(%ebp), %edx
+	movl	%edx, _smp_job(%eax)
+	movl	12(%ebp), %edx
+	movl	%edx, _smp_job+4(%eax)
+	movl	16(%ebp), %edx
+	movl	%edx, _smp_job+8(%eax)
+	movl	$0, _smp_job+12(%eax)
+	movl	$-1, _smp_job+16(%eax)
+	addl	$_smp_job+4, %eax
+	movl	$1, 16(%eax)
+L339:
+	pushl	%ecx
+	pushl	$_smp_bkl_lock
+	call	_smp_unlock
+	orl	$-1, %eax
+	popl	%ecx
+	testl	%edi, %edi
+	popl	%ebx
+	js	L332
+	xorl	%ebx, %ebx
+	cmpl	_smp_ncpu, %ebx
+	jge	L350
+	xorl	%esi, %esi
+L347:
+	call	_smp_this_cpu
+	cmpl	%eax, %ebx
+	je	L343
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%esi)
+	jne	L352
+L343:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L347
+L350:
+	movl	%edi, %eax
+L332:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L352:
+	pushl	$128
+	pushl	(%eax,%esi)
+	call	_lapic_send_ipi
+	popl	%eax
+	popl	%edx
+	jmp	L343
+L351:
+	movl	%ebx, %edi
+	jmp	L334
+	.balign 2
+	.def	_smp_job_claim;	.scl	3;	.type	32;	.endef
+_smp_job_claim:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	xorl	%esi, %esi
+	xorl	%ebx, %ebx
+L360:
+	leal	_smp_job+4(%ebx), %eax
+	movl	16(%eax), %eax
+	decl	%eax
+	je	L363
+L356:
+	incl	%esi
+	addl	$24, %ebx
+	cmpl	$31, %esi
+	jle	L360
+	orl	$-1, %edx
+L353:
+	leal	-8(%ebp), %esp
+	movl	%edx, %eax
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+L363:
+	pushl	$2
+	leal	_smp_job+20(%ebx), %eax
+	pushl	%eax
+	call	_xchg32
+	popl	%edx
+	popl	%ecx
+	decl	%eax
+	movl	%esi, %edx
+	jne	L356
+	jmp	L353
+	.balign 2
+	.def	_smp_thread_push;	.scl	3;	.type	32;	.endef
+_smp_thread_push:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%ebx
+	pushl	%ebx
+	movl	8(%ebp), %edi
+	testl	%edi, %edi
+	js	L378
+	cmpl	_smp_cap, %edi
+	jl	L379
+L378:
+	orl	$-1, %edx
+L364:
+	leal	-12(%ebp), %esp
+	movl	%edx, %eax
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L379:
+	movl	_smp_runq_lock, %eax
+	leal	0(,%edi,4), %ebx
+	addl	%ebx, %eax
+	pushl	%eax
+	call	_smp_lock
+	popl	%ecx
+	movl	%eax, -16(%ebp)
+	movl	_smp_runq_len, %eax
+	movl	%eax, -20(%ebp)
+	movl	(%eax,%edi,4), %esi
+	cmpl	$7, %esi
+	jle	L367
+	addl	_smp_runq_lock, %ebx
+	pushl	-16(%ebp)
+	pushl	%ebx
+	call	_smp_unlock
+	jmp	L378
+L367:
+	movl	_smp_runq_head, %eax
+	movl	$8, %edx
+	movl	%edx, %ecx
+	addl	_smp_runq_lock, %ebx
+	movl	(%eax,%edi,4), %eax
+	addl	%esi, %eax
+	cltd
+	idivl	%ecx
+	movl	_smp_runq, %eax
+	leal	(%edx,%edi,8), %ecx
+	movl	12(%ebp), %edx
+	movl	%edx, (%eax,%ecx,4)
+	movl	-20(%ebp), %edx
+	leal	1(%esi), %eax
+	movl	%eax, (%edx,%edi,4)
+	pushl	-16(%ebp)
+	pushl	%ebx
+	call	_smp_unlock
+	popl	%eax
+	movl	_smp_push_quiet, %eax
+	popl	%edx
+	xorl	%edx, %edx
+	testl	%eax, %eax
+	jne	L364
+	xorl	%ebx, %ebx
+	cmpl	_smp_ncpu, %ebx
+	jge	L377
+	xorl	%esi, %esi
+L375:
+	call	_smp_this_cpu
+	cmpl	%eax, %ebx
+	je	L371
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%esi)
+	jne	L380
+L371:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L375
+L377:
+	xorl	%edx, %edx
+	jmp	L364
+L380:
+	pushl	$128
+	pushl	(%eax,%esi)
+	call	_lapic_send_ipi
+	popl	%edi
+	popl	%eax
+	jmp	L371
+	.balign 2
+	.def	_smp_thread_pop;	.scl	3;	.type	32;	.endef
+_smp_thread_pop:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$16, %esp
+	movl	8(%ebp), %ebx
+	testl	%ebx, %ebx
+	js	L385
+	cmpl	_smp_cap, %ebx
+	jl	L386
+L385:
+	orl	$-1, %eax
+L381:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L386:
+	movl	_smp_runq_lock, %eax
+	leal	0(,%ebx,4), %esi
+	addl	%esi, %eax
+	pushl	%eax
+	call	_smp_lock
+	popl	%edi
+	movl	%eax, -16(%ebp)
+	movl	_smp_runq_len, %eax
+	movl	%eax, -24(%ebp)
+	movl	(%eax,%ebx,4), %ecx
+	testl	%ecx, %ecx
+	jne	L384
+	addl	_smp_runq_lock, %esi
+	pushl	-16(%ebp)
+	pushl	%esi
+	call	_smp_unlock
+	jmp	L385
+L384:
+	movl	_smp_runq_head, %edx
+	movl	_smp_runq, %eax
+	addl	_smp_runq_lock, %esi
+	movl	(%edx,%ebx,4), %edi
+	leal	(%edi,%ebx,8), %edx
+	movl	(%eax,%edx,4), %edx
+	movl	%edx, -20(%ebp)
+	leal	1(%edi), %edx
+	movl	%edx, %eax
+	movl	$8, %edi
+	cltd
+	idivl	%edi
+	movl	_smp_runq_head, %eax
+	movl	%edx, (%eax,%ebx,4)
+	movl	-24(%ebp), %edx
+	leal	-1(%ecx), %eax
+	movl	%eax, (%edx,%ebx,4)
+	pushl	-16(%ebp)
+	pushl	%esi
+	call	_smp_unlock
+	movl	-20(%ebp), %eax
+	jmp	L381
+	.balign 2
+	.def	_smp_thread_enqueue_local;	.scl	3;	.type	32;	.endef
+_smp_thread_enqueue_local:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%eax
+	pushl	%eax
+	movl	8(%ebp), %edi
+	testl	%edi, %edi
+	js	L391
+	cmpl	_smp_cap, %edi
+	jl	L392
+L391:
+	orl	$-1, %eax
+L387:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L392:
+	movl	_smp_runq_lock, %eax
+	leal	0(,%edi,4), %ebx
+	addl	%ebx, %eax
+	pushl	%eax
+	call	_smp_lock
+	movl	%eax, -16(%ebp)
+	movl	_smp_runq_len, %eax
+	movl	%eax, -20(%ebp)
+	movl	(%eax,%edi,4), %esi
+	popl	%eax
+	cmpl	$7, %esi
+	jle	L390
+	addl	_smp_runq_lock, %ebx
+	pushl	-16(%ebp)
+	pushl	%ebx
+	call	_smp_unlock
+	jmp	L391
+L390:
+	movl	_smp_runq_head, %eax
+	movl	$8, %edx
+	movl	%edx, %ecx
+	addl	_smp_runq_lock, %ebx
+	movl	(%eax,%edi,4), %eax
+	addl	%esi, %eax
+	cltd
+	idivl	%ecx
+	movl	_smp_runq, %eax
+	leal	(%edx,%edi,8), %ecx
+	movl	12(%ebp), %edx
+	movl	%edx, (%eax,%ecx,4)
+	movl	-20(%ebp), %edx
+	leal	1(%esi), %eax
+	movl	%eax, (%edx,%edi,4)
+	pushl	-16(%ebp)
+	pushl	%ebx
+	call	_smp_unlock
+	xorl	%eax, %eax
+	jmp	L387
+	.balign 2
+	.def	_smp_thread_steal;	.scl	3;	.type	32;	.endef
+_smp_thread_steal:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	orl	$-1, %edi
+	pushl	%ebx
+	subl	$12, %esp
+	cmpl	$0, 8(%ebp)
+	movl	$0, -16(%ebp)
+	js	L408
+	movl	8(%ebp), %eax
+	cmpl	_smp_cap, %eax
+	jge	L408
+	movl	_smp_steal_off, %eax
+	testl	%eax, %eax
+	jne	L408
+	xorl	%ebx, %ebx
+	cmpl	_smp_ncpu, %ebx
+	jge	L407
+	xorl	%esi, %esi
+L403:
+	cmpl	8(%ebp), %ebx
+	je	L398
+	call	_smp_this_cpu
+	cmpl	%eax, %ebx
+	je	L398
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%esi)
+	je	L398
+	movl	_smp_runq_len, %edx
+	movl	(%edx,%ebx,4), %eax
+	cmpl	-16(%ebp), %eax
+	jle	L398
+	movl	(%edx,%ebx,4), %edx
+	movl	%ebx, %edi
+	movl	%edx, -16(%ebp)
+L398:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L403
+L407:
+	orl	$-1, %eax
+	testl	%edi, %edi
+	js	L393
+	movl	_smp_runq_lock, %eax
+	leal	0(,%edi,4), %esi
+	addl	%esi, %eax
+	pushl	%eax
+	call	_smp_lock
+	movl	_smp_runq_len, %edx
+	movl	%edx, -24(%ebp)
+	movl	(%edx,%edi,4), %ecx
+	movl	%eax, -20(%ebp)
+	popl	%edx
+	testl	%ecx, %ecx
+	jne	L405
+	addl	_smp_runq_lock, %esi
+	pushl	%eax
+	pushl	%esi
+	call	_smp_unlock
+L408:
+	orl	$-1, %eax
+L393:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L405:
+	movl	_smp_runq_head, %eax
+	movl	$8, %edx
+	movl	%edx, %ebx
+	addl	_smp_runq_lock, %esi
+	movl	(%eax,%edi,4), %eax
+	leal	-1(%ecx,%eax), %eax
+	cltd
+	idivl	%ebx
+	movl	_smp_runq, %eax
+	leal	(%edx,%edi,8), %edx
+	movl	(%eax,%edx,4), %ebx
+	movl	-24(%ebp), %edx
+	leal	-1(%ecx), %eax
+	movl	%eax, (%edx,%edi,4)
+	pushl	-20(%ebp)
+	pushl	%esi
+	call	_smp_unlock
+	movl	_smp_runq_steal, %eax
+	incl	%eax
+	movl	%eax, _smp_runq_steal
+	movl	%ebx, %eax
+	jmp	L393
+	.balign 2
+	.def	_smp_fpu_area_init;	.scl	3;	.type	32;	.endef
+_smp_fpu_area_init:
+	pushl	%ebp
+	xorl	%eax, %eax
+	movl	%esp, %ebp
+	movl	8(%ebp), %edx
+L414:
+	movb	$0, (%eax,%edx)
+	incl	%eax
+	cmpl	$511, %eax
+	jle	L414
+	movw	$895, (%edx)
+	movl	$8064, 24(%edx)
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_smp_thread_yield;	.scl	3;	.type	32;	.endef
+_smp_thread_yield:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	call	_smp_this_cpu
+	testl	%eax, %eax
+	js	L417
+	cmpl	_smp_cap, %eax
+	jge	L417
+	imull	$120, %eax, %esi
+	movl	_smp_cpu, %eax
+	movl	52(%eax,%esi), %eax
+	testl	%eax, %eax
+	js	L417
+	imull	$60, %eax, %ebx
+	addl	$_smp_thr, %ebx
+	pushl	40(%ebx)
+	call	_asm_fxsave
+	movl	_smp_cpu, %eax
+	movl	$1, 4(%ebx)
+	pushl	56(%eax,%esi)
+	addl	$32, %ebx
+	pushl	%ebx
+	call	_smp_ctx_switch
+L417:
+	leal	-8(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_smp_thread_create_p;	.scl	3;	.type	32;	.endef
+_smp_thread_create_p:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%eax
+	movl	8(%ebp), %esi
+	movl	$-1, -16(%ebp)
+	testl	%esi, %esi
+	js	L441
+L439:
+	cmpl	_smp_ncpu, %esi
+	jl	L442
+L424:
+	orl	$-1, %eax
+L421:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L442:
+	call	_smp_this_cpu
+	movl	$_smp_thr, %ecx
+	xorl	%edx, %edx
+	cmpl	%eax, %esi
+	je	L424
+L430:
+	cmpl	$0, (%ecx)
+	je	L440
+	incl	%edx
+	addl	$60, %ecx
+	cmpl	$7, %edx
+	jle	L430
+L426:
+	movl	$-2, %eax
+	cmpl	$0, -16(%ebp)
+	js	L421
+	pushl	$32768
+	pushl	24(%ebp)
+	call	_memman_alloc_4k
+	popl	%ecx
+	movl	%eax, %edi
+	popl	%ebx
+	movl	$-3, %eax
+	testl	%edi, %edi
+	je	L421
+	imull	$60, -16(%ebp), %eax
+	leal	_smp_thr(%eax), %ebx
+	movl	$1, _smp_thr(%eax)
+	movl	28(%ebp), %eax
+	movl	%esi, 8(%ebx)
+	movl	$1, 4(%ebx)
+	movl	$-1, 12(%ebx)
+	movl	%eax, 20(%ebx)
+	cmpl	$1, %eax
+	jle	L443
+	movl	$4, %eax
+L434:
+	movl	%eax, 24(%ebx)
+	movl	%edi, 36(%ebx)
+	movl	-16(%ebp), %eax
+	imull	$528, %eax, %eax
+	addl	$_smp_fpu_pool+15, %eax
+	andl	$-16, %eax
+	movl	%eax, 40(%ebx)
+	movl	$0, 28(%ebx)
+	movl	$0, 16(%ebx)
+	pushl	%eax
+	call	_smp_fpu_area_init
+	movl	12(%ebp), %eax
+	movl	%eax, 44(%ebx)
+	movl	16(%ebp), %eax
+	movl	%eax, 48(%ebx)
+	movl	20(%ebp), %eax
+	movl	%eax, 52(%ebx)
+	leal	32752(%edi), %eax
+	andl	$-16, %eax
+	subl	$20, %eax
+	movl	$0, 56(%ebx)
+	movl	$0, (%eax)
+	movl	$0, 4(%eax)
+	movl	$0, 8(%eax)
+	movl	$0, 12(%eax)
+	movl	$_smp_thread_boot, 16(%eax)
+	movl	%eax, 32(%ebx)
+	pushl	-16(%ebp)
+	pushl	%esi
+	call	_smp_thread_push
+	addl	$12, %esp
+	testl	%eax, %eax
+	jne	L444
+	movl	-16(%ebp), %eax
+	jmp	L421
+L444:
+	movl	$0, (%ebx)
+	pushl	$32768
+	pushl	%edi
+	pushl	24(%ebp)
+	call	_memman_free_4k
+	movl	$-4, %eax
+	jmp	L421
+L443:
+	decl	%eax
+	sete	%al
+	movzbl	%al, %eax
+	incl	%eax
+	jmp	L434
+L440:
+	movl	%edx, -16(%ebp)
+	jmp	L426
+L441:
+	pushl	28(%ebp)
+	call	_smp_pick_cpu
+	popl	%edi
+	movl	%eax, %esi
+	testl	%eax, %eax
+	jns	L439
+	jmp	L424
+	.balign 2
+	.def	_smp_thread_create;	.scl	3;	.type	32;	.endef
+_smp_thread_create:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	$1
+	pushl	24(%ebp)
+	pushl	20(%ebp)
+	pushl	16(%ebp)
+	pushl	12(%ebp)
+	pushl	8(%ebp)
+	call	_smp_thread_create_p
+	leave
+	ret
+	.balign 2
+	.def	_smp_thread_boot;	.scl	3;	.type	32;	.endef
+_smp_thread_boot:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%ebx
+	call	_smp_this_cpu
+	testl	%eax, %eax
+	js	L448
+	imull	$120, %eax, %edx
+	movl	_smp_cpu, %eax
+	imull	$60, 52(%eax,%edx), %ebx
+	addl	$_smp_thr, %ebx
+	pushl	52(%ebx)
+	pushl	48(%ebx)
+	call	*44(%ebx)
+	movl	%eax, 56(%ebx)
+	popl	%eax
+	movl	-4(%ebp), %ebx
+	popl	%edx
+	leave
+	jmp	_smp_thread_exit
+L448:
+	call	_io_hlt
+	jmp	L448
+	.balign 2
+	.def	_smp_thread_exit;	.scl	3;	.type	32;	.endef
+_smp_thread_exit:
+	pushl	%ebp
+	movl	%esp, %ebp
+	call	_smp_this_cpu
+	testl	%eax, %eax
+	js	L453
+	imull	$120, %eax, %edx
+	movl	_smp_cpu, %ecx
+	imull	$60, 52(%ecx,%edx), %eax
+	addl	$_smp_thr, %eax
+	movl	$3, 4(%eax)
+	pushl	56(%ecx,%edx)
+	addl	$32, %eax
+	pushl	%eax
+	call	_smp_ctx_switch
+	popl	%ecx
+	popl	%eax
+L456:
+	call	_io_hlt
+	jmp	L456
+L453:
+	call	_io_hlt
+	jmp	L453
+	.balign 2
+	.def	_smp_ap_idle;	.scl	3;	.type	32;	.endef
+_smp_ap_idle:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%eax
+L460:
+	call	_smp_this_cpu
+	testl	%eax, %eax
+	movl	%eax, -16(%ebp)
+	js	L472
+	imull	$120, -16(%ebp), %ebx
+	movl	_smp_cpu, %eax
+	cmpl	$0, 104(%eax,%ebx)
+	jne	L464
+	call	_pg_is_on
+	testl	%eax, %eax
+	je	L464
+	call	_pg_kernel_cr3
+	pushl	%eax
+	call	_asm_paging_on
+	movl	_smp_cpu, %eax
+	movl	$1, 104(%eax,%ebx)
+	popl	%eax
+L464:
+	pushl	-16(%ebp)
+	call	_task_cpu_take
+	movl	%eax, %ebx
+	popl	%eax
+	testl	%ebx, %ebx
+	jne	L475
+	pushl	-16(%ebp)
+	call	_smp_thread_pop
+	popl	%ebx
+	movl	%eax, %edi
+	testl	%eax, %eax
+	jns	L473
+	pushl	-16(%ebp)
+	call	_smp_thread_steal
+	popl	%ecx
+	movl	%eax, %edi
+	testl	%eax, %eax
+	jns	L473
+	call	_smp_job_claim
+	testl	%eax, %eax
+	jns	L476
+L472:
+	call	_io_sti
+	call	_io_hlt
+	jmp	L460
+L476:
+	imull	$24, %eax, %eax
+	movl	-16(%ebp), %edx
+	leal	_smp_job(%eax), %ebx
+	movl	%edx, 16(%ebx)
+	pushl	8(%ebx)
+	pushl	4(%ebx)
+	call	*_smp_job(%eax)
+	movl	_smp_cpu, %edx
+	movl	%eax, 12(%ebx)
+	imull	$120, -16(%ebp), %eax
+	incl	64(%edx,%eax)
+	movl	$3, 20(%ebx)
+L474:
+	popl	%eax
+	popl	%edx
+	jmp	L460
+L473:
+	imull	$60, %edi, %ebx
+	movl	-16(%ebp), %eax
+	addl	$_smp_thr, %ebx
+	imull	$120, %eax, %esi
+	movl	%eax, 12(%ebx)
+	movl	_smp_cpu, %eax
+	movl	$2, 4(%ebx)
+	movl	%edi, 52(%eax,%esi)
+	pushl	40(%ebx)
+	call	_asm_fxrstor
+	movl	_smp_cpu, %eax
+	addl	%esi, %eax
+	addl	$56, %eax
+	pushl	32(%ebx)
+	pushl	%eax
+	call	_smp_ctx_switch
+	call	_io_sti
+	addl	$12, %esp
+	movl	_smp_cpu, %eax
+	movl	$-1, 52(%eax,%esi)
+	movl	4(%ebx), %edx
+	cmpl	$3, %edx
+	je	L477
+	decl	%edx
+	jne	L460
+	pushl	%edi
+	pushl	-16(%ebp)
+	call	_smp_thread_push
+	jmp	L474
+L477:
+	incl	60(%eax,%esi)
+	jmp	L460
+L475:
+	pushl	$1
+	pushl	-16(%ebp)
+	call	_smp_cpu_set_task
+	call	_asm_fpu_enable
+	popl	%edi
+	popl	%eax
+	movl	288(%ebx), %eax
+	testl	%eax, %eax
+	je	L466
+	pushl	%eax
+	call	_asm_fxrstor
+	popl	%esi
+L466:
+	pushl	(%ebx)
+	pushl	$0
+	call	_farjmp
+	pushl	$0
+	pushl	-16(%ebp)
+	call	_smp_cpu_set_task
+	call	_asm_fpu_enable
+	addl	$16, %esp
+	jmp	L460
+	.balign 2
+	.def	_smp_timer_tick;	.scl	3;	.type	32;	.endef
+_smp_timer_tick:
+	pushl	%ebp
+	movl	_smp_cpu, %eax
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	movl	8(%ebp), %edi
+	pushl	%ebx
+	imull	$120, %edi, %esi
+	movl	52(%eax,%esi), %eax
+	notl	%eax
+	shrl	$31, %eax
+	pushl	%eax
+	pushl	%edi
+	call	_cpustat_tick_ap
+	popl	%ebx
+	popl	%eax
+	movl	_smp_preempt_on, %eax
+	testl	%eax, %eax
+	je	L478
+	movl	_smp_cpu, %eax
+	movl	52(%eax,%esi), %edx
+	cmpl	$7, %edx
+	ja	L478
+	imull	$60, %edx, %eax
+	leal	_smp_thr(%eax), %ebx
+	movl	16(%ebx), %eax
+	incl	28(%ebx)
+	incl	%eax
+	movl	%eax, 16(%ebx)
+	cmpl	24(%ebx), %eax
+	jae	L483
+L478:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L483:
+	movl	_smp_preempt_slices, %eax
+	incl	%eax
+	movl	$0, 16(%ebx)
+	movl	%eax, _smp_preempt_slices
+	movl	$4, 4(%ebx)
+	pushl	%edx
+	pushl	%edi
+	call	_smp_thread_enqueue_local
+	popl	%edx
+	popl	%ecx
+	testl	%eax, %eax
+	je	L482
+	movl	$2, 4(%ebx)
+	jmp	L478
+L482:
+	pushl	40(%ebx)
+	call	_asm_fxsave
+	movl	_smp_cpu, %eax
+	pushl	56(%eax,%esi)
+	leal	32(%ebx), %eax
+	pushl	%eax
+	call	_smp_ctx_switch
+	jmp	L478
+	.balign 2
+	.def	_smp_pick_cpu;	.scl	3;	.type	32;	.endef
+_smp_pick_cpu:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$12, %esp
+	pushl	$108
+	call	_smp_dr
+	popl	%edx
+	movl	$0, -24(%ebp)
+	testl	%eax, %eax
+	je	L486
+	movl	$64, -24(%ebp)
+	cmpl	$0, 8(%ebp)
+	jle	L486
+	movl	$32, -24(%ebp)
+L486:
+	xorl	%edi, %edi
+L503:
+	xorl	%ebx, %ebx
+	movl	$-1, -16(%ebp)
+	movl	$2147483647, -20(%ebp)
+	cmpl	_smp_ncpu, %ebx
+	jge	L507
+	xorl	%esi, %esi
+L501:
+	call	_smp_this_cpu
+	cmpl	%eax, %ebx
+	je	L495
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%esi)
+	je	L495
+	testl	%edi, %edi
+	jne	L499
+	cmpl	$0, -24(%ebp)
+	je	L499
+	movl	-24(%ebp), %edx
+	cmpl	%edx, 92(%eax,%esi)
+	je	L499
+L495:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L501
+L507:
+	cmpl	$0, -16(%ebp)
+	jns	L508
+	incl	%edi
+	cmpl	$1, %edi
+	jle	L503
+	orl	$-1, %eax
+L484:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L508:
+	movl	-16(%ebp), %eax
+	jmp	L484
+L499:
+	movl	_smp_runq_len, %edx
+	movl	(%edx,%ebx,4), %eax
+	cmpl	-20(%ebp), %eax
+	jge	L495
+	movl	(%edx,%ebx,4), %edx
+	movl	%ebx, -16(%ebp)
+	movl	%edx, -20(%ebp)
+	jmp	L495
+	.balign 2
+	.def	_smp_runq_unlink;	.scl	3;	.type	32;	.endef
+_smp_runq_unlink:
+	pushl	%ebp
+	xorl	%eax, %eax
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$52, %esp
+	cmpl	_smp_ncpu, %eax
+	movl	$-1, -28(%ebp)
+	movl	$0, -16(%ebp)
+	jge	L529
+	movl	$0, -44(%ebp)
+	movl	$0, -48(%ebp)
+	movl	$0, -52(%ebp)
+L527:
+	movl	-52(%ebp), %eax
+	xorl	%ebx, %ebx
+	addl	_smp_runq_lock, %eax
+	pushl	%eax
+	call	_smp_lock
+	popl	%edi
+	movl	_smp_runq_len, %edx
+	movl	-16(%ebp), %ecx
+	movl	%eax, -20(%ebp)
+	movl	%edx, -32(%ebp)
+	movl	_smp_runq_head, %eax
+	movl	(%edx,%ecx,4), %esi
+	cmpl	%esi, %ebx
+	movl	(%eax,%ecx,4), %eax
+	movl	%eax, -24(%ebp)
+	jge	L515
+L519:
+	movl	-24(%ebp), %eax
+	movl	$8, %edx
+	addl	%ebx, %eax
+	movl	%edx, %ecx
+	cltd
+	idivl	%ecx
+	addl	-48(%ebp), %edx
+	movl	_smp_runq, %eax
+	movl	8(%ebp), %ecx
+	cmpl	%ecx, (%eax,%edx,4)
+	je	L533
+	incl	%ebx
+	cmpl	%esi, %ebx
+	jl	L519
+L515:
+	cmpl	$0, -28(%ebp)
+	js	L520
+	leal	-1(%esi), %eax
+	movl	%eax, -40(%ebp)
+	cmpl	%eax, %ebx
+	jge	L532
+	movl	_smp_runq, %edi
+L525:
+	movl	-24(%ebp), %edx
+	movl	$8, %ecx
+	addl	%ebx, %edx
+	incl	%ebx
+	movl	%edx, %eax
+	movl	%edx, -56(%ebp)
+	cltd
+	idivl	%ecx
+	movl	-56(%ebp), %eax
+	addl	-48(%ebp), %edx
+	incl	%eax
+	movl	%edx, -64(%ebp)
+	cltd
+	idivl	%ecx
+	movl	%edx, -60(%ebp)
+	movl	-64(%ebp), %ecx
+	addl	-48(%ebp), %edx
+	cmpl	-40(%ebp), %ebx
+	movl	(%edi,%edx,4), %eax
+	movl	%eax, (%edi,%ecx,4)
+	jl	L525
+L532:
+	movl	-16(%ebp), %edx
+	movl	-32(%ebp), %ecx
+	leal	-1(%esi), %eax
+	movl	%eax, (%ecx,%edx,4)
+L520:
+	movl	-44(%ebp), %eax
+	addl	_smp_runq_lock, %eax
+	pushl	-20(%ebp)
+	pushl	%eax
+	call	_smp_unlock
+	movl	-28(%ebp), %eax
+	popl	%ecx
+	testl	%eax, %eax
+	popl	%ebx
+	jns	L509
+	incl	-16(%ebp)
+	movl	-16(%ebp), %edx
+	addl	$4, -44(%ebp)
+	addl	$8, -48(%ebp)
+	addl	$4, -52(%ebp)
+	cmpl	_smp_ncpu, %edx
+	jl	L527
+L529:
+	orl	$-1, %eax
+L509:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L533:
+	movl	-16(%ebp), %eax
+	movl	%eax, -28(%ebp)
+	jmp	L515
+	.balign 2
+.globl _smp_thread_migrate
+	.def	_smp_thread_migrate;	.scl	2;	.type	32;	.endef
+_smp_thread_migrate:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	movl	12(%ebp), %esi
+	cmpl	$7, 8(%ebp)
+	ja	L536
+	imull	$60, 8(%ebp), %edi
+	cmpl	$0, _smp_thr(%edi)
+	jne	L535
+L536:
+	orl	$-1, %eax
+L534:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L535:
+	testl	%esi, %esi
+	js	L538
+	cmpl	_smp_ncpu, %esi
+	jl	L543
+L538:
+	movl	$-2, %eax
+	jmp	L534
+L543:
+	call	_smp_this_cpu
+	cmpl	%eax, %esi
+	je	L538
+	imull	$120, %esi, %edx
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%edx)
+	jne	L539
+	movl	$-3, %eax
+	jmp	L534
+L539:
+	pushl	8(%ebp)
+	call	_smp_runq_unlink
+	movl	%eax, %ebx
+	popl	%eax
+	testl	%ebx, %ebx
+	movl	$-4, %eax
+	js	L534
+	cmpl	%esi, %ebx
+	je	L544
+	pushl	8(%ebp)
+	pushl	%esi
+	movl	%esi, _smp_thr+8(%edi)
+	call	_smp_thread_push
+	popl	%edx
+	popl	%ecx
+	testl	%eax, %eax
+	jne	L545
+L542:
+	movl	%ebx, %eax
+	jmp	L534
+L545:
+	pushl	8(%ebp)
+	pushl	%ebx
+	movl	%ebx, _smp_thr+8(%edi)
+	call	_smp_thread_push
+	movl	$-5, %eax
+	jmp	L534
+L544:
+	pushl	8(%ebp)
+	pushl	%ebx
+	call	_smp_thread_push
+	jmp	L542
+	.balign 2
+	.def	_smp_thread_pop_tail;	.scl	3;	.type	32;	.endef
+_smp_thread_pop_tail:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%eax
+	pushl	%eax
+	movl	8(%ebp), %edi
+	testl	%edi, %edi
+	js	L550
+	cmpl	_smp_cap, %edi
+	jl	L551
+L550:
+	orl	$-1, %eax
+L546:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L551:
+	movl	_smp_runq_lock, %eax
+	leal	0(,%edi,4), %esi
+	addl	%esi, %eax
+	pushl	%eax
+	call	_smp_lock
+	movl	%eax, -16(%ebp)
+	movl	_smp_runq_len, %eax
+	movl	%eax, -20(%ebp)
+	movl	(%eax,%edi,4), %ecx
+	popl	%eax
+	testl	%ecx, %ecx
+	jne	L549
+	addl	_smp_runq_lock, %esi
+	pushl	-16(%ebp)
+	pushl	%esi
+	call	_smp_unlock
+	jmp	L550
+L549:
+	movl	_smp_runq_head, %eax
+	movl	$8, %edx
+	movl	%edx, %ebx
+	addl	_smp_runq_lock, %esi
+	movl	(%eax,%edi,4), %eax
+	leal	-1(%ecx,%eax), %eax
+	cltd
+	idivl	%ebx
+	movl	_smp_runq, %eax
+	leal	(%edx,%edi,8), %edx
+	movl	(%eax,%edx,4), %ebx
+	movl	-20(%ebp), %edx
+	leal	-1(%ecx), %eax
+	movl	%eax, (%edx,%edi,4)
+	pushl	-16(%ebp)
+	pushl	%esi
+	call	_smp_unlock
+	movl	%ebx, %eax
+	jmp	L546
+	.balign 2
+	.def	_smp_balance;	.scl	3;	.type	32;	.endef
+_smp_balance:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	xorl	%edi, %edi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	subl	$12, %esp
+	cmpl	_smp_ncpu, %edi
+	movl	$-1, -16(%ebp)
+	movl	$-1, -20(%ebp)
+	movl	$2147483647, -24(%ebp)
+	jge	L567
+	xorl	%esi, %esi
+L561:
+	call	_smp_this_cpu
+	cmpl	%eax, %ebx
+	je	L555
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%esi)
+	je	L555
+	movl	_smp_runq_len, %eax
+	movl	(%eax,%ebx,4), %eax
+	cmpl	%edi, %eax
+	jle	L559
+	movl	%eax, %edi
+	movl	%ebx, -16(%ebp)
+L559:
+	cmpl	-24(%ebp), %eax
+	jge	L555
+	movl	%eax, -24(%ebp)
+	movl	%ebx, -20(%ebp)
+L555:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L561
+L567:
+	cmpl	$0, -16(%ebp)
+	js	L568
+	cmpl	$0, -20(%ebp)
+	js	L568
+	movl	-20(%ebp), %eax
+	cmpl	%eax, -16(%ebp)
+	je	L568
+	subl	-24(%ebp), %edi
+	decl	%edi
+	jle	L568
+	pushl	-16(%ebp)
+	call	_smp_thread_pop_tail
+	popl	%esi
+	movl	%eax, %ebx
+	xorl	%eax, %eax
+	testl	%ebx, %ebx
+	js	L552
+	pushl	%ebx
+	pushl	-20(%ebp)
+	call	_smp_thread_push
+	popl	%edx
+	popl	%ecx
+	testl	%eax, %eax
+	jne	L569
+	imull	$60, %ebx, %eax
+	movl	-20(%ebp), %edx
+	movl	%edx, _smp_thr+8(%eax)
+	movl	_smp_bal_moved, %eax
+	incl	%eax
+	movl	%eax, _smp_bal_moved
+	movl	$1, %eax
+L552:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L569:
+	pushl	%ebx
+	pushl	-16(%ebp)
+	call	_smp_thread_push
+L568:
+	xorl	%eax, %eax
+	jmp	L552
+	.balign 2
+.globl _smp_balance_pass
+	.def	_smp_balance_pass;	.scl	2;	.type	32;	.endef
+_smp_balance_pass:
+	pushl	%ebp
+	movl	%esp, %ebp
+	popl	%ebp
+	jmp	_smp_balance
+	.balign 2
+.globl _smp_bkl_enter
+	.def	_smp_bkl_enter;	.scl	2;	.type	32;	.endef
+_smp_bkl_enter:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	call	_smp_this_cpu
+	movl	%eax, %esi
+	call	_io_load_eflags
+	movl	%eax, %edi
+	call	_io_cli
+	pushl	$1
+	pushl	$_smp_bkl_lock
+	call	_xchg32
+	popl	%ebx
+	popl	%edx
+	testl	%eax, %eax
+	jne	L578
+L572:
+	movl	8(%ebp), %eax
+	movl	%esi, _smp_bkl_owner
+	testl	%esi, %esi
+	movl	%eax, _smp_bkl_cls
+	js	L571
+	cmpl	_smp_cap, %esi
+	jge	L571
+	movl	_smp_bkl_efl, %eax
+	movl	%edi, (%eax,%esi,4)
+	movl	_smp_bkl_last_cls, %eax
+	movl	8(%ebp), %edx
+	movl	%edx, (%eax,%esi,4)
+L571:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L578:
+	movl	_smp_bkl_contend, %eax
+	incl	%eax
+	movl	%eax, _smp_bkl_contend
+	call	_smp_tsc
+	movl	%eax, %ebx
+L573:
+	pushl	$1
+	pushl	$_smp_bkl_lock
+	call	_xchg32
+	popl	%edx
+	popl	%ecx
+	testl	%eax, %eax
+	jne	L573
+	call	_smp_tsc
+	subl	%ebx, %eax
+	movl	%eax, %ebx
+	movl	_smp_bkl_hold_max, %eax
+	cmpl	%eax, %ebx
+	jbe	L572
+	movl	%ebx, _smp_bkl_hold_max
+	jmp	L572
+	.balign 2
+.globl _smp_bkl_leave
+	.def	_smp_bkl_leave;	.scl	2;	.type	32;	.endef
+_smp_bkl_leave:
+	pushl	%ebp
+	movl	%esp, %ebp
+	call	_smp_this_cpu
+	movl	%eax, %edx
+	testl	%eax, %eax
+	movl	$-1, _smp_bkl_owner
+	movl	$-1, _smp_bkl_cls
+	movl	$0, _smp_bkl_lock
+	js	L579
+	cmpl	_smp_cap, %eax
+	jge	L579
+	movl	_smp_bkl_efl, %eax
+	testb	$2, 1(%eax,%edx,4)
+	jne	L581
+L579:
+	popl	%ebp
+	ret
+L581:
+	popl	%ebp
+	jmp	_io_sti
+	.balign 2
+.globl _smp_bkl_enter_cls
+	.def	_smp_bkl_enter_cls;	.scl	2;	.type	32;	.endef
+_smp_bkl_enter_cls:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%ebx
+	movl	8(%ebp), %ebx
+	call	_smp_this_cpu
+	movl	%eax, %edx
+	testl	%eax, %eax
+	js	L583
+	cmpl	_smp_cap, %eax
+	jge	L583
+	movl	_smp_bkl_last_cls, %eax
+	movl	(%eax,%edx,4), %eax
+L584:
+	testl	%eax, %eax
+	js	L585
+	cmpl	%eax, %ebx
+	jle	L585
+	movl	_smp_bkl_order_bad, %eax
+	incl	%eax
+	movl	%eax, _smp_bkl_order_bad
+L585:
+	movl	%ebx, 8(%ebp)
+	popl	%ebx
+	popl	%ebp
+	jmp	_smp_bkl_enter
+L583:
+	movl	%ebx, %eax
+	jmp	L584
+	.balign 2
+.globl _smp_bkl_contend_count
+	.def	_smp_bkl_contend_count;	.scl	2;	.type	32;	.endef
+_smp_bkl_contend_count:
+	pushl	%ebp
+	movl	_smp_bkl_contend, %eax
+	movl	%esp, %ebp
+	popl	%ebp
+	ret
+	.balign 2
+.globl _smp_bkl_order_bad_count
+	.def	_smp_bkl_order_bad_count;	.scl	2;	.type	32;	.endef
+_smp_bkl_order_bad_count:
+	pushl	%ebp
+	movl	_smp_bkl_order_bad, %eax
+	movl	%esp, %ebp
+	popl	%ebp
+	ret
+	.balign 2
+.globl _smp_lock
+	.def	_smp_lock;	.scl	2;	.type	32;	.endef
+_smp_lock:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	movl	8(%ebp), %esi
+	call	_io_load_eflags
+	movl	%eax, %ebx
+	call	_io_cli
+L589:
+	pushl	$1
+	pushl	%esi
+	call	_xchg32
+	popl	%ecx
+	popl	%edx
+	testl	%eax, %eax
+	jne	L589
+	leal	-8(%ebp), %esp
+	andl	$512, %ebx
+	movl	%ebx, %eax
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+	.balign 2
+.globl _smp_unlock
+	.def	_smp_unlock;	.scl	2;	.type	32;	.endef
+_smp_unlock:
+	pushl	%ebp
+	movl	%esp, %ebp
+	movl	8(%ebp), %eax
+	movl	$0, (%eax)
+	cmpl	$0, 12(%ebp)
+	jne	L594
+	popl	%ebp
+	ret
+L594:
+	popl	%ebp
+	jmp	_io_sti
+	.balign 2
+	.def	_smp_fpu_worker;	.scl	3;	.type	32;	.endef
+_smp_fpu_worker:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	xorl	%esi, %esi
+	pushl	%ebx
+	movl	8(%ebp), %eax
+	movl	%eax, %edi
+	pushl	%eax
+	andl	$3903, %edi
+	call	_asm_fpu_setcw
+	xorl	%ebx, %ebx
+	popl	%ecx
+L601:
+	call	_asm_fpu_getcw
+	andl	$3903, %eax
+	cmpl	%edi, %eax
+	je	L600
+	incl	%ebx
+L600:
+	incl	%esi
+	call	_smp_thread_yield
+	cmpl	$1199, %esi
+	jbe	L601
+	call	_asm_fpu_getcw
+	andl	$3903, %eax
+	cmpl	%edi, %eax
+	je	L602
+	incl	%ebx
+L602:
+	sall	$16, %ebx
+	leal	-12(%ebp), %esp
+	orl	%eax, %ebx
+	movl	%ebx, %eax
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+	.data
+LC3:
+	.ascii "SMP: fpu ok=\0"
+	.text
+	.balign 2
+	.def	_smp_fpu_test;	.scl	3;	.type	32;	.endef
+_smp_fpu_test:
+	pushl	%ebp
+	xorl	%eax, %eax
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	subl	$12, %esp
+	cmpl	_smp_ncpu, %eax
+	movl	$-1, -16(%ebp)
+	movl	$0, -20(%ebp)
+	jge	L607
+	xorl	%esi, %esi
+L611:
+	call	_smp_this_cpu
+	cmpl	%eax, %ebx
+	je	L608
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%esi)
+	jne	L627
+L608:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L611
+L607:
+	cmpl	$0, -16(%ebp)
+	js	L629
+	pushl	$1
+	pushl	8(%ebp)
+	pushl	$0
+	pushl	$895
+	pushl	$_smp_fpu_worker
+	pushl	-16(%ebp)
+	call	_smp_thread_create_p
+	pushl	$1
+	pushl	8(%ebp)
+	pushl	$0
+	movl	%eax, %edi
+	pushl	$1919
+	pushl	$_smp_fpu_worker
+	pushl	-16(%ebp)
+	call	_smp_thread_create_p
+	addl	$48, %esp
+	movl	%eax, %ebx
+	testl	%edi, %edi
+	js	L615
+	testl	%eax, %eax
+	js	L630
+	xorl	%esi, %esi
+L622:
+	imull	$60, %edi, %eax
+	cmpl	$3, _smp_thr+4(%eax)
+	je	L631
+L621:
+	pushl	$50
+	incl	%esi
+	call	_smp_udelay
+	cmpl	$39999, %esi
+	popl	%eax
+	jle	L622
+L618:
+	imull	$60, %ebx, %eax
+	imull	$60, %edi, %edx
+	movl	_smp_thr+56(%eax), %eax
+	movl	_smp_thr+56(%edx), %esi
+	movl	%eax, -24(%ebp)
+	cmpl	$3, _smp_thr+4(%edx)
+	je	L632
+L623:
+	imull	$60, %ebx, %eax
+	cmpl	$3, _smp_thr+4(%eax)
+	je	L633
+L624:
+	pushl	-20(%ebp)
+	pushl	$46
+	call	_smp_dw
+	pushl	%esi
+	imull	$60, %edi, %esi
+	imull	$60, %ebx, %ebx
+	pushl	$47
+	call	_smp_dw
+	pushl	-24(%ebp)
+	pushl	$48
+	call	_smp_dw
+	pushl	-20(%ebp)
+	pushl	$LC3
+	call	_smp_logval
+	addl	$32, %esp
+	pushl	$32768
+	pushl	_smp_thr+36(%esi)
+	pushl	8(%ebp)
+	call	_memman_free_4k
+	pushl	$32768
+	pushl	_smp_thr+36(%ebx)
+	pushl	8(%ebp)
+	call	_memman_free_4k
+	movl	$0, _smp_thr(%esi)
+	movl	$0, _smp_thr(%ebx)
+L605:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L633:
+	movl	-24(%ebp), %eax
+	shrl	$16, %eax
+	testl	%eax, %eax
+	jne	L624
+	incl	-20(%ebp)
+	jmp	L624
+L632:
+	movl	%esi, %eax
+	shrl	$16, %eax
+	testl	%eax, %eax
+	jne	L623
+	movl	$1, -20(%ebp)
+	jmp	L623
+L631:
+	imull	$60, %ebx, %eax
+	cmpl	$3, _smp_thr+4(%eax)
+	jne	L621
+	jmp	L618
+L630:
+	imull	$60, %edi, %eax
+	movl	$0, _smp_thr(%eax)
+L615:
+	testl	%ebx, %ebx
+	js	L616
+	imull	$60, %ebx, %eax
+	movl	$0, _smp_thr(%eax)
+L616:
+	pushl	$-2
+L628:
+	pushl	$46
+	call	_smp_dw
+	jmp	L605
+L629:
+	pushl	$-1
+	jmp	L628
+L627:
+	movl	%ebx, -16(%ebp)
+	jmp	L607
+	.data
+LC4:
+	.ascii "SMP: thr done=\0"
+	.text
+	.balign 2
+	.def	_smp_thread_test;	.scl	3;	.type	32;	.endef
+_smp_thread_test:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	subl	$48, %esp
+	movl	_smp_online, %ecx
+	movl	16(%ebp), %edi
+	movl	$0, -48(%ebp)
+	leal	-1(%ecx,%edi), %edx
+	movl	%edx, %eax
+	xorl	%edx, %edx
+	divl	%ecx
+	cmpl	$0, _smp_ncpu
+	movl	%eax, -56(%ebp)
+	jle	L636
+	movl	$0, -60(%ebp)
+L644:
+	call	_smp_this_cpu
+	cmpl	%eax, %ebx
+	je	L637
+	movl	_smp_cpu, %eax
+	movl	-60(%ebp), %edx
+	cmpl	$0, 8(%eax,%edx)
+	je	L637
+	movl	-48(%ebp), %esi
+	movl	-56(%ebp), %edx
+	incl	%esi
+	imull	%esi, %edx
+	cmpl	%edi, %edx
+	jae	L636
+	movl	%edi, %eax
+	subl	%edx, %eax
+	pushl	8(%ebp)
+	cmpl	-56(%ebp), %eax
+	jbe	L642
+	movl	-56(%ebp), %eax
+L642:
+	pushl	%eax
+	movl	12(%ebp), %eax
+	addl	%edx, %eax
+	pushl	%eax
+	pushl	$_smp_sum_bytes
+	pushl	%ebx
+	call	_smp_thread_create
+	addl	$20, %esp
+	movl	-48(%ebp), %edx
+	testl	%eax, %eax
+	movl	%eax, -44(%ebp,%edx,4)
+	js	L636
+	movl	%esi, -48(%ebp)
+L637:
+	incl	%ebx
+	addl	$120, -60(%ebp)
+	cmpl	_smp_ncpu, %ebx
+	jl	L644
+L636:
+	cmpl	$0, -48(%ebp)
+	je	L634
+	xorl	%esi, %esi
+L657:
+	xorl	%ebx, %ebx
+	movl	-48(%ebp), %eax
+	movl	$0, -52(%ebp)
+	cmpl	%eax, %ebx
+	jge	L669
+L655:
+	imull	$60, -44(%ebp,%ebx,4), %eax
+	cmpl	$3, _smp_thr+4(%eax)
+	je	L672
+L652:
+	incl	%ebx
+	cmpl	-48(%ebp), %ebx
+	jl	L655
+L669:
+	movl	-48(%ebp), %edx
+	cmpl	%edx, -52(%ebp)
+	je	L647
+	pushl	$50
+	incl	%esi
+	call	_smp_udelay
+	cmpl	$19999, %esi
+	popl	%eax
+	jle	L657
+L647:
+	movl	%edi, %eax
+	cmpl	-56(%ebp), %edi
+	jbe	L659
+	movl	-56(%ebp), %eax
+L659:
+	pushl	%eax
+	pushl	12(%ebp)
+	call	_smp_sum_bytes
+	popl	%ecx
+	movl	%eax, %esi
+	popl	%ebx
+	movl	-48(%ebp), %eax
+	incl	%eax
+	imull	-56(%ebp), %eax
+	cmpl	%edi, %eax
+	jb	L673
+L660:
+	xorl	%ebx, %ebx
+	cmpl	-48(%ebp), %ebx
+	jl	L665
+L671:
+	pushl	-52(%ebp)
+	pushl	$29
+	call	_smp_dw
+	pushl	%esi
+	pushl	$30
+	call	_smp_dw
+	pushl	20(%ebp)
+	pushl	$31
+	call	_smp_dw
+	pushl	-52(%ebp)
+	pushl	$LC4
+	call	_smp_logval
+L634:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L665:
+	imull	$60, -44(%ebp,%ebx,4), %eax
+	pushl	$32768
+	pushl	_smp_thr+36(%eax)
+	pushl	8(%ebp)
+	addl	_smp_thr+56(%eax), %esi
+	call	_memman_free_4k
+	imull	$60, -44(%ebp,%ebx,4), %eax
+	incl	%ebx
+	addl	$12, %esp
+	movl	$0, _smp_thr(%eax)
+	cmpl	-48(%ebp), %ebx
+	jl	L665
+	jmp	L671
+L673:
+	subl	%eax, %edi
+	addl	12(%ebp), %eax
+	pushl	%edi
+	pushl	%eax
+	call	_smp_sum_bytes
+	addl	%eax, %esi
+	popl	%eax
+	popl	%edx
+	jmp	L660
+L672:
+	incl	-52(%ebp)
+	jmp	L652
+	.balign 2
+	.def	_smp_lock_worker;	.scl	3;	.type	32;	.endef
+_smp_lock_worker:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	movl	8(%ebp), %esi
+	cmpl	%esi, %ebx
+	jge	L681
+	movl	%esi, %ebx
+L679:
+	pushl	$3
+	call	_smp_bkl_enter
+	movl	_smp_lock_cnt, %eax
+	incl	%eax
+	movl	%eax, _smp_lock_cnt
+	call	_smp_bkl_leave
+	decl	%ebx
+	popl	%eax
+	jne	L679
+	movl	%esi, %ebx
+L681:
+	leal	-8(%ebp), %esp
+	movl	%ebx, %eax
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+	.data
+LC5:
+	.ascii "SMP: lock val=\0"
+	.text
+	.balign 2
+	.def	_smp_lock_test;	.scl	3;	.type	32;	.endef
+_smp_lock_test:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	subl	$36, %esp
+	cmpl	_smp_ncpu, %ebx
+	movl	$0, -48(%ebp)
+	movl	$0, _smp_lock_cnt
+	jge	L684
+	xorl	%esi, %esi
+L690:
+	call	_smp_this_cpu
+	cmpl	%eax, %ebx
+	je	L685
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%esi)
+	jne	L721
+L685:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L690
+L684:
+	cmpl	$0, 12(%ebp)
+	jle	L715
+	movl	12(%ebp), %ebx
+L695:
+	pushl	$3
+	call	_smp_bkl_enter
+	movl	_smp_lock_cnt, %eax
+	incl	%eax
+	movl	%eax, _smp_lock_cnt
+	call	_smp_bkl_leave
+	decl	%ebx
+	popl	%eax
+	jne	L695
+L715:
+	xorl	%edi, %edi
+L707:
+	xorl	%ebx, %ebx
+	xorl	%esi, %esi
+	cmpl	-48(%ebp), %ebx
+	jge	L718
+L705:
+	imull	$60, -44(%ebp,%ebx,4), %eax
+	cmpl	$3, _smp_thr+4(%eax)
+	je	L722
+L702:
+	incl	%ebx
+	cmpl	-48(%ebp), %ebx
+	jl	L705
+L718:
+	cmpl	-48(%ebp), %esi
+	je	L697
+	pushl	$50
+	incl	%edi
+	call	_smp_udelay
+	cmpl	$39999, %edi
+	popl	%eax
+	jle	L707
+L697:
+	pushl	%esi
+	xorl	%ebx, %ebx
+	pushl	$96
+	call	_smp_dw
+	movl	_smp_lock_cnt, %eax
+	pushl	%eax
+	pushl	$97
+	call	_smp_dw
+	movl	-48(%ebp), %eax
+	incl	%eax
+	imull	12(%ebp), %eax
+	pushl	%eax
+	pushl	$98
+	call	_smp_dw
+	movl	_smp_bkl_contend, %eax
+	pushl	%eax
+	pushl	$99
+	call	_smp_dw
+	movl	_smp_bkl_order_bad, %eax
+	addl	$32, %esp
+	pushl	%eax
+	pushl	$100
+	call	_smp_dw
+	movl	_smp_lock_cnt, %eax
+	pushl	%eax
+	pushl	$LC5
+	call	_smp_logval
+	addl	$16, %esp
+	cmpl	-48(%ebp), %ebx
+	jl	L712
+L720:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L712:
+	imull	$60, -44(%ebp,%ebx,4), %eax
+	pushl	$32768
+	pushl	_smp_thr+36(%eax)
+	pushl	8(%ebp)
+	call	_memman_free_4k
+	addl	$12, %esp
+	imull	$60, -44(%ebp,%ebx,4), %eax
+	incl	%ebx
+	movl	$0, _smp_thr(%eax)
+	cmpl	-48(%ebp), %ebx
+	jl	L712
+	jmp	L720
+L722:
+	incl	%esi
+	jmp	L702
+L721:
+	pushl	8(%ebp)
+	pushl	$0
+	pushl	12(%ebp)
+	pushl	$_smp_lock_worker
+	pushl	%ebx
+	call	_smp_thread_create
+	addl	$20, %esp
+	movl	-48(%ebp), %edx
+	testl	%eax, %eax
+	movl	%eax, -44(%ebp,%edx,4)
+	js	L684
+	incl	%edx
+	movl	%edx, -48(%ebp)
+	jmp	L685
+	.balign 2
+	.def	_smp_steal_test;	.scl	3;	.type	32;	.endef
+_smp_steal_test:
+	pushl	%ebp
+	xorl	%eax, %eax
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	subl	$52, %esp
+	cmpl	_smp_ncpu, %eax
+	movl	$0, -48(%ebp)
+	movl	$0, -52(%ebp)
+	movl	$-1, -56(%ebp)
+	movl	$0, -60(%ebp)
+	movl	$0, -64(%ebp)
+	jge	L725
+	xorl	%esi, %esi
+L729:
+	call	_smp_this_cpu
+	cmpl	%eax, %ebx
+	je	L726
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%esi)
+	jne	L766
+L726:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L729
+L725:
+	cmpl	$0, -56(%ebp)
+	js	L723
+	movl	16(%ebp), %esi
+	shrl	$2, %esi
+	andl	$-4, %esi
+	testl	%esi, %esi
+	je	L723
+	xorl	%ebx, %ebx
+	xorl	%edi, %edi
+L739:
+	pushl	8(%ebp)
+	movl	%esi, %eax
+	cmpl	$3, %ebx
+	je	L767
+L737:
+	pushl	%eax
+	movl	12(%ebp), %eax
+	addl	%edi, %eax
+	pushl	%eax
+	pushl	$_smp_sum_bytes
+	pushl	-56(%ebp)
+	call	_smp_thread_create
+	addl	$20, %esp
+	movl	-48(%ebp), %edx
+	testl	%eax, %eax
+	movl	%eax, -44(%ebp,%edx,4)
+	js	L733
+	incl	%edx
+	incl	%ebx
+	addl	%esi, %edi
+	movl	%edx, -48(%ebp)
+	cmpl	$3, %ebx
+	jle	L739
+L733:
+	movl	-48(%ebp), %eax
+	xorl	%esi, %esi
+	cmpl	%eax, -52(%ebp)
+	jge	L741
+L752:
+	xorl	%ebx, %ebx
+	movl	-48(%ebp), %edx
+	movl	$0, -52(%ebp)
+	cmpl	%edx, %ebx
+	jge	L742
+L750:
+	imull	$60, -44(%ebp,%ebx,4), %eax
+	cmpl	$3, _smp_thr+4(%eax)
+	je	L768
+L747:
+	incl	%ebx
+	cmpl	-48(%ebp), %ebx
+	jl	L750
+	movl	-48(%ebp), %eax
+	cmpl	%eax, -52(%ebp)
+	jl	L769
+L742:
+	incl	%esi
+	cmpl	$19999, %esi
+	jg	L741
+	movl	-48(%ebp), %edx
+	cmpl	%edx, -52(%ebp)
+	jl	L752
+L741:
+	xorl	%ebx, %ebx
+	cmpl	-48(%ebp), %ebx
+	jge	L765
+L758:
+	imull	$60, -44(%ebp,%ebx,4), %edx
+	movl	_smp_thr+56(%edx), %eax
+	movl	_smp_thr+12(%edx), %ecx
+	addl	%eax, -60(%ebp)
+	cmpl	$30, %ecx
+	ja	L757
+	movl	$1, %eax
+	sall	%cl, %eax
+	orl	%eax, -64(%ebp)
+L757:
+	pushl	$32768
+	pushl	_smp_thr+36(%edx)
+	pushl	8(%ebp)
+	call	_memman_free_4k
+	addl	$12, %esp
+	imull	$60, -44(%ebp,%ebx,4), %eax
+	incl	%ebx
+	movl	$0, _smp_thr(%eax)
+	cmpl	-48(%ebp), %ebx
+	jl	L758
+L765:
+	pushl	-52(%ebp)
+	pushl	$101
+	call	_smp_dw
+	pushl	-60(%ebp)
+	pushl	$102
+	call	_smp_dw
+	pushl	20(%ebp)
+	pushl	$103
+	call	_smp_dw
+	movl	_smp_runq_steal, %eax
+	pushl	%eax
+	pushl	$104
+	call	_smp_dw
+	addl	$32, %esp
+	pushl	-64(%ebp)
+	pushl	$105
+	call	_smp_dw
+L723:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L769:
+	pushl	$50
+	call	_smp_udelay
+	popl	%eax
+	jmp	L742
+L768:
+	incl	-52(%ebp)
+	jmp	L747
+L767:
+	movl	16(%ebp), %eax
+	subl	%edi, %eax
+	jmp	L737
+L766:
+	movl	%ebx, -56(%ebp)
+	jmp	L725
+	.balign 2
+	.def	_smp_pr_worker;	.scl	3;	.type	32;	.endef
+_smp_pr_worker:
+	pushl	%ebp
+	movl	_smp_pr_stop, %eax
+	movl	%esp, %ebp
+	testl	%eax, %eax
+	movl	8(%ebp), %ecx
+	jne	L776
+L774:
+	movl	$_smp_pr_cnt, %eax
+	movl	(%eax,%ecx,4), %edx
+	incl	%edx
+	movl	%edx, (%eax,%ecx,4)
+	movl	_smp_pr_stop, %eax
+	testl	%eax, %eax
+	je	L774
+L776:
+	movl	_smp_pr_cnt(,%ecx,4), %eax
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_smp_preempt_test;	.scl	3;	.type	32;	.endef
+_smp_preempt_test:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	orl	$-1, %edi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	subl	$16, %esp
+	cmpl	_smp_ncpu, %ebx
+	movl	$0, -24(%ebp)
+	jge	L779
+	xorl	%esi, %esi
+L783:
+	call	_smp_this_cpu
+	cmpl	%eax, %ebx
+	je	L780
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%esi)
+	jne	L809
+L780:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L783
+L779:
+	testl	%edi, %edi
+	js	L777
+	pushl	8(%ebp)
+	pushl	$0
+	pushl	$0
+	pushl	$_smp_pr_worker
+	pushl	%edi
+	movl	$0, _smp_pr_cnt
+	movl	$0, _smp_pr_cnt+4
+	movl	$0, _smp_pr_stop
+	call	_smp_thread_create
+	pushl	8(%ebp)
+	pushl	$0
+	movl	%eax, -20(%ebp)
+	pushl	$1
+	pushl	$_smp_pr_worker
+	pushl	%edi
+	call	_smp_thread_create
+	addl	$40, %esp
+	cmpl	$0, -20(%ebp)
+	movl	%eax, -16(%ebp)
+	js	L777
+	testl	%eax, %eax
+	js	L777
+	movl	$1, _smp_preempt_on
+	xorl	%ebx, %ebx
+L792:
+	movl	_smp_pr_cnt, %esi
+	movl	_smp_pr_cnt+4, %eax
+	movl	%eax, -28(%ebp)
+	cmpl	$2000, %esi
+	jbe	L791
+	cmpl	$2000, %eax
+	jbe	L791
+	movl	_smp_preempt_slices, %eax
+	cmpl	$2, %eax
+	ja	L810
+L791:
+	pushl	$50
+	incl	%ebx
+	call	_smp_udelay
+	cmpl	$3999, %ebx
+	popl	%eax
+	jle	L792
+L788:
+	imull	$120, %edi, %edx
+	movl	_smp_cpu, %eax
+	xorl	%ebx, %ebx
+	movl	96(%eax,%edx), %edi
+	movl	$1, _smp_pr_stop
+L798:
+	imull	$60, -20(%ebp), %eax
+	cmpl	$3, _smp_thr+4(%eax)
+	je	L811
+L797:
+	pushl	$50
+	incl	%ebx
+	call	_smp_udelay
+	cmpl	$19999, %ebx
+	popl	%ecx
+	jle	L798
+L794:
+	pushl	-24(%ebp)
+	pushl	$109
+	movl	$1, %ebx
+	movl	$0, _smp_preempt_on
+	call	_smp_dw
+	pushl	%esi
+	pushl	$110
+	xorl	%esi, %esi
+	call	_smp_dw
+	pushl	-28(%ebp)
+	pushl	$111
+	call	_smp_dw
+	pushl	%edi
+	pushl	$112
+	call	_smp_dw
+	movl	_smp_preempt_slices, %eax
+	addl	$32, %esp
+	pushl	%eax
+	pushl	$113
+	call	_smp_dw
+	popl	%eax
+	popl	%edx
+L804:
+	leal	-20(%ebp), %edi
+	imull	$60, (%edi,%esi), %eax
+	cmpl	$3, _smp_thr+4(%eax)
+	je	L812
+L801:
+	addl	$4, %esi
+	decl	%ebx
+	jns	L804
+L777:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L812:
+	pushl	$32768
+	pushl	_smp_thr+36(%eax)
+	pushl	8(%ebp)
+	call	_memman_free_4k
+	addl	$12, %esp
+	imull	$60, (%edi,%esi), %eax
+	movl	$0, _smp_thr(%eax)
+	jmp	L801
+L811:
+	imull	$60, -16(%ebp), %eax
+	cmpl	$3, _smp_thr+4(%eax)
+	jne	L797
+	jmp	L794
+L810:
+	movl	$1, -24(%ebp)
+	jmp	L788
+L809:
+	movl	%ebx, %edi
+	jmp	L779
+	.balign 2
+	.def	_smp_pio_worker;	.scl	3;	.type	32;	.endef
+_smp_pio_worker:
+	pushl	%ebp
+	movl	_smp_pio_stop, %eax
+	movl	%esp, %ebp
+	testl	%eax, %eax
+	movl	8(%ebp), %ecx
+	jne	L819
+L817:
+	movl	$_smp_pio_cnt, %eax
+	movl	(%eax,%ecx,4), %edx
+	incl	%edx
+	movl	%edx, (%eax,%ecx,4)
+	movl	_smp_pio_stop, %eax
+	testl	%eax, %eax
+	je	L817
+L819:
+	movl	_smp_pio_cnt(,%ecx,4), %eax
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_smp_prio_test;	.scl	3;	.type	32;	.endef
+_smp_prio_test:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	xorl	%esi, %esi
+	pushl	%ebx
+	subl	$12, %esp
+	cmpl	_smp_ncpu, %esi
+	movl	$-1, -16(%ebp)
+	movl	$0, -24(%ebp)
+	jge	L822
+	xorl	%ebx, %ebx
+L826:
+	call	_smp_this_cpu
+	cmpl	%eax, %esi
+	je	L823
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%ebx)
+	jne	L855
+L823:
+	incl	%esi
+	addl	$120, %ebx
+	cmpl	_smp_ncpu, %esi
+	jl	L826
+L822:
+	cmpl	$0, -16(%ebp)
+	js	L820
+	pushl	$0
+	pushl	8(%ebp)
+	pushl	$0
+	pushl	$0
+	pushl	$_smp_pio_worker
+	pushl	-16(%ebp)
+	movl	$0, _smp_pio_cnt
+	movl	$0, _smp_pio_cnt+4
+	movl	$0, _smp_pio_stop
+	movl	$1, _smp_steal_off
+	call	_smp_thread_create_p
+	pushl	$2
+	pushl	8(%ebp)
+	pushl	$0
+	movl	%eax, -20(%ebp)
+	pushl	$1
+	pushl	$_smp_pio_worker
+	pushl	-16(%ebp)
+	call	_smp_thread_create_p
+	addl	$48, %esp
+	movl	%eax, %edi
+	cmpl	$0, -20(%ebp)
+	js	L829
+	testl	%eax, %eax
+	js	L829
+	movl	$1, _smp_preempt_on
+	xorl	%esi, %esi
+L835:
+	imull	$60, -20(%ebp), %eax
+	movl	_smp_thr+28(%eax), %ebx
+	imull	$60, %edi, %eax
+	movl	_smp_thr+28(%eax), %edx
+	leal	(%edx,%ebx), %eax
+	cmpl	$11, %eax
+	jbe	L834
+	cmpl	$2, %ebx
+	ja	L831
+L834:
+	pushl	$50
+	incl	%esi
+	call	_smp_udelay
+	cmpl	$7999, %esi
+	popl	%eax
+	jle	L835
+L831:
+	movl	$1, _smp_pio_stop
+	xorl	%esi, %esi
+L841:
+	imull	$60, -20(%ebp), %eax
+	cmpl	$3, _smp_thr+4(%eax)
+	je	L856
+L840:
+	pushl	$50
+	incl	%esi
+	call	_smp_udelay
+	cmpl	$19999, %esi
+	popl	%eax
+	jle	L841
+L837:
+	imull	$60, -20(%ebp), %eax
+	movl	$0, _smp_preempt_on
+	movl	_smp_thr+28(%eax), %ebx
+	imull	$60, %edi, %eax
+	movl	$0, _smp_steal_off
+	movl	_smp_thr+28(%eax), %esi
+	cmpl	$1, %ebx
+	jbe	L842
+	leal	(%ebx,%ebx), %eax
+	cmpl	%eax, %esi
+	jb	L842
+	movl	$1, -24(%ebp)
+L842:
+	movl	_smp_pio_cnt+4, %eax
+	decl	%eax
+	jle	L843
+	movl	_smp_pio_cnt, %eax
+	movl	_smp_pio_cnt+4, %edx
+	addl	%eax, %eax
+	cmpl	%eax, %edx
+	jl	L843
+	movl	$1, -24(%ebp)
+L843:
+	pushl	-24(%ebp)
+	pushl	$114
+	call	_smp_dw
+	pushl	%esi
+	pushl	$115
+	call	_smp_dw
+	pushl	%ebx
+	pushl	$116
+	call	_smp_dw
+	movl	_smp_pio_cnt, %eax
+	pushl	%eax
+	pushl	$39
+	call	_smp_dw
+	movl	_smp_pio_cnt+4, %eax
+	addl	$32, %esp
+	imull	$60, %edi, %ebx
+	pushl	%eax
+	pushl	$40
+	call	_smp_dw
+	imull	$60, -20(%ebp), %esi
+	pushl	_smp_thr+12(%esi)
+	pushl	$41
+	call	_smp_dw
+	pushl	_smp_thr+12(%ebx)
+	pushl	$42
+	call	_smp_dw
+	pushl	_smp_thr+4(%ebx)
+	pushl	$43
+	call	_smp_dw
+	addl	$32, %esp
+	pushl	_smp_thr+4(%esi)
+	pushl	$44
+	xorl	%esi, %esi
+	call	_smp_dw
+	pushl	-16(%ebp)
+	pushl	$45
+	call	_smp_dw
+	addl	$16, %esp
+L850:
+	imull	$60, -20(%ebp), %ebx
+	cmpl	$3, _smp_thr+4(%ebx)
+	je	L857
+L848:
+	imull	$60, %edi, %ebx
+	cmpl	$3, _smp_thr+4(%ebx)
+	je	L858
+L846:
+	incl	%esi
+	cmpl	$1, %esi
+	jle	L850
+L820:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L858:
+	cmpl	$1, %esi
+	jne	L846
+	pushl	$32768
+	pushl	_smp_thr+36(%ebx)
+	pushl	8(%ebp)
+	call	_memman_free_4k
+	addl	$12, %esp
+	movl	$0, _smp_thr(%ebx)
+	jmp	L846
+L857:
+	testl	%esi, %esi
+	jne	L848
+	pushl	$32768
+	pushl	_smp_thr+36(%ebx)
+	pushl	8(%ebp)
+	call	_memman_free_4k
+	addl	$12, %esp
+	movl	$0, _smp_thr(%ebx)
+	jmp	L848
+L856:
+	imull	$60, %edi, %eax
+	cmpl	$3, _smp_thr+4(%eax)
+	jne	L840
+	jmp	L837
+L829:
+	movl	$1, _smp_pio_stop
+	movl	$0, _smp_steal_off
+	jmp	L820
+L855:
+	movl	%esi, -16(%ebp)
+	jmp	L822
+	.balign 2
+	.def	_smp_bal_worker;	.scl	3;	.type	32;	.endef
+_smp_bal_worker:
+	pushl	%ebp
+	movl	_smp_bal_stop, %eax
+	movl	%esp, %ebp
+	testl	%eax, %eax
+	movl	8(%ebp), %ecx
+	jne	L865
+L863:
+	movl	$_smp_bal_cnt, %eax
+	movl	(%eax,%ecx,4), %edx
+	incl	%edx
+	movl	%edx, (%eax,%ecx,4)
+	movl	_smp_bal_stop, %eax
+	testl	%eax, %eax
+	je	L863
+L865:
+	movl	_smp_bal_cnt(,%ecx,4), %eax
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_smp_runq_max;	.scl	3;	.type	32;	.endef
+_smp_runq_max:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	xorl	%esi, %esi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	cmpl	_smp_ncpu, %esi
+	jge	L876
+	xorl	%edi, %edi
+L874:
+	call	_smp_this_cpu
+	cmpl	%eax, %ebx
+	je	L869
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%edi)
+	je	L869
+	movl	_smp_runq_len, %eax
+	movl	(%eax,%ebx,4), %eax
+	cmpl	%esi, %eax
+	jle	L869
+	movl	%eax, %esi
+L869:
+	incl	%ebx
+	addl	$120, %edi
+	cmpl	_smp_ncpu, %ebx
+	jl	L874
+L876:
+	popl	%ebx
+	movl	%esi, %eax
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_smp_bal_test;	.scl	3;	.type	32;	.endef
+_smp_bal_test:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	xorl	%edi, %edi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	subl	$32, %esp
+	cmpl	_smp_ncpu, %ebx
+	movl	$-1, -32(%ebp)
+	movl	$0, _smp_bal_moved
+	jge	L879
+	xorl	%esi, %esi
+L883:
+	call	_smp_this_cpu
+	cmpl	%eax, %ebx
+	je	L880
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%esi)
+	jne	L930
+L880:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L883
+L879:
+	cmpl	$0, -32(%ebp)
+	js	L931
+	xorl	%ebx, %ebx
+	cmpl	_smp_ncpu, %ebx
+	jge	L886
+	xorl	%esi, %esi
+L890:
+	call	_smp_this_cpu
+	cmpl	%eax, %ebx
+	je	L887
+	cmpl	-32(%ebp), %ebx
+	je	L887
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%esi)
+	jne	L886
+L887:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L890
+L886:
+	cmpl	_smp_ncpu, %ebx
+	jge	L931
+	xorl	%ebx, %ebx
+L896:
+	movl	$0, _smp_bal_cnt(,%ebx,4)
+	incl	%ebx
+	cmpl	$3, %ebx
+	jle	L896
+	movl	$0, _smp_bal_stop
+	xorl	%ebx, %ebx
+	movl	$1, _smp_push_quiet
+L902:
+	pushl	$1
+	pushl	8(%ebp)
+	pushl	$0
+	pushl	%ebx
+	pushl	$_smp_bal_worker
+	pushl	-32(%ebp)
+	call	_smp_thread_create_p
+	addl	$24, %esp
+	testl	%eax, %eax
+	movl	%eax, -28(%ebp,%edi,4)
+	js	L898
+	incl	%ebx
+	incl	%edi
+	cmpl	$3, %ebx
+	jle	L902
+L898:
+	movl	$0, _smp_push_quiet
+	xorl	%esi, %esi
+	call	_smp_runq_max
+	movl	%eax, -36(%ebp)
+	call	_smp_balance
+	movl	%eax, -44(%ebp)
+	call	_smp_runq_max
+	movl	$1, _smp_bal_stop
+	movl	%eax, -40(%ebp)
+L914:
+	xorl	%ebx, %ebx
+	xorl	%edx, %edx
+	cmpl	%edi, %ebx
+	jge	L928
+L912:
+	imull	$60, -28(%ebp,%ebx,4), %eax
+	cmpl	$3, _smp_thr+4(%eax)
+	je	L933
+L909:
+	incl	%ebx
+	cmpl	%edi, %ebx
+	jl	L912
+L928:
+	cmpl	%edi, %edx
+	je	L904
+	pushl	$50
+	incl	%esi
+	call	_smp_udelay
+	cmpl	$19999, %esi
+	popl	%eax
+	jle	L914
+L904:
+	pushl	-44(%ebp)
+	pushl	$121
+	xorl	%ebx, %ebx
+	call	_smp_dw
+	pushl	-36(%ebp)
+	pushl	$122
+	call	_smp_dw
+	pushl	-40(%ebp)
+	pushl	$123
+	call	_smp_dw
+	addl	$24, %esp
+	cmpl	%edi, %ebx
+	jge	L877
+L920:
+	imull	$60, -28(%ebp,%ebx,4), %eax
+	cmpl	$3, _smp_thr+4(%eax)
+	je	L934
+L917:
+	incl	%ebx
+	cmpl	%edi, %ebx
+	jl	L920
+L877:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L934:
+	pushl	$32768
+	pushl	_smp_thr+36(%eax)
+	pushl	8(%ebp)
+	call	_memman_free_4k
+	addl	$12, %esp
+	imull	$60, -28(%ebp,%ebx,4), %eax
+	movl	$0, _smp_thr(%eax)
+	jmp	L917
+L933:
+	incl	%edx
+	jmp	L909
+L931:
+	pushl	$-1
+	pushl	$121
+	call	_smp_dw
+	jmp	L877
+L930:
+	movl	%ebx, -32(%ebp)
+	jmp	L879
+	.balign 2
+	.def	_smp_mig_worker;	.scl	3;	.type	32;	.endef
+_smp_mig_worker:
+	pushl	%ebp
+	movl	_smp_mig_stop, %eax
+	movl	%esp, %ebp
+	testl	%eax, %eax
+	jne	L941
+L939:
+	movl	_smp_mig_cnt, %eax
+	incl	%eax
+	movl	%eax, _smp_mig_cnt
+	movl	_smp_mig_stop, %eax
+	testl	%eax, %eax
+	je	L939
+L941:
+	movl	_smp_mig_cnt, %eax
+	popl	%ebp
+	ret
+	.balign 2
+	.def	_smp_migrate_test;	.scl	3;	.type	32;	.endef
+_smp_migrate_test:
+	pushl	%ebp
+	xorl	%eax, %eax
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	subl	$24, %esp
+	cmpl	_smp_ncpu, %eax
+	movl	$-1, -16(%ebp)
+	movl	$-1, -20(%ebp)
+	movl	$0, -28(%ebp)
+	jge	L972
+	xorl	%esi, %esi
+L952:
+	call	_smp_this_cpu
+	cmpl	%eax, %ebx
+	je	L945
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%esi)
+	je	L945
+	cmpl	$0, -16(%ebp)
+	js	L975
+	cmpl	$0, -20(%ebp)
+	js	L976
+L945:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L952
+L972:
+	cmpl	$0, -16(%ebp)
+	js	L954
+	cmpl	$0, -20(%ebp)
+	js	L954
+	pushl	$1
+	pushl	8(%ebp)
+	pushl	$0
+	pushl	$0
+	pushl	$_smp_mig_worker
+	pushl	-16(%ebp)
+	movl	$0, _smp_mig_cnt
+	movl	$0, _smp_mig_stop
+	movl	$1, _smp_steal_off
+	movl	$1, _smp_push_quiet
+	call	_smp_thread_create_p
+	addl	$24, %esp
+	movl	%eax, %esi
+	testl	%eax, %eax
+	movl	$0, _smp_push_quiet
+	js	L977
+	pushl	-20(%ebp)
+	pushl	%eax
+	call	_smp_thread_migrate
+	popl	%ecx
+	movl	%eax, %edi
+	popl	%ebx
+	testl	%eax, %eax
+	js	L978
+L956:
+	movl	_smp_mig_cnt, %eax
+	xorl	%ebx, %ebx
+	movl	%eax, -32(%ebp)
+L962:
+	movl	_smp_mig_cnt, %eax
+	cmpl	$1000, %eax
+	ja	L958
+	pushl	$50
+	incl	%ebx
+	call	_smp_udelay
+	cmpl	$19999, %ebx
+	popl	%eax
+	jle	L962
+L958:
+	imull	$60, %esi, %eax
+	xorl	%ebx, %ebx
+	movl	_smp_thr+12(%eax), %eax
+	movl	%eax, -24(%ebp)
+	movl	_smp_mig_cnt, %eax
+	movl	%eax, -36(%ebp)
+	movl	$1, _smp_mig_stop
+	movl	$0, _smp_steal_off
+L968:
+	imull	$60, %esi, %eax
+	cmpl	$3, _smp_thr+4(%eax)
+	je	L964
+	pushl	$50
+	incl	%ebx
+	call	_smp_udelay
+	cmpl	$19999, %ebx
+	popl	%ecx
+	jle	L968
+L964:
+	cmpl	-16(%ebp), %edi
+	je	L979
+L969:
+	pushl	-28(%ebp)
+	imull	$60, %esi, %ebx
+	pushl	$117
+	call	_smp_dw
+	pushl	%edi
+	pushl	$118
+	call	_smp_dw
+	pushl	-24(%ebp)
+	pushl	$119
+	call	_smp_dw
+	pushl	-36(%ebp)
+	pushl	$120
+	call	_smp_dw
+	addl	$32, %esp
+	pushl	-20(%ebp)
+	pushl	$124
+	call	_smp_dw
+	popl	%eax
+	popl	%edx
+	cmpl	$3, _smp_thr+4(%ebx)
+	je	L980
+L942:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L980:
+	pushl	$32768
+	pushl	_smp_thr+36(%ebx)
+	pushl	8(%ebp)
+	call	_memman_free_4k
+	addl	$12, %esp
+	movl	$0, _smp_thr(%ebx)
+	jmp	L942
+L979:
+	movl	-20(%ebp), %eax
+	cmpl	%eax, -24(%ebp)
+	jne	L969
+	movl	-32(%ebp), %eax
+	cmpl	%eax, -36(%ebp)
+	jbe	L969
+	movl	$1, -28(%ebp)
+	jmp	L969
+L978:
+	pushl	%esi
+	pushl	-16(%ebp)
+	call	_smp_thread_push
+	popl	%eax
+	popl	%edx
+	jmp	L956
+L977:
+	movl	$0, _smp_steal_off
+	jmp	L942
+L954:
+	pushl	$-1
+	pushl	$117
+	call	_smp_dw
+	pushl	$-1
+	pushl	$118
+	call	_smp_dw
+	pushl	$-1
+	pushl	$119
+	call	_smp_dw
+	jmp	L942
+L976:
+	movl	%ebx, -20(%ebp)
+	jmp	L945
+L975:
+	movl	%ebx, -16(%ebp)
+	jmp	L945
+	.balign 2
+	.def	_smp_job_test;	.scl	3;	.type	32;	.endef
+_smp_job_test:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	subl	$12, %esp
+	movl	12(%ebp), %ebx
+	shrl	$3, %ebx
+	andl	$-4, %ebx
+	movl	$0, -16(%ebp)
+	testl	%ebx, %ebx
+	je	L981
+	xorl	%esi, %esi
+	xorl	%edi, %edi
+L992:
+	movl	%ebx, %eax
+	cmpl	$7, %esi
+	je	L1017
+L991:
+	pushl	%eax
+	movl	8(%ebp), %eax
+	addl	%edi, %eax
+	pushl	%eax
+	pushl	$_smp_sum_bytes
+	call	_smp_job_submit
+	addl	$12, %esp
+	testl	%eax, %eax
+	js	L985
+	incl	-16(%ebp)
+L985:
+	incl	%esi
+	addl	%ebx, %edi
+	cmpl	$7, %esi
+	jle	L992
+	xorl	%edi, %edi
+L1005:
+	xorl	%ebx, %ebx
+	xorl	%edx, %edx
+	movl	$0, -20(%ebp)
+	movl	$0, -24(%ebp)
+	movl	$31, %esi
+L1003:
+	leal	_smp_job+4(%edx), %eax
+	movl	16(%eax), %eax
+	cmpl	$3, %eax
+	je	L1018
+L999:
+	addl	$24, %edx
+	decl	%esi
+	jns	L1003
+	cmpl	-16(%ebp), %ebx
+	je	L1019
+L1004:
+	pushl	$50
+	incl	%edi
+	call	_smp_udelay
+	cmpl	$39999, %edi
+	popl	%esi
+	jle	L1005
+L994:
+	pushl	%ebx
+	pushl	$69
+	call	_smp_dw
+	pushl	-20(%ebp)
+	pushl	$70
+	call	_smp_dw
+	pushl	16(%ebp)
+	pushl	$71
+	call	_smp_dw
+	pushl	-24(%ebp)
+	pushl	$72
+	call	_smp_dw
+	movl	$_smp_job+764, %ecx
+	addl	$32, %esp
+	movl	$_smp_job+20, %edx
+	movl	$_smp_job+4, %eax
+L1010:
+	addl	$24, %edx
+	movl	$0, 16(%eax)
+	addl	$24, %eax
+	cmpl	%ecx, %edx
+	jle	L1010
+L981:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L1019:
+	testl	%ebx, %ebx
+	jle	L1004
+	jmp	L994
+L1018:
+	movl	_smp_job+12(%edx), %eax
+	movl	_smp_job+16(%edx), %ecx
+	incl	%ebx
+	addl	%eax, -20(%ebp)
+	cmpl	$30, %ecx
+	ja	L999
+	movl	$1, %eax
+	sall	%cl, %eax
+	orl	%eax, -24(%ebp)
+	jmp	L999
+L1017:
+	movl	12(%ebp), %eax
+	subl	%edi, %eax
+	jmp	L991
+	.data
+LC6:
+	.ascii "A\0"
+	.text
+	.balign 2
+.globl _smp_ap_enter
+	.def	_smp_ap_enter;	.scl	2;	.type	32;	.endef
+_smp_ap_enter:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	movl	28424, %esi
+	movl	$1515852340, 28432
+	pushl	$163
+	pushl	$12
+	call	_smp_dw
+	pushl	$163
+	pushl	$40
+	call	_smp_tw
+	pushl	$2555904
+	pushl	$65535
+	call	_load_gdtr
+	pushl	$2553856
+	pushl	$2047
+	call	_load_idtr
+	addl	$32, %esp
+	call	_asm_fpu_enable
+	testl	%esi, %esi
+	js	L1023
+	cmpl	_smp_cap, %esi
+	jl	L1021
+L1023:
+	call	_io_hlt
+	jmp	L1023
+L1021:
+	imull	$120, %esi, %ebx
+	pushl	$32
+	call	_lapic_read
+	movl	_smp_cpu, %edx
+	shrl	$24, %eax
+	movl	%eax, (%edx,%ebx)
+	movl	$1, 8(%edx,%ebx)
+	incl	_smp_online
+	pushl	%eax
+	pushl	$16
+	call	_smp_dw
+	movl	_smp_cpu, %eax
+	pushl	28(%eax,%ebx)
+	pushl	$15
+	call	_smp_dw
+	pushl	$_smp_ap_enter
+	pushl	$17
+	call	_smp_dw
+	call	_lapic_enable
+	pushl	$65536
+	pushl	$848
+	call	_lapic_write
+	addl	$36, %esp
+	pushl	$65536
+	pushl	$864
+	call	_lapic_write
+	pushl	%esi
+	call	_smp_tss_setup
+	pushl	%esi
+	call	_smp_tss_load
+	pushl	%esi
+	pushl	$41
+	call	_smp_tw
+	pushl	_smp_timer_ticr
+	call	_smp_lapic_timer_start
+	pushl	$16962
+	pushl	$42
+	call	_smp_tw
+	addl	$36, %esp
+	pushl	_smp_online
+	pushl	$13
+	call	_smp_dw
+	pushl	_smp_online
+	pushl	$14
+	call	_smp_dw
+	pushl	$17219
+	pushl	$43
+	call	_smp_tw
+	pushl	%esi
+	pushl	$LC6
+	call	_smp_logval
+	addl	$32, %esp
+	call	_io_sti
+	leal	-8(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	jmp	_smp_ap_idle
+	.balign 2
+	.def	_smp_zalloc;	.scl	3;	.type	32;	.endef
+_smp_zalloc:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%esi
+	pushl	%ebx
+	movl	12(%ebp), %ebx
+	movl	8(%ebp), %esi
+	addl	$4095, %ebx
+	andl	$-4096, %ebx
+	pushl	%ebx
+	pushl	%esi
+	call	_memman_alloc_high_4k
+	popl	%edx
+	popl	%ecx
+	testl	%eax, %eax
+	je	L1036
+L1028:
+	xorl	%edx, %edx
+	cmpl	%ebx, %edx
+	jae	L1035
+L1033:
+	movb	$0, (%edx,%eax)
+	incl	%edx
+	cmpl	%ebx, %edx
+	jb	L1033
+L1035:
+	movl	%eax, %edx
+L1026:
+	leal	-8(%ebp), %esp
+	movl	%edx, %eax
+	popl	%ebx
+	popl	%esi
+	popl	%ebp
+	ret
+L1036:
+	pushl	%ebx
+	pushl	%esi
+	call	_memman_alloc_4k
+	popl	%edx
+	popl	%ecx
+	xorl	%edx, %edx
+	testl	%eax, %eax
+	je	L1026
+	jmp	L1028
+	.balign 2
+	.def	_smp_alloc_cpu;	.scl	3;	.type	32;	.endef
+_smp_alloc_cpu:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	pushl	%ebx
+	movl	12(%ebp), %esi
+	movl	8(%ebp), %edi
+	testl	%esi, %esi
+	jle	L1049
+L1038:
+	cmpl	$256, %esi
+	jle	L1039
+	movl	$256, %esi
+L1039:
+	imull	$120, %esi, %eax
+	pushl	%eax
+	movl	%esi, _smp_cap
+	pushl	%edi
+	leal	0(,%esi,4), %ebx
+	call	_smp_zalloc
+	movl	%eax, _smp_cpu
+	imull	$104, %esi, %eax
+	pushl	%eax
+	pushl	%edi
+	call	_smp_zalloc
+	movl	%eax, _smp_tss
+	movl	%esi, %eax
+	sall	$5, %eax
+	pushl	%eax
+	pushl	%edi
+	call	_smp_zalloc
+	pushl	%ebx
+	pushl	%edi
+	movl	%eax, _smp_runq
+	call	_smp_zalloc
+	addl	$32, %esp
+	movl	%eax, _smp_runq_head
+	pushl	%ebx
+	pushl	%edi
+	call	_smp_zalloc
+	pushl	%ebx
+	pushl	%edi
+	movl	%eax, _smp_runq_len
+	call	_smp_zalloc
+	pushl	%ebx
+	pushl	%edi
+	movl	%eax, _smp_runq_lock
+	call	_smp_zalloc
+	pushl	%ebx
+	pushl	%edi
+	movl	%eax, _smp_bkl_efl
+	call	_smp_zalloc
+	movl	_smp_cpu, %ebx
+	addl	$32, %esp
+	movl	%eax, _smp_bkl_last_cls
+	testl	%ebx, %ebx
+	je	L1041
+	cmpl	$0, _smp_tss
+	je	L1041
+	cmpl	$0, _smp_runq
+	je	L1041
+	cmpl	$0, _smp_runq_head
+	je	L1041
+	cmpl	$0, _smp_runq_len
+	je	L1041
+	cmpl	$0, _smp_runq_lock
+	je	L1041
+	movl	_smp_bkl_efl, %edi
+	testl	%edi, %edi
+	je	L1041
+	testl	%eax, %eax
+	jne	L1040
+L1041:
+	orl	$-1, %eax
+	movl	$0, _smp_cap
+L1037:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L1040:
+	xorl	%edx, %edx
+	cmpl	%esi, %edx
+	jge	L1048
+	movl	%eax, -16(%ebp)
+	xorl	%ecx, %ecx
+L1046:
+	movl	_smp_apid(,%edx,4), %eax
+	movl	%eax, (%ebx,%ecx)
+	xorl	%eax, %eax
+	cmpb	$0, _smp_apfl(%edx)
+	setne	%al
+	movl	%eax, 4(%ebx,%ecx)
+	movl	-16(%ebp), %eax
+	movl	$0, 8(%ebx,%ecx)
+	movl	$-1, 52(%ebx,%ecx)
+	movl	$0, (%edi,%edx,4)
+	addl	$120, %ecx
+	movl	$-1, (%eax,%edx,4)
+	incl	%edx
+	cmpl	%esi, %edx
+	jl	L1046
+L1048:
+	xorl	%eax, %eax
+	jmp	L1037
+L1049:
+	movl	$1, %esi
+	jmp	L1038
+	.balign 2
+.globl _smp_max_cpu
+	.def	_smp_max_cpu;	.scl	2;	.type	32;	.endef
+_smp_max_cpu:
+	pushl	%ebp
+	movl	_smp_cap, %eax
+	movl	%esp, %ebp
+	popl	%ebp
+	ret
+	.data
+LC7:
+	.ascii "SMP: no per-cpu memory\0"
+LC8:
+	.ascii "SMP: per-cpu tables\0"
+LC9:
+	.ascii "S3 stacks\0"
+LC10:
+	.ascii "S4 wakes\0"
+LC11:
+	.ascii "S4w sent\0"
+LC12:
+	.ascii "S5 woke\0"
+LC13:
+	.ascii "SMP: online=\0"
+LC14:
+	.ascii "S6 ipi\0"
+LC15:
+	.ascii "S7 ipi done\0"
+LC16:
+	.ascii "Pi\0"
+LC17:
+	.ascii " id\0"
+LC18:
+	.ascii " ipi\0"
+LC19:
+	.ascii " tlb\0"
+LC20:
+	.ascii " onl\0"
+LC21:
+	.ascii "S8 tlb done\0"
+LC22:
+	.ascii "S9 topo\0"
+LC23:
+	.ascii "SA sum\0"
+LC24:
+	.ascii "SB jobs\0"
+LC25:
+	.ascii "SMP: bring-up done, online=\0"
+	.text
+	.balign 2
+.globl _smp_init
+	.def	_smp_init;	.scl	2;	.type	32;	.endef
+_smp_init:
+	pushl	%ebp
+	movl	%esp, %ebp
+	pushl	%edi
+	pushl	%esi
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	subl	$32, %esp
+	movl	$0, -24(%ebp)
+	movl	$0, -32(%ebp)
+	call	_smp_copy_tramp
+	pushl	$437911553
+	pushl	$99
+	call	_smp_tw
+	call	_asm_fpu_enable
+	pushl	$126
+	call	_smp_dr
+	pushl	$127
+	movl	%eax, %esi
+	call	_smp_dr
+	movl	%eax, %edi
+	addl	$16, %esp
+L1056:
+	pushl	$0
+	pushl	%ebx
+	incl	%ebx
+	call	_smp_dw
+	cmpl	$127, %ebx
+	popl	%eax
+	popl	%edx
+	jle	L1056
+	pushl	%esi
+	xorl	%ebx, %ebx
+	pushl	$126
+	call	_smp_dw
+	pushl	%edi
+	pushl	$127
+	call	_smp_dw
+	call	_smp_tsc
+	addl	$16, %esp
+	movl	%eax, %esi
+L1061:
+	incl	%ebx
+	call	_smp_tsc
+	cmpl	$199999, %ebx
+	jbe	L1061
+	call	_smp_tsc
+	pushl	%esi
+	pushl	$32
+	movl	%eax, %ebx
+	call	_smp_dw
+	pushl	%ebx
+	pushl	$33
+	call	_smp_dw
+	addl	$16, %esp
+	cmpl	$1, _smp_state
+	je	L1062
+	call	_smp_acpi_scan
+L1062:
+	pushl	_smp_rsdp_addr
+	pushl	$0
+	call	_smp_dw
+	pushl	_smp_madt_addr
+	pushl	$1
+	call	_smp_dw
+	pushl	_smp_lapic_base
+	pushl	$2
+	call	_smp_dw
+	pushl	_smp_ncpu
+	pushl	$3
+	call	_smp_dw
+	addl	$32, %esp
+	cmpl	$1, _smp_state
+	je	L1153
+L1064:
+	pushl	$-559087615
+	pushl	$5
+	call	_smp_dw
+L1051:
+	leal	-12(%ebp), %esp
+	popl	%ebx
+	popl	%esi
+	popl	%edi
+	popl	%ebp
+	ret
+L1153:
+	cmpl	$0, _smp_lapic_base
+	je	L1064
+	pushl	_smp_ncpu
+	pushl	8(%ebp)
+	call	_smp_alloc_cpu
+	popl	%ebx
+	popl	%esi
+	testl	%eax, %eax
+	je	L1065
+	pushl	$-559087614
+	pushl	$5
+	call	_smp_dw
+	pushl	$0
+	pushl	$LC7
+L1152:
+	call	_smp_logval
+	jmp	L1051
+L1065:
+	pushl	_smp_cap
+	pushl	$LC8
+	call	_smp_logval
+	call	_smp_this_cpu
+	popl	%edx
+	movl	%eax, _smp_bsp_index
+	popl	%ecx
+	testl	%eax, %eax
+	js	L1154
+L1066:
+	movl	_smp_bsp_index, %eax
+	incl	%eax
+	pushl	%eax
+	pushl	$4
+	call	_smp_dw
+	call	_lapic_enable
+	pushl	$65536
+	pushl	$864
+	call	_lapic_write
+	pushl	$1792
+	pushl	$848
+	call	_lapic_write
+	pushl	$48
+	call	_lapic_read
+	movl	%eax, (%esp)
+	pushl	$5
+	call	_smp_dw
+	addl	$32, %esp
+	pushl	$240
+	call	_lapic_read
+	movl	%eax, (%esp)
+	pushl	$6
+	call	_smp_dw
+	pushl	$640
+	call	_lapic_read
+	movl	%eax, (%esp)
+	pushl	$9
+	call	_smp_dw
+	call	_smp_timer_calibrate
+	pushl	$16384
+	pushl	8(%ebp)
+	call	_memman_alloc_4k
+	movl	_smp_cpu, %ecx
+	movl	_smp_bsp_index, %ebx
+	movl	%eax, %edx
+	imull	$120, %ebx, %eax
+	movl	%edx, 24(%ecx,%eax)
+	addl	$16384, %edx
+	movl	%edx, 28(%ecx,%eax)
+	movl	$1, 8(%ecx,%eax)
+	movl	$-1, 52(%ecx,%eax)
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	movl	$1, _smp_online
+	call	_smp_tss_setup
+	pushl	_smp_bsp_index
+	call	_smp_tss_load
+	addl	$32, %esp
+	cmpl	_smp_ncpu, %ebx
+	jge	L1137
+	xorl	%esi, %esi
+L1073:
+	cmpl	_smp_bsp_index, %ebx
+	je	L1069
+	movl	_smp_cpu, %eax
+	cmpl	$0, 4(%eax,%esi)
+	jne	L1155
+L1069:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L1073
+L1137:
+	pushl	_smp_online
+	pushl	$LC9
+	xorl	%ebx, %ebx
+	call	_smp_logval
+	call	_smp_build_temp_gdt
+	pushl	$28464
+	pushl	$18
+	call	_smp_dw
+	pushl	-24(%ebp)
+	pushl	$LC10
+	call	_smp_logval
+	addl	$24, %esp
+	cmpl	_smp_ncpu, %ebx
+	jge	L1139
+	xorl	%esi, %esi
+L1080:
+	cmpl	_smp_bsp_index, %ebx
+	je	L1076
+	movl	_smp_cpu, %eax
+	cmpl	$0, 4(%eax,%esi)
+	jne	L1156
+L1076:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L1080
+L1139:
+	pushl	%ebx
+	xorl	%ebx, %ebx
+	pushl	$LC11
+	call	_smp_logval
+	popl	%esi
+	popl	%edi
+L1086:
+	movl	-24(%ebp), %eax
+	incl	%eax
+	cmpl	%eax, _smp_online
+	jge	L1082
+	pushl	$10000
+	incl	%ebx
+	call	_smp_udelay
+	cmpl	$299, %ebx
+	popl	%ecx
+	jle	L1086
+L1082:
+	movl	_smp_online, %eax
+	decl	%eax
+	pushl	%eax
+	pushl	$13
+	call	_smp_dw
+	pushl	_smp_online
+	pushl	$14
+	call	_smp_dw
+	movl	40992, %eax
+	pushl	%eax
+	pushl	$10
+	call	_smp_dw
+	movl	40996, %eax
+	pushl	%eax
+	pushl	$11
+	call	_smp_dw
+	movl	41000, %eax
+	addl	$32, %esp
+	pushl	%eax
+	pushl	$12
+	call	_smp_dw
+	pushl	$640
+	call	_lapic_read
+	movl	%eax, (%esp)
+	pushl	$9
+	call	_smp_dw
+	pushl	$20480
+	pushl	$0
+	movl	$2, _smp_state
+	call	_smp_tw
+	pushl	_smp_online
+	pushl	$LC12
+	call	_smp_logval
+	addl	$32, %esp
+	pushl	_smp_online
+	pushl	$LC13
+	call	_smp_logval
+	popl	%eax
+	popl	%edx
+	cmpl	$1, _smp_online
+	jle	L1051
+	pushl	$1
+	xorl	%ebx, %ebx
+	pushl	$LC14
+	xorl	%edi, %edi
+	call	_smp_logval
+	pushl	$20737
+	pushl	$1
+	call	_smp_tw
+	addl	$16, %esp
+	cmpl	_smp_ncpu, %ebx
+	jge	L1142
+	xorl	%esi, %esi
+L1094:
+	cmpl	_smp_bsp_index, %ebx
+	je	L1090
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%esi)
+	jne	L1157
+L1090:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L1094
+L1142:
+	pushl	$20738
+	pushl	$2
+	call	_smp_tw
+	pushl	$20000
+	call	_smp_udelay
+	pushl	$20739
+	pushl	$3
+	call	_smp_tw
+	movl	_smp_ncpu, %eax
+	addl	$20, %esp
+	testl	%eax, %eax
+	jle	L1144
+	movl	_smp_cpu, %ecx
+	xorl	%edx, %edx
+	movl	%eax, %ebx
+L1100:
+	cmpl	$0, 12(%ecx,%edx)
+	jle	L1097
+	incl	%edi
+L1097:
+	addl	$120, %edx
+	decl	%ebx
+	jne	L1100
+L1144:
+	pushl	%edi
+	xorl	%ebx, %ebx
+	pushl	$19
+	call	_smp_dw
+	pushl	%edi
+	pushl	$LC15
+	call	_smp_logval
+	addl	$16, %esp
+	cmpl	_smp_ncpu, %ebx
+	jge	L1102
+	xorl	%esi, %esi
+L1106:
+	pushl	%ebx
+	incl	%ebx
+	pushl	$LC16
+	call	_smp_logval
+	movl	_smp_cpu, %eax
+	pushl	(%eax,%esi)
+	pushl	$LC17
+	call	_smp_logval
+	movl	_smp_cpu, %eax
+	pushl	12(%eax,%esi)
+	pushl	$LC18
+	call	_smp_logval
+	movl	_smp_cpu, %eax
+	pushl	16(%eax,%esi)
+	pushl	$LC19
+	call	_smp_logval
+	movl	_smp_cpu, %eax
+	addl	$32, %esp
+	pushl	8(%eax,%esi)
+	pushl	$LC20
+	addl	$120, %esi
+	call	_smp_logval
+	cmpl	_smp_ncpu, %ebx
+	popl	%ecx
+	popl	%edi
+	jge	L1102
+	cmpl	$3, %ebx
+	jle	L1106
+L1102:
+	xorl	%ebx, %ebx
+	xorl	%edi, %edi
+	cmpl	_smp_ncpu, %ebx
+	jge	L1147
+	xorl	%esi, %esi
+L1113:
+	cmpl	_smp_bsp_index, %ebx
+	je	L1109
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%esi)
+	jne	L1158
+L1109:
+	incl	%ebx
+	addl	$120, %esi
+	cmpl	_smp_ncpu, %ebx
+	jl	L1113
+L1147:
+	pushl	$20000
+	call	_smp_udelay
+	movl	_smp_ncpu, %eax
+	popl	%ecx
+	testl	%eax, %eax
+	jle	L1149
+	movl	_smp_cpu, %ecx
+	xorl	%edx, %edx
+	movl	%eax, %ebx
+L1119:
+	cmpl	$0, 16(%ecx,%edx)
+	jle	L1116
+	incl	%edi
+L1116:
+	addl	$120, %edx
+	decl	%ebx
+	jne	L1119
+L1149:
+	pushl	%edi
+	pushl	$20
+	call	_smp_dw
+	pushl	%edi
+	pushl	$LC21
+	call	_smp_logval
+	pushl	$20740
+	pushl	$4
+	call	_smp_tw
+	call	_smp_topo_collect
+	pushl	$20741
+	pushl	$5
+	call	_smp_tw
+	addl	$32, %esp
+	pushl	$1
+	pushl	$LC22
+	call	_smp_logval
+	pushl	$1048576
+	pushl	8(%ebp)
+	call	_memman_alloc_4k
+	addl	$16, %esp
+	movl	%eax, %esi
+	testl	%eax, %eax
+	je	L1159
+	movl	$1048576, -28(%ebp)
+L1121:
+	pushl	%esi
+	pushl	$6
+	call	_smp_tw
+	testl	%esi, %esi
+	popl	%edi
+	popl	%eax
+	jne	L1160
+L1122:
+	pushl	$20743
+	xorl	%ebx, %ebx
+	pushl	$7
+	call	_smp_tw
+	pushl	-32(%ebp)
+	pushl	$LC23
+	call	_smp_logval
+	xorl	%eax, %eax
+	addl	$16, %esp
+	cmpl	_smp_ncpu, %eax
+	movl	$0, -36(%ebp)
+	movl	$0, -40(%ebp)
+	movl	$0, -16(%ebp)
+	movl	$0, -20(%ebp)
+	movl	$0, -44(%ebp)
+	jge	L1151
+	xorl	%edi, %edi
+L1130:
+	cmpl	_smp_bsp_index, %ebx
+	je	L1125
+	movl	_smp_cpu, %eax
+	cmpl	$0, 8(%eax,%edi)
+	jne	L1161
+L1125:
+	incl	%ebx
+	addl	$120, %edi
+	cmpl	_smp_ncpu, %ebx
+	jl	L1130
+L1151:
+	pushl	-44(%ebp)
+	pushl	$22
+	call	_smp_dw
+	pushl	-36(%ebp)
+	pushl	$23
+	call	_smp_dw
+	pushl	-40(%ebp)
+	pushl	$24
+	call	_smp_dw
+	leal	-20(%ebp), %eax
+	pushl	%eax
+	pushl	-28(%ebp)
+	pushl	%esi
+	pushl	$_smp_sum_bytes
+	call	_smp_parallel
+	addl	$40, %esp
+	pushl	-20(%ebp)
+	pushl	$37
+	call	_smp_dw
+	pushl	-32(%ebp)
+	pushl	$38
+	call	_smp_dw
+	addl	$16, %esp
+	testl	%esi, %esi
+	je	L1051
+	pushl	$20744
+	pushl	$8
+	call	_smp_tw
+	pushl	-32(%ebp)
+	pushl	-28(%ebp)
+	pushl	%esi
+	call	_smp_job_test
+	pushl	$20745
+	pushl	$9
+	call	_smp_tw
+	pushl	$1
+	pushl	$LC24
+	call	_smp_logval
+	addl	$36, %esp
+	pushl	$20752
+	pushl	$10
+	call	_smp_tw
+	pushl	-32(%ebp)
+	pushl	-28(%ebp)
+	pushl	%esi
+	pushl	8(%ebp)
+	call	_smp_thread_test
+	pushl	$20753
+	pushl	$11
+	call	_smp_tw
+	addl	$32, %esp
+	pushl	8(%ebp)
+	call	_smp_fpu_test
+	pushl	$20760
+	pushl	$18
+	call	_smp_tw
+	pushl	$2000
+	pushl	8(%ebp)
+	call	_smp_lock_test
+	pushl	$20754
+	pushl	$12
+	call	_smp_tw
+	pushl	-32(%ebp)
+	pushl	-28(%ebp)
+	pushl	%esi
+	pushl	8(%ebp)
+	call	_smp_steal_test
+	addl	$44, %esp
+	pushl	$20755
+	pushl	$13
+	call	_smp_tw
+	pushl	8(%ebp)
+	call	_smp_preempt_test
+	pushl	$20756
+	pushl	$14
+	call	_smp_tw
+	pushl	8(%ebp)
+	call	_smp_prio_test
+	pushl	$20757
+	pushl	$15
+	call	_smp_tw
+	addl	$32, %esp
+	pushl	8(%ebp)
+	call	_smp_bal_test
+	pushl	$20758
+	pushl	$16
+	call	_smp_tw
+	pushl	8(%ebp)
+	call	_smp_migrate_test
+	pushl	$20759
+	pushl	$17
+	call	_smp_tw
+	pushl	-28(%ebp)
+	pushl	%esi
+	pushl	8(%ebp)
+	call	_memman_free_4k
+	addl	$36, %esp
+	pushl	_smp_online
+	pushl	$LC25
+	jmp	L1152
+L1161:
+	leal	-16(%ebp), %eax
+	pushl	%eax
+	pushl	-28(%ebp)
+	pushl	%esi
+	pushl	$_smp_sum_bytes
+	pushl	%ebx
+	call	_smp_call
+	addl	$20, %esp
+	testl	%eax, %eax
+	jne	L1125
+	movl	-16(%ebp), %eax
+	incl	-44(%ebp)
+	addl	%eax, -36(%ebp)
+	movl	-32(%ebp), %eax
+	addl	%eax, -40(%ebp)
+	jmp	L1125
+L1160:
+	pushl	$7
+	pushl	-28(%ebp)
+	pushl	%esi
+	call	_smp_fill_block
+	pushl	-28(%ebp)
+	pushl	%esi
+	call	_smp_sum_bytes
+	addl	$20, %esp
+	movl	%eax, -32(%ebp)
+	jmp	L1122
+L1159:
+	pushl	$262144
+	pushl	8(%ebp)
+	call	_memman_alloc_4k
+	movl	%eax, %esi
+	popl	%eax
+	popl	%edx
+	movl	$262144, -28(%ebp)
+	jmp	L1121
+L1158:
+	movl	$0, 20(%eax,%esi)
+	pushl	$129
+	pushl	(%eax,%esi)
+	call	_lapic_send_ipi
+	popl	%eax
+	popl	%edx
+	jmp	L1109
+L1157:
+	pushl	(%eax,%esi)
+	leal	20(%ebx), %eax
+	pushl	%eax
+	call	_smp_tw
+	movl	_smp_cpu, %eax
+	pushl	$128
+	pushl	(%eax,%esi)
+	call	_lapic_send_ipi
+	addl	$16, %esp
+	jmp	L1090
+L1156:
+	pushl	%ebx
+	call	_smp_wake_ap
+	popl	%eax
+	jmp	L1076
+L1155:
+	pushl	$16384
+	incl	-24(%ebp)
+	pushl	8(%ebp)
+	call	_memman_alloc_4k
+	movl	%eax, %edx
+	movl	_smp_cpu, %eax
+	movl	%edx, 24(%eax,%esi)
+	addl	$16384, %edx
+	movl	%edx, 28(%eax,%esi)
+	movl	$-1, 52(%eax,%esi)
+	pushl	%ebx
+	call	_smp_tss_setup
+	addl	$12, %esp
+	jmp	L1069
+L1154:
+	movl	$0, _smp_bsp_index
+	jmp	L1066
+	.balign 2
+.globl _smp_tss_set_cr3_all
+	.def	_smp_tss_set_cr3_all;	.scl	2;	.type	32;	.endef
+_smp_tss_set_cr3_all:
+	pushl	%ebp
+	movl	_smp_cap, %eax
+	movl	%esp, %ebp
+	testl	%eax, %eax
+	pushl	%ebx
+	movl	8(%ebp), %ebx
+	jle	L1169
+	movl	_smp_tss, %ecx
+	xorl	%edx, %edx
+L1167:
+	movl	%ebx, 28(%ecx,%edx)
+	addl	$104, %edx
+	decl	%eax
+	jne	L1167
+L1169:
+	popl	%ebx
+	popl	%ebp
+	ret
+	.data
+	.balign 4
+_smp_cpu:
+	.space 4
+	.data
+	.balign 4
+_smp_cap:
+	.space 4
+	.data
+	.balign 16
+_smp_apid:
+	.space 1024
+	.data
+	.balign 16
+_smp_apfl:
+	.space 256
+	.data
+	.balign 4
+_smp_ncpu:
+	.space 4
+	.data
+	.balign 4
+_smp_online:
+	.space 4
+	.data
+	.balign 4
+_smp_lapic_base:
+	.space 4
+	.data
+	.balign 4
+_smp_rsdp_addr:
+	.space 4
+	.data
+	.balign 4
+_smp_madt_addr:
+	.space 4
+	.data
+	.balign 4
+_smp_state:
+	.space 4
+	.data
+	.balign 4
+_smp_tss:
+	.space 4
+	.data
+	.balign 16
+_smp_job:
+	.space 768
+	.data
+	.balign 16
+_smp_thr:
+	.space 480
+	.data
+	.balign 16
+_smp_fpu_pool:
+	.space 4224
+	.data
+	.balign 4
+_smp_runq:
+	.space 4
+	.data
+	.balign 4
+_smp_runq_head:
+	.space 4
+	.data
+	.balign 4
+_smp_runq_len:
+	.space 4
+	.data
+	.balign 4
+_smp_runq_lock:
+	.space 4
+	.data
+	.balign 4
+_smp_runq_steal:
+	.space 4
+	.data
+	.balign 4
+_smp_push_quiet:
+	.space 4
+	.data
+	.balign 4
+_smp_steal_off:
+	.space 4
+	.data
+	.balign 4
+_smp_bal_moved:
+	.space 4
+	.data
+	.balign 4
+_smp_preempt_on:
+	.space 4
+	.data
+	.balign 4
+_smp_preempt_slices:
+	.space 4
+	.data
+	.balign 4
+_smp_bkl_lock:
+	.space 4
+	.data
+	.balign 4
+_smp_bkl_contend:
+	.space 4
+	.data
+	.balign 4
+_smp_bkl_order_bad:
+	.space 4
+	.data
+	.balign 4
+_smp_bkl_efl:
+	.space 4
+	.data
+	.balign 4
+_smp_bkl_last_cls:
+	.space 4
+	.data
+	.balign 4
+_smp_bkl_hold_max:
+	.space 4
+	.data
+	.balign 4
+_smp_pit2_ready:
+	.space 4
+	.data
+	.balign 4
+_smp_lock_cnt:
+	.space 4
+	.data
+	.balign 8
+_smp_pr_cnt:
+	.space 8
+	.data
+	.balign 4
+_smp_pr_stop:
+	.space 4
+	.data
+	.balign 8
+_smp_pio_cnt:
+	.space 8
+	.data
+	.balign 4
+_smp_pio_stop:
+	.space 4
+	.data
+	.balign 16
+_smp_bal_cnt:
+	.space 16
+	.data
+	.balign 4
+_smp_bal_stop:
+	.space 4
+	.data
+	.balign 4
+_smp_mig_cnt:
+	.space 4
+	.data
+	.balign 4
+_smp_mig_stop:
+	.space 4
+	.def	_memman_alloc_high_4k;	.scl	2;	.type	32;	.endef
+	.def	_load_idtr;	.scl	2;	.type	32;	.endef
+	.def	_load_gdtr;	.scl	2;	.type	32;	.endef
+	.def	_asm_fpu_getcw;	.scl	2;	.type	32;	.endef
+	.def	_asm_fpu_setcw;	.scl	2;	.type	32;	.endef
+	.def	_io_cli;	.scl	2;	.type	32;	.endef
+	.def	_io_load_eflags;	.scl	2;	.type	32;	.endef
+	.def	_farjmp;	.scl	2;	.type	32;	.endef
+	.def	_asm_fxrstor;	.scl	2;	.type	32;	.endef
+	.def	_asm_fpu_enable;	.scl	2;	.type	32;	.endef
+	.def	_task_cpu_take;	.scl	2;	.type	32;	.endef
+	.def	_asm_paging_on;	.scl	2;	.type	32;	.endef
+	.def	_pg_is_on;	.scl	2;	.type	32;	.endef
+	.def	_io_sti;	.scl	2;	.type	32;	.endef
+	.def	_io_hlt;	.scl	2;	.type	32;	.endef
+	.def	_smp_ctx_switch;	.scl	2;	.type	32;	.endef
+	.def	_asm_fxsave;	.scl	2;	.type	32;	.endef
+	.def	_xchg32;	.scl	2;	.type	32;	.endef
+	.def	_smp_unlock;	.scl	2;	.type	32;	.endef
+	.def	_smp_lock;	.scl	2;	.type	32;	.endef
+	.def	_task_switch_cpu;	.scl	2;	.type	32;	.endef
+	.def	_cpustat_tick_ap;	.scl	2;	.type	32;	.endef
+	.def	_smp_tsc;	.scl	2;	.type	32;	.endef
+	.def	_smp_invlpg;	.scl	2;	.type	32;	.endef
+	.def	_smp_cpuid;	.scl	2;	.type	32;	.endef
+	.def	_smp_ap_enter;	.scl	2;	.type	32;	.endef
+	.def	_memman_free_4k;	.scl	2;	.type	32;	.endef
+	.def	_memman_alloc_4k;	.scl	2;	.type	32;	.endef
+	.def	_load_tr;	.scl	2;	.type	32;	.endef
+	.def	_set_segmdesc;	.scl	2;	.type	32;	.endef
+	.def	_pg_kernel_cr3;	.scl	2;	.type	32;	.endef
+	.def	_io_out8;	.scl	2;	.type	32;	.endef
+	.def	_io_in8;	.scl	2;	.type	32;	.endef

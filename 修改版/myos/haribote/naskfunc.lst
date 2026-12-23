@@ -13,351 +13,741 @@
     13 00000000                                 		GLOBAL	_io_insw, _io_outsw
     14 00000000                                 		GLOBAL	_io_load_eflags, _io_store_eflags
     15 00000000                                 		GLOBAL	_load_gdtr, _load_idtr
-    16 00000000                                 		GLOBAL	_load_cr0, _store_cr0
+    16 00000000                                 		GLOBAL	_load_cr0, _store_cr0, _load_cr2, _load_cr3, _store_cr3, _load_cr4, _store_cr4, _asm_paging_on
     17 00000000                                 		GLOBAL	_load_tr
     18 00000000                                 		GLOBAL	_asm_inthandler20, _asm_inthandler21
     19 00000000                                 		GLOBAL	_asm_inthandler2c, _asm_inthandler0c
     20 00000000                                 		GLOBAL	_asm_inthandler0d, _asm_end_app
-    21 00000000                                 		GLOBAL	_memtest_sub
-    22 00000000                                 		GLOBAL	_farjmp, _farcall
-    23 00000000                                 		GLOBAL	_asm_hrb_api, _start_app
-    24 00000000                                 		EXTERN	_inthandler20, _inthandler21
-    25 00000000                                 		EXTERN	_inthandler2c, _inthandler0d
-    26 00000000                                 		EXTERN	_inthandler0c
-    27 00000000                                 		EXTERN	_hrb_api
-    28 00000000                                 
-    29                                          [SECTION .text]
-    30 00000000                                 
-    31 00000000                                 _io_hlt:	; void io_hlt(void);
-    32 00000000 F4                              		HLT
-    33 00000001 C3                              		RET
-    34 00000002                                 
-    35 00000002                                 _io_cli:	; void io_cli(void);
-    36 00000002 FA                              		CLI
-    37 00000003 C3                              		RET
-    38 00000004                                 
-    39 00000004                                 _io_sti:	; void io_sti(void);
-    40 00000004 FB                              		STI
-    41 00000005 C3                              		RET
-    42 00000006                                 
-    43 00000006                                 _io_stihlt:	; void io_stihlt(void);
-    44 00000006 FB                              		STI
-    45 00000007 F4                              		HLT
-    46 00000008 C3                              		RET
-    47 00000009                                 
-    48 00000009                                 _io_in8:	; int io_in8(int port);
-    49 00000009 8B 54 24 04                     		MOV		EDX,[ESP+4]		; port
-    50 0000000D B8 00000000                     		MOV		EAX,0
-    51 00000012 EC                              		IN		AL,DX
-    52 00000013 C3                              		RET
-    53 00000014                                 
-    54 00000014                                 _io_in16:	; int io_in16(int port);
-    55 00000014 8B 54 24 04                     		MOV		EDX,[ESP+4]		; port
-    56 00000018 B8 00000000                     		MOV		EAX,0
-    57 0000001D 66 ED                           		IN		AX,DX
-    58 0000001F C3                              		RET
-    59 00000020                                 
-    60 00000020                                 _io_in32:	; int io_in32(int port);
-    61 00000020 8B 54 24 04                     		MOV		EDX,[ESP+4]		; port
-    62 00000024 ED                              		IN		EAX,DX
-    63 00000025 C3                              		RET
-    64 00000026                                 
-    65 00000026                                 _io_out8:	; void io_out8(int port, int data);
-    66 00000026 8B 54 24 04                     		MOV		EDX,[ESP+4]		; port
-    67 0000002A 8A 44 24 08                     		MOV		AL,[ESP+8]		; data
-    68 0000002E EE                              		OUT		DX,AL
-    69 0000002F C3                              		RET
-    70 00000030                                 
-    71 00000030                                 _io_out16:	; void io_out16(int port, int data);
-    72 00000030 8B 54 24 04                     		MOV		EDX,[ESP+4]		; port
-    73 00000034 8B 44 24 08                     		MOV		EAX,[ESP+8]		; data
-    74 00000038 66 EF                           		OUT		DX,AX
-    75 0000003A C3                              		RET
-    76 0000003B                                 
-    77 0000003B                                 _io_out32:	; void io_out32(int port, int data);
-    78 0000003B 8B 54 24 04                     		MOV		EDX,[ESP+4]		; port
-    79 0000003F 8B 44 24 08                     		MOV		EAX,[ESP+8]		; data
-    80 00000043 EF                              		OUT		DX,EAX
-    81 00000044 C3                              		RET
-    82 00000045                                 
-    83 00000045                                 _io_insw:	; void io_insw(int port, void *addr, int count);
-    84 00000045 57                              		PUSH	EDI
-    85 00000046 8B 54 24 08                     		MOV		EDX,[ESP+8]		; port
-    86 0000004A 8B 7C 24 0C                     		MOV		EDI,[ESP+12]	; addr
-    87 0000004E 8B 4C 24 10                     		MOV		ECX,[ESP+16]	; count
-    88 00000052                                 insw_loop:
-    89 00000052 66 ED                           		IN		AX,DX
-    90 00000054 66 89 07                        		MOV		[EDI],AX
-    91 00000057 83 C7 02                        		ADD		EDI,2
-    92 0000005A 83 E9 01                        		SUB		ECX,1
-    93 0000005D 75 F3                           		JNZ		insw_loop
-    94 0000005F 5F                              		POP		EDI
-    95 00000060 C3                              		RET
-    96 00000061                                 
-    97 00000061                                 _io_outsw:	; void io_outsw(int port, void *addr, int count);
-    98 00000061 56                              		PUSH	ESI
-    99 00000062 8B 54 24 08                     		MOV		EDX,[ESP+8]		; port
-   100 00000066 8B 74 24 0C                     		MOV		ESI,[ESP+12]	; addr
-   101 0000006A 8B 4C 24 10                     		MOV		ECX,[ESP+16]	; count
-   102 0000006E                                 outsw_loop:
-   103 0000006E 66 8B 06                        		MOV		AX,[ESI]
-   104 00000071 66 EF                           		OUT		DX,AX
-   105 00000073 83 C6 02                        		ADD		ESI,2
-   106 00000076 83 E9 01                        		SUB		ECX,1
-   107 00000079 75 F3                           		JNZ		outsw_loop
-   108 0000007B 5E                              		POP		ESI
-   109 0000007C C3                              		RET
-   110 0000007D                                 
-   111 0000007D                                 _io_load_eflags:	; int io_load_eflags(void);
-   112 0000007D 9C                              		PUSHFD		; PUSH EFLAGS という意味
-   113 0000007E 58                              		POP		EAX
-   114 0000007F C3                              		RET
-   115 00000080                                 
-   116 00000080                                 _io_store_eflags:	; void io_store_eflags(int eflags);
-   117 00000080 8B 44 24 04                     		MOV		EAX,[ESP+4]
-   118 00000084 50                              		PUSH	EAX
-   119 00000085 9D                              		POPFD		; POP EFLAGS �Ƃ����Ӗ�
-   120 00000086 C3                              		RET
-   121 00000087                                 
-   122 00000087                                 _load_gdtr:		; void load_gdtr(int limit, int addr);
-   123 00000087 66 8B 44 24 04                  		MOV		AX,[ESP+4]		; limit
-   124 0000008C 66 89 44 24 06                  		MOV		[ESP+6],AX
-   125 00000091 0F 01 54 24 06                  		LGDT	[ESP+6]
-   126 00000096 C3                              		RET
-   127 00000097                                 
-   128 00000097                                 _load_idtr:		; void load_idtr(int limit, int addr);
-   129 00000097 66 8B 44 24 04                  		MOV		AX,[ESP+4]		; limit
-   130 0000009C 66 89 44 24 06                  		MOV		[ESP+6],AX
-   131 000000A1 0F 01 5C 24 06                  		LIDT	[ESP+6]
-   132 000000A6 C3                              		RET
-   133 000000A7                                 
-   134 000000A7                                 _load_cr0:		; int load_cr0(void);
-   135 000000A7 0F 20 C0                        		MOV		EAX,CR0
-   136 000000AA C3                              		RET
-   137 000000AB                                 
-   138 000000AB                                 _store_cr0:		; void store_cr0(int cr0);
-   139 000000AB 8B 44 24 04                     		MOV		EAX,[ESP+4]
-   140 000000AF 0F 22 C0                        		MOV		CR0,EAX
-   141 000000B2 C3                              		RET
-   142 000000B3                                 
-   143 000000B3                                 _load_tr:		; void load_tr(int tr);
-   144 000000B3 0F 00 5C 24 04                  		LTR		[ESP+4]			; tr
-   145 000000B8 C3                              		RET
-   146 000000B9                                 
-   147 000000B9                                 _asm_inthandler20:
-   148 000000B9 06                              		PUSH	ES
-   149 000000BA 1E                              		PUSH	DS
-   150 000000BB 60                              		PUSHAD
-   151 000000BC B0 60                           		MOV		AL,0x60
-   152 000000BE E6 20                           		OUT		0x0020,AL		; 提前 EOI：C 侧再发一次也无害，避免 PIC 卡在服务状态
-   153 000000C0 89 E0                           		MOV		EAX,ESP
-   154 000000C2 50                              		PUSH	EAX
-   155 000000C3 66 8C D0                        		MOV		AX,SS
-   156 000000C6 8E D8                           		MOV		DS,AX
-   157 000000C8 8E C0                           		MOV		ES,AX
-   158 000000CA E8 [00000000]                   		CALL	_inthandler20
-   159 000000CF 58                              		POP		EAX
-   160 000000D0 61                              		POPAD
-   161 000000D1 1F                              		POP		DS
-   162 000000D2 07                              		POP		ES
-   163 000000D3 CF                              		IRETD
-   164 000000D4                                 
-   165 000000D4                                 _asm_inthandler21:
-   166 000000D4 06                              		PUSH	ES
-   167 000000D5 1E                              		PUSH	DS
-   168 000000D6 60                              		PUSHAD
-   169 000000D7 B0 61                           		MOV		AL,0x61
-   170 000000D9 E6 20                           		OUT		0x0020,AL		; 提前 EOI（键盘 IRQ1）
-   171 000000DB 89 E0                           		MOV		EAX,ESP
-   172 000000DD 50                              		PUSH	EAX
-   173 000000DE 66 8C D0                        		MOV		AX,SS
-   174 000000E1 8E D8                           		MOV		DS,AX
-   175 000000E3 8E C0                           		MOV		ES,AX
-   176 000000E5 E8 [00000000]                   		CALL	_inthandler21
-   177 000000EA 58                              		POP		EAX
-   178 000000EB 61                              		POPAD
-   179 000000EC 1F                              		POP		DS
-   180 000000ED 07                              		POP		ES
-   181 000000EE CF                              		IRETD
-   182 000000EF                                 
-   183 000000EF                                 _asm_inthandler2c:
-   184 000000EF 06                              		PUSH	ES
-   185 000000F0 1E                              		PUSH	DS
-   186 000000F1 60                              		PUSHAD
-   187 000000F2 89 E0                           		MOV		EAX,ESP
-   188 000000F4 50                              		PUSH	EAX
-   189 000000F5 66 8C D0                        		MOV		AX,SS
-   190 000000F8 8E D8                           		MOV		DS,AX
-   191 000000FA 8E C0                           		MOV		ES,AX
-   192 000000FC E8 [00000000]                   		CALL	_inthandler2c
-   193 00000101 58                              		POP		EAX
-   194 00000102 61                              		POPAD
-   195 00000103 1F                              		POP		DS
-   196 00000104 07                              		POP		ES
-   197 00000105 CF                              		IRETD
-   198 00000106                                 
-   199 00000106                                 _asm_inthandler0c:
-   200 00000106 FB                              		STI
-   201 00000107 06                              		PUSH	ES
-   202 00000108 1E                              		PUSH	DS
-   203 00000109 60                              		PUSHAD
-   204 0000010A 89 E0                           		MOV		EAX,ESP
-   205 0000010C 50                              		PUSH	EAX
-   206 0000010D 66 8C D0                        		MOV		AX,SS
-   207 00000110 8E D8                           		MOV		DS,AX
-   208 00000112 8E C0                           		MOV		ES,AX
-   209 00000114 E8 [00000000]                   		CALL	_inthandler0c
-   210 00000119 83 F8 00                        		CMP		EAX,0
-   211 0000011C 0F 85 00000091                  		JNE		_asm_end_app
-   212 00000122 58                              		POP		EAX
-   213 00000123 61                              		POPAD
-   214 00000124 1F                              		POP		DS
-   215 00000125 07                              		POP		ES
-   216 00000126 83 C4 04                        		ADD		ESP,4			; INT 0x0c �ł��A���ꂪ�K�v
-   217 00000129 CF                              		IRETD
-   218 0000012A                                 
-   219 0000012A                                 _asm_inthandler0d:
-   220 0000012A FB                              		STI
-   221 0000012B 06                              		PUSH	ES
-   222 0000012C 1E                              		PUSH	DS
-   223 0000012D 60                              		PUSHAD
-   224 0000012E 89 E0                           		MOV		EAX,ESP
-   225 00000130 50                              		PUSH	EAX
-   226 00000131 66 8C D0                        		MOV		AX,SS
-   227 00000134 8E D8                           		MOV		DS,AX
-   228 00000136 8E C0                           		MOV		ES,AX
-   229 00000138 E8 [00000000]                   		CALL	_inthandler0d
-   230 0000013D 83 F8 00                        		CMP		EAX,0			; ���������Ⴄ
-   231 00000140 75 71                           		JNE		_asm_end_app	; ���������Ⴄ
-   232 00000142 58                              		POP		EAX
-   233 00000143 61                              		POPAD
-   234 00000144 1F                              		POP		DS
-   235 00000145 07                              		POP		ES
-   236 00000146 83 C4 04                        		ADD		ESP,4			; INT 0x0d �ł́A���ꂪ�K�v
-   237 00000149 CF                              		IRETD
-   238 0000014A                                 
-   239 0000014A                                 _memtest_sub:	; unsigned int memtest_sub(unsigned int start, unsigned int end)
-   240 0000014A 57                              		PUSH	EDI						; �iEBX, ESI, EDI ���g�������̂Łj
-   241 0000014B 56                              		PUSH	ESI
-   242 0000014C 53                              		PUSH	EBX
-   243 0000014D BE AA55AA55                     		MOV		ESI,0xaa55aa55			; pat0 = 0xaa55aa55;
-   244 00000152 BF 55AA55AA                     		MOV		EDI,0x55aa55aa			; pat1 = 0x55aa55aa;
-   245 00000157 8B 44 24 10                     		MOV		EAX,[ESP+12+4]			; i = start;
-   246 0000015B                                 mts_loop:
-   247 0000015B 89 C3                           		MOV		EBX,EAX
-   248 0000015D 81 C3 00000FFC                  		ADD		EBX,0xffc				; p = i + 0xffc;
-   249 00000163 8B 13                           		MOV		EDX,[EBX]				; old = *p;
-   250 00000165 89 33                           		MOV		[EBX],ESI				; *p = pat0;
-   251 00000167 83 33 FF                        		XOR		DWORD [EBX],0xffffffff	; *p ^= 0xffffffff;
-   252 0000016A 3B 3B                           		CMP		EDI,[EBX]				; if (*p != pat1) goto fin;
-   253 0000016C 75 18                           		JNE		mts_fin
-   254 0000016E 83 33 FF                        		XOR		DWORD [EBX],0xffffffff	; *p ^= 0xffffffff;
-   255 00000171 3B 33                           		CMP		ESI,[EBX]				; if (*p != pat0) goto fin;
-   256 00000173 75 11                           		JNE		mts_fin
-   257 00000175 89 13                           		MOV		[EBX],EDX				; *p = old;
-   258 00000177 05 00001000                     		ADD		EAX,0x1000				; i += 0x1000;
-   259 0000017C 3B 44 24 14                     		CMP		EAX,[ESP+12+8]			; if (i <= end) goto mts_loop;
-   260 00000180 76 D9                           		JBE		mts_loop
-   261 00000182 5B                              		POP		EBX
-   262 00000183 5E                              		POP		ESI
-   263 00000184 5F                              		POP		EDI
-   264 00000185 C3                              		RET
-   265 00000186                                 mts_fin:
-   266 00000186 89 13                           		MOV		[EBX],EDX				; *p = old;
-   267 00000188 5B                              		POP		EBX
-   268 00000189 5E                              		POP		ESI
-   269 0000018A 5F                              		POP		EDI
-   270 0000018B C3                              		RET
-   271 0000018C                                 
-   272 0000018C                                 _farjmp:		; void farjmp(int eip, int cs);
-   273 0000018C FF 6C 24 04                     		JMP		FAR	[ESP+4]				; eip, cs
-   274 00000190 C3                              		RET
-   275 00000191                                 
-   276 00000191                                 _farcall:		; void farcall(int eip, int cs);
-   277 00000191 FF 5C 24 04                     		CALL	FAR	[ESP+4]				; eip, cs
-   278 00000195 C3                              		RET
-   279 00000196                                 
-   280 00000196                                 _asm_hrb_api:
-   281 00000196 FB                              		STI
-   282 00000197 1E                              		PUSH	DS
-   283 00000198 06                              		PUSH	ES
-   284 00000199 60                              		PUSHAD		; �ۑ��̂��߂�PUSH
-   285 0000019A 60                              		PUSHAD		; hrb_api�ɂ킽�����߂�PUSH
-   286 0000019B 66 8C D0                        		MOV		AX,SS
-   287 0000019E 8E D8                           		MOV		DS,AX		; OS�p�̃Z�O�����g��DS��ES�ɂ������
-   288 000001A0 8E C0                           		MOV		ES,AX
-   289 000001A2 E8 [00000000]                   		CALL	_hrb_api
-   290 000001A7 83 F8 00                        		CMP		EAX,0		; EAX��0�łȂ���΃A�v���I������
-   291 000001AA 75 07                           		JNE		_asm_end_app
-   292 000001AC 83 C4 20                        		ADD		ESP,32
-   293 000001AF 61                              		POPAD
-   294 000001B0 07                              		POP		ES
-   295 000001B1 1F                              		POP		DS
-   296 000001B2 CF                              		IRETD
-   297 000001B3                                 _asm_end_app:
-   298 000001B3                                 ;	EAX��tss.esp0�̔Ԓn
-   299 000001B3 8B 20                           		MOV		ESP,[EAX]
-   300 000001B5 C7 40 04 00000000               		MOV		DWORD [EAX+4],0
-   301 000001BC 61                              		POPAD
-   302 000001BD C3                              		RET					; cmd_app�֋A��
-   303 000001BE                                 
-   304 000001BE                                 _start_app:		; void start_app(int eip, int cs, int esp, int ds, int *tss_esp0);
-   305 000001BE 60                              		PUSHAD		; 32�r�b�g���W�X�^��S���ۑ����Ă���
-   306 000001BF 8B 44 24 24                     		MOV		EAX,[ESP+36]	; �A�v���p��EIP
-   307 000001C3 8B 4C 24 28                     		MOV		ECX,[ESP+40]	; �A�v���p��CS
-   308 000001C7 8B 54 24 2C                     		MOV		EDX,[ESP+44]	; �A�v���p��ESP
-   309 000001CB 8B 5C 24 30                     		MOV		EBX,[ESP+48]	; �A�v���p��DS/SS
-   310 000001CF 8B 6C 24 34                     		MOV		EBP,[ESP+52]	; tss.esp0�̔Ԓn
-   311 000001D3 89 65 00                        		MOV		[EBP  ],ESP		; OS�p��ESP��ۑ�
-   312 000001D6 8C 55 04                        		MOV		[EBP+4],SS		; OS�p��SS��ۑ�
-   313 000001D9 8E C3                           		MOV		ES,BX
-   314 000001DB 8E DB                           		MOV		DS,BX
-   315 000001DD 8E E3                           		MOV		FS,BX
-   316 000001DF 8E EB                           		MOV		GS,BX
-   317 000001E1                                 ;	�ȉ���RETF�ŃA�v���ɍs�����邽�߂̃X�^�b�N����
-   318 000001E1 83 C9 03                        		OR		ECX,3			; �A�v���p�̃Z�O�����g�ԍ���3��OR����
-   319 000001E4 83 CB 03                        		OR		EBX,3			; �A�v���p�̃Z�O�����g�ԍ���3��OR����
-   320 000001E7 53                              		PUSH	EBX				; �A�v����SS
-   321 000001E8 52                              		PUSH	EDX				; �A�v����ESP
-   322 000001E9 51                              		PUSH	ECX				; �A�v����CS
-   323 000001EA 50                              		PUSH	EAX				; �A�v����EIP
-   324 000001EB CB                              		RETF
-   325 000001EC                                 ;	�A�v�����I�����Ă������ɂ͗��Ȃ�
-   326 000001EC                                 
-   327 000001EC                                 ; cpu_id32 : void cpu_id32(unsigned int leaf, unsigned int *out)
-   328 000001EC                                 _cpu_id32:
-   329 000001EC 55                              		PUSH	EBP
-   330 000001ED 89 E5                           		MOV		EBP,ESP
-   331 000001EF 53                              		PUSH	EBX
-   332 000001F0 57                              		PUSH	EDI
-   333 000001F1 8B 45 08                        		MOV		EAX,[EBP+8]
-   334 000001F4 8B 7D 0C                        		MOV		EDI,[EBP+12]
-   335 000001F7 B9 00000000                     		MOV		ECX,0
-   336 000001FC 0F A2                           		DB		0x0F,0xA2
-   337 000001FE 89 07                           		MOV		[EDI],EAX
-   338 00000200 89 5F 04                        		MOV		[EDI+4],EBX
-   339 00000203 89 4F 08                        		MOV		[EDI+8],ECX
-   340 00000206 89 57 0C                        		MOV		[EDI+12],EDX
-   341 00000209 5F                              		POP		EDI
-   342 0000020A 5B                              		POP		EBX
-   343 0000020B 5D                              		POP		EBP
-   344 0000020C C3                              		RET
-   345 0000020D                                 
-   346 0000020D                                 ; cpu_id32_sub : void cpu_id32_sub(unsigned int leaf, unsigned int sub, unsigned int *out)
-   347 0000020D                                 _cpu_id32_sub:
-   348 0000020D 55                              		PUSH	EBP
-   349 0000020E 89 E5                           		MOV		EBP,ESP
-   350 00000210 53                              		PUSH	EBX
-   351 00000211 57                              		PUSH	EDI
-   352 00000212 8B 45 08                        		MOV		EAX,[EBP+8]
-   353 00000215 8B 4D 0C                        		MOV		ECX,[EBP+12]
-   354 00000218 8B 7D 10                        		MOV		EDI,[EBP+16]
-   355 0000021B 0F A2                           		DB		0x0F,0xA2
-   356 0000021D 89 07                           		MOV		[EDI],EAX
-   357 0000021F 89 5F 04                        		MOV		[EDI+4],EBX
-   358 00000222 89 4F 08                        		MOV		[EDI+8],ECX
-   359 00000225 89 57 0C                        		MOV		[EDI+12],EDX
-   360 00000228 5F                              		POP		EDI
-   361 00000229 5B                              		POP		EBX
-   362 0000022A 5D                              		POP		EBP
-   363 0000022B C3                              		RET
+    21 00000000                                 	GLOBAL	_asm_exc00, _asm_exc03, _asm_exc06, _asm_exc07, _asm_exc09
+    22 00000000                                 	GLOBAL	_asm_exc08, _asm_exc0a, _asm_exc0b, _asm_exc0e
+    23 00000000                                 		GLOBAL	_memtest_sub
+    24 00000000                                 		GLOBAL	_farjmp, _farcall
+    25 00000000                                 	GLOBAL	_pe_call_dllmain
+    26 00000000                                 	GLOBAL	_asm_inthandler80, _asm_inthandler81, _asm_inthandler82, _asm_inthandler83, _asm_inthandler_ff
+    27 00000000                                 	GLOBAL	_xchg32, _smp_invlpg, _smp_tsc, _smp_ctx_switch, _smp_cpuid, _asm_fpu_enable, _asm_fxsave, _asm_fxrstor, _asm_fpu_getcw, _asm_fpu_setcw
+    28 00000000                                 		GLOBAL	_asm_hrb_api, _start_app
+    29 00000000                                 		EXTERN	_inthandler20, _inthandler21
+    30 00000000                                 		EXTERN	_inthandler2c, _inthandler0d
+    31 00000000                                 		EXTERN	_inthandler0c
+    32 00000000                                 		EXTERN	_hrb_api
+    33 00000000                                 	EXTERN	_exc_nocode00, _exc_nocode03, _exc_nocode06, _exc_nocode07, _exc_nocode09
+    34 00000000                                 	EXTERN	_exc_code08, _exc_code0a, _exc_code0b, _exc_code0e
+    35 00000000                                 	EXTERN	_smp_ipi_handler
+    36 00000000                                 
+    37                                          [SECTION .text]
+    38 00000000                                 
+    39 00000000                                 _io_hlt:	; void io_hlt(void);
+    40 00000000 F4                              		HLT
+    41 00000001 C3                              		RET
+    42 00000002                                 
+    43 00000002                                 _io_cli:	; void io_cli(void);
+    44 00000002 FA                              		CLI
+    45 00000003 C3                              		RET
+    46 00000004                                 
+    47 00000004                                 _io_sti:	; void io_sti(void);
+    48 00000004 FB                              		STI
+    49 00000005 C3                              		RET
+    50 00000006                                 
+    51 00000006                                 _io_stihlt:	; void io_stihlt(void);
+    52 00000006 FB                              		STI
+    53 00000007 F4                              		HLT
+    54 00000008 C3                              		RET
+    55 00000009                                 
+    56 00000009                                 _io_in8:	; int io_in8(int port);
+    57 00000009 8B 54 24 04                     		MOV		EDX,[ESP+4]		; port
+    58 0000000D B8 00000000                     		MOV		EAX,0
+    59 00000012 EC                              		IN		AL,DX
+    60 00000013 C3                              		RET
+    61 00000014                                 
+    62 00000014                                 _io_in16:	; int io_in16(int port);
+    63 00000014 8B 54 24 04                     		MOV		EDX,[ESP+4]		; port
+    64 00000018 B8 00000000                     		MOV		EAX,0
+    65 0000001D 66 ED                           		IN		AX,DX
+    66 0000001F C3                              		RET
+    67 00000020                                 
+    68 00000020                                 _io_in32:	; int io_in32(int port);
+    69 00000020 8B 54 24 04                     		MOV		EDX,[ESP+4]		; port
+    70 00000024 ED                              		IN		EAX,DX
+    71 00000025 C3                              		RET
+    72 00000026                                 
+    73 00000026                                 _io_out8:	; void io_out8(int port, int data);
+    74 00000026 8B 54 24 04                     		MOV		EDX,[ESP+4]		; port
+    75 0000002A 8A 44 24 08                     		MOV		AL,[ESP+8]		; data
+    76 0000002E EE                              		OUT		DX,AL
+    77 0000002F C3                              		RET
+    78 00000030                                 
+    79 00000030                                 _io_out16:	; void io_out16(int port, int data);
+    80 00000030 8B 54 24 04                     		MOV		EDX,[ESP+4]		; port
+    81 00000034 8B 44 24 08                     		MOV		EAX,[ESP+8]		; data
+    82 00000038 66 EF                           		OUT		DX,AX
+    83 0000003A C3                              		RET
+    84 0000003B                                 
+    85 0000003B                                 _io_out32:	; void io_out32(int port, int data);
+    86 0000003B 8B 54 24 04                     		MOV		EDX,[ESP+4]		; port
+    87 0000003F 8B 44 24 08                     		MOV		EAX,[ESP+8]		; data
+    88 00000043 EF                              		OUT		DX,EAX
+    89 00000044 C3                              		RET
+    90 00000045                                 
+    91 00000045                                 _io_insw:	; void io_insw(int port, void *addr, int count);
+    92 00000045 57                              		PUSH	EDI
+    93 00000046 8B 54 24 08                     		MOV		EDX,[ESP+8]		; port
+    94 0000004A 8B 7C 24 0C                     		MOV		EDI,[ESP+12]	; addr
+    95 0000004E 8B 4C 24 10                     		MOV		ECX,[ESP+16]	; count
+    96 00000052                                 insw_loop:
+    97 00000052 66 ED                           		IN		AX,DX
+    98 00000054 66 89 07                        		MOV		[EDI],AX
+    99 00000057 83 C7 02                        		ADD		EDI,2
+   100 0000005A 83 E9 01                        		SUB		ECX,1
+   101 0000005D 75 F3                           		JNZ		insw_loop
+   102 0000005F 5F                              		POP		EDI
+   103 00000060 C3                              		RET
+   104 00000061                                 
+   105 00000061                                 _io_outsw:	; void io_outsw(int port, void *addr, int count);
+   106 00000061 56                              		PUSH	ESI
+   107 00000062 8B 54 24 08                     		MOV		EDX,[ESP+8]		; port
+   108 00000066 8B 74 24 0C                     		MOV		ESI,[ESP+12]	; addr
+   109 0000006A 8B 4C 24 10                     		MOV		ECX,[ESP+16]	; count
+   110 0000006E                                 outsw_loop:
+   111 0000006E 66 8B 06                        		MOV		AX,[ESI]
+   112 00000071 66 EF                           		OUT		DX,AX
+   113 00000073 83 C6 02                        		ADD		ESI,2
+   114 00000076 83 E9 01                        		SUB		ECX,1
+   115 00000079 75 F3                           		JNZ		outsw_loop
+   116 0000007B 5E                              		POP		ESI
+   117 0000007C C3                              		RET
+   118 0000007D                                 
+   119 0000007D                                 _io_load_eflags:	; int io_load_eflags(void);
+   120 0000007D 9C                              		PUSHFD		; PUSH EFLAGS という意味
+   121 0000007E 58                              		POP		EAX
+   122 0000007F C3                              		RET
+   123 00000080                                 
+   124 00000080                                 _io_store_eflags:	; void io_store_eflags(int eflags);
+   125 00000080 8B 44 24 04                     		MOV		EAX,[ESP+4]
+   126 00000084 50                              		PUSH	EAX
+   127 00000085 9D                              		POPFD		; POP EFLAGS �Ƃ����Ӗ�
+   128 00000086 C3                              		RET
+   129 00000087                                 
+   130 00000087                                 _load_gdtr:		; void load_gdtr(int limit, int addr);
+   131 00000087 66 8B 44 24 04                  		MOV		AX,[ESP+4]		; limit
+   132 0000008C 66 89 44 24 06                  		MOV		[ESP+6],AX
+   133 00000091 0F 01 54 24 06                  		LGDT	[ESP+6]
+   134 00000096 C3                              		RET
+   135 00000097                                 
+   136 00000097                                 _load_idtr:		; void load_idtr(int limit, int addr);
+   137 00000097 66 8B 44 24 04                  		MOV		AX,[ESP+4]		; limit
+   138 0000009C 66 89 44 24 06                  		MOV		[ESP+6],AX
+   139 000000A1 0F 01 5C 24 06                  		LIDT	[ESP+6]
+   140 000000A6 C3                              		RET
+   141 000000A7                                 
+   142 000000A7                                 _load_cr0:		; int load_cr0(void);
+   143 000000A7 0F 20 C0                        		MOV		EAX,CR0
+   144 000000AA C3                              		RET
+   145 000000AB                                 
+   146 000000AB                                 _store_cr0:		; void store_cr0(int cr0);
+   147 000000AB 8B 44 24 04                     		MOV		EAX,[ESP+4]
+   148 000000AF 0F 22 C0                        		MOV		CR0,EAX
+   149 000000B2 C3                              		RET
+   150 000000B3                                 
+   151 000000B3                                 _load_cr2:		; int load_cr2(void);
+   152 000000B3 0F 20 D0                        		MOV		EAX,CR2
+   153 000000B6 C3                              		RET
+   154 000000B7                                 
+   155 000000B7                                 _load_cr3:		; int load_cr3(void);
+   156 000000B7 0F 20 D8                        		MOV		EAX,CR3
+   157 000000BA C3                              		RET
+   158 000000BB                                 
+   159 000000BB                                 _store_cr3:		; void store_cr3(int cr3);
+   160 000000BB 8B 44 24 04                     		MOV		EAX,[ESP+4]
+   161 000000BF 0F 22 D8                        		MOV		CR3,EAX
+   162 000000C2 C3                              		RET
+   163 000000C3                                 
+   164 000000C3                                 _load_cr4:		; int load_cr4(void);
+   165 000000C3 0F 20 E0                        		MOV		EAX,CR4
+   166 000000C6 C3                              		RET
+   167 000000C7                                 
+   168 000000C7                                 _store_cr4:		; void store_cr4(int cr4);
+   169 000000C7 8B 44 24 04                     		MOV		EAX,[ESP+4]
+   170 000000CB 0F 22 E0                        		MOV		CR4,EAX
+   171 000000CE C3                              		RET
+   172 000000CF                                 
+   173 000000CF                                 ; void asm_paging_on(int cr3);
+   174 000000CF                                 ; CR4.PSE (4 MB pages) + CR0.PG|CR0.WP, with the identity map already built
+   175 000000CF                                 _asm_paging_on:
+   176 000000CF 8B 44 24 04                     		MOV		EAX,[ESP+4]
+   177 000000D3 0F 22 D8                        		MOV		CR3,EAX
+   178 000000D6 0F 20 E0                        		MOV		EAX,CR4
+   179 000000D9 83 C8 10                        		OR		EAX,0x00000010		; PSE
+   180 000000DC 0F 22 E0                        		MOV		CR4,EAX
+   181 000000DF 0F 20 C0                        		MOV		EAX,CR0
+   182 000000E2 0D 80010000                     		OR		EAX,0x80010000		; PG | WP
+   183 000000E7 0F 22 C0                        		MOV		CR0,EAX
+   184 000000EA C3                              		RET
+   185 000000EB                                 
+   186 000000EB                                 _load_tr:		; void load_tr(int tr);
+   187 000000EB 0F 00 5C 24 04                  		LTR		[ESP+4]			; tr
+   188 000000F0 C3                              		RET
+   189 000000F1                                 
+   190 000000F1                                 _asm_inthandler20:
+   191 000000F1 06                              		PUSH	ES
+   192 000000F2 1E                              		PUSH	DS
+   193 000000F3 60                              		PUSHAD
+   194 000000F4 B0 60                           		MOV		AL,0x60
+   195 000000F6 E6 20                           		OUT		0x0020,AL		; 提前 EOI：C 侧再发一次也无害，避免 PIC 卡在服务状态
+   196 000000F8 89 E0                           		MOV		EAX,ESP
+   197 000000FA 50                              		PUSH	EAX
+   198 000000FB 66 8C D0                        		MOV		AX,SS
+   199 000000FE 8E D8                           		MOV		DS,AX
+   200 00000100 8E C0                           		MOV		ES,AX
+   201 00000102 E8 [00000000]                   		CALL	_inthandler20
+   202 00000107 58                              		POP		EAX
+   203 00000108 61                              		POPAD
+   204 00000109 1F                              		POP		DS
+   205 0000010A 07                              		POP		ES
+   206 0000010B CF                              		IRETD
+   207 0000010C                                 
+   208 0000010C                                 _asm_inthandler21:
+   209 0000010C 06                              		PUSH	ES
+   210 0000010D 1E                              		PUSH	DS
+   211 0000010E 60                              		PUSHAD
+   212 0000010F B0 61                           		MOV		AL,0x61
+   213 00000111 E6 20                           		OUT		0x0020,AL		; 提前 EOI（键盘 IRQ1）
+   214 00000113 89 E0                           		MOV		EAX,ESP
+   215 00000115 50                              		PUSH	EAX
+   216 00000116 66 8C D0                        		MOV		AX,SS
+   217 00000119 8E D8                           		MOV		DS,AX
+   218 0000011B 8E C0                           		MOV		ES,AX
+   219 0000011D E8 [00000000]                   		CALL	_inthandler21
+   220 00000122 58                              		POP		EAX
+   221 00000123 61                              		POPAD
+   222 00000124 1F                              		POP		DS
+   223 00000125 07                              		POP		ES
+   224 00000126 CF                              		IRETD
+   225 00000127                                 
+   226 00000127                                 _asm_inthandler2c:
+   227 00000127 06                              		PUSH	ES
+   228 00000128 1E                              		PUSH	DS
+   229 00000129 60                              		PUSHAD
+   230 0000012A 89 E0                           		MOV		EAX,ESP
+   231 0000012C 50                              		PUSH	EAX
+   232 0000012D 66 8C D0                        		MOV		AX,SS
+   233 00000130 8E D8                           		MOV		DS,AX
+   234 00000132 8E C0                           		MOV		ES,AX
+   235 00000134 E8 [00000000]                   		CALL	_inthandler2c
+   236 00000139 58                              		POP		EAX
+   237 0000013A 61                              		POPAD
+   238 0000013B 1F                              		POP		DS
+   239 0000013C 07                              		POP		ES
+   240 0000013D CF                              		IRETD
+   241 0000013E                                 
+   242 0000013E                                 _asm_inthandler0c:
+   243 0000013E FB                              		STI
+   244 0000013F 06                              		PUSH	ES
+   245 00000140 1E                              		PUSH	DS
+   246 00000141 60                              		PUSHAD
+   247 00000142 89 E0                           		MOV		EAX,ESP
+   248 00000144 50                              		PUSH	EAX
+   249 00000145 66 8C D0                        		MOV		AX,SS
+   250 00000148 8E D8                           		MOV		DS,AX
+   251 0000014A 8E C0                           		MOV		ES,AX
+   252 0000014C E8 [00000000]                   		CALL	_inthandler0c
+   253 00000151 83 F8 00                        		CMP		EAX,0
+   254 00000154 0F 85 000001C6                  		JNE		_asm_end_app
+   255 0000015A 58                              		POP		EAX
+   256 0000015B 61                              		POPAD
+   257 0000015C 1F                              		POP		DS
+   258 0000015D 07                              		POP		ES
+   259 0000015E 83 C4 04                        		ADD		ESP,4			; INT 0x0c �ł��A���ꂪ�K�v
+   260 00000161 CF                              		IRETD
+   261 00000162                                 
+   262 00000162                                 _asm_inthandler0d:
+   263 00000162 FB                              		STI
+   264 00000163 06                              		PUSH	ES
+   265 00000164 1E                              		PUSH	DS
+   266 00000165 60                              		PUSHAD
+   267 00000166 89 E0                           		MOV		EAX,ESP
+   268 00000168 50                              		PUSH	EAX
+   269 00000169 66 8C D0                        		MOV		AX,SS
+   270 0000016C 8E D8                           		MOV		DS,AX
+   271 0000016E 8E C0                           		MOV		ES,AX
+   272 00000170 E8 [00000000]                   		CALL	_inthandler0d
+   273 00000175 83 F8 00                        		CMP		EAX,0			; ���������Ⴄ
+   274 00000178 0F 85 000001A2                  		JNE		_asm_end_app	; ���������Ⴄ
+   275 0000017E 58                              		POP		EAX
+   276 0000017F 61                              		POPAD
+   277 00000180 1F                              		POP		DS
+   278 00000181 07                              		POP		ES
+   279 00000182 83 C4 04                        		ADD		ESP,4			; INT 0x0d �ł́A���ꂪ�K�v
+   280 00000185 CF                              		IRETD
+   281 00000186                                 
+   282 00000186                                 _asm_exc00:
+   283 00000186 FB                              		STI
+   284 00000187 06                              		PUSH	ES
+   285 00000188 1E                              		PUSH	DS
+   286 00000189 60                              		PUSHAD
+   287 0000018A 89 E0                           		MOV	EAX,ESP
+   288 0000018C 50                              		PUSH	EAX
+   289 0000018D 66 8C D0                        		MOV	AX,SS
+   290 00000190 8E D8                           		MOV	DS,AX
+   291 00000192 8E C0                           		MOV	ES,AX
+   292 00000194 E8 [00000000]                   		CALL	_exc_nocode00
+   293 00000199 83 F8 00                        		CMP	EAX,0
+   294 0000019C 0F 85 0000017E                  		JNE	_asm_end_app
+   295 000001A2 58                              		POP	EAX
+   296 000001A3 61                              		POPAD
+   297 000001A4 1F                              		POP	DS
+   298 000001A5 07                              		POP	ES
+   299 000001A6 CF                              		IRETD
+   300 000001A7                                 
+   301 000001A7                                 _asm_exc03:
+   302 000001A7 FB                              		STI
+   303 000001A8 06                              		PUSH	ES
+   304 000001A9 1E                              		PUSH	DS
+   305 000001AA 60                              		PUSHAD
+   306 000001AB 89 E0                           		MOV	EAX,ESP
+   307 000001AD 50                              		PUSH	EAX
+   308 000001AE 66 8C D0                        		MOV	AX,SS
+   309 000001B1 8E D8                           		MOV	DS,AX
+   310 000001B3 8E C0                           		MOV	ES,AX
+   311 000001B5 E8 [00000000]                   		CALL	_exc_nocode03
+   312 000001BA 83 F8 00                        		CMP	EAX,0
+   313 000001BD 0F 85 0000015D                  		JNE	_asm_end_app
+   314 000001C3 58                              		POP	EAX
+   315 000001C4 61                              		POPAD
+   316 000001C5 1F                              		POP	DS
+   317 000001C6 07                              		POP	ES
+   318 000001C7 CF                              		IRETD
+   319 000001C8                                 
+   320 000001C8                                 _asm_exc06:
+   321 000001C8 FB                              		STI
+   322 000001C9 06                              		PUSH	ES
+   323 000001CA 1E                              		PUSH	DS
+   324 000001CB 60                              		PUSHAD
+   325 000001CC 89 E0                           		MOV	EAX,ESP
+   326 000001CE 50                              		PUSH	EAX
+   327 000001CF 66 8C D0                        		MOV	AX,SS
+   328 000001D2 8E D8                           		MOV	DS,AX
+   329 000001D4 8E C0                           		MOV	ES,AX
+   330 000001D6 E8 [00000000]                   		CALL	_exc_nocode06
+   331 000001DB 83 F8 00                        		CMP	EAX,0
+   332 000001DE 0F 85 0000013C                  		JNE	_asm_end_app
+   333 000001E4 58                              		POP	EAX
+   334 000001E5 61                              		POPAD
+   335 000001E6 1F                              		POP	DS
+   336 000001E7 07                              		POP	ES
+   337 000001E8 CF                              		IRETD
+   338 000001E9                                 
+   339 000001E9                                 _asm_exc07:
+   340 000001E9 FB                              		STI
+   341 000001EA 06                              		PUSH	ES
+   342 000001EB 1E                              		PUSH	DS
+   343 000001EC 60                              		PUSHAD
+   344 000001ED 89 E0                           		MOV	EAX,ESP
+   345 000001EF 50                              		PUSH	EAX
+   346 000001F0 66 8C D0                        		MOV	AX,SS
+   347 000001F3 8E D8                           		MOV	DS,AX
+   348 000001F5 8E C0                           		MOV	ES,AX
+   349 000001F7 E8 [00000000]                   		CALL	_exc_nocode07
+   350 000001FC 83 F8 00                        		CMP	EAX,0
+   351 000001FF 0F 85 0000011B                  		JNE	_asm_end_app
+   352 00000205 58                              		POP	EAX
+   353 00000206 61                              		POPAD
+   354 00000207 1F                              		POP	DS
+   355 00000208 07                              		POP	ES
+   356 00000209 CF                              		IRETD
+   357 0000020A                                 
+   358 0000020A                                 _asm_exc09:
+   359 0000020A FB                              		STI
+   360 0000020B 06                              		PUSH	ES
+   361 0000020C 1E                              		PUSH	DS
+   362 0000020D 60                              		PUSHAD
+   363 0000020E 89 E0                           		MOV	EAX,ESP
+   364 00000210 50                              		PUSH	EAX
+   365 00000211 66 8C D0                        		MOV	AX,SS
+   366 00000214 8E D8                           		MOV	DS,AX
+   367 00000216 8E C0                           		MOV	ES,AX
+   368 00000218 E8 [00000000]                   		CALL	_exc_nocode09
+   369 0000021D 83 F8 00                        		CMP	EAX,0
+   370 00000220 0F 85 000000FA                  		JNE	_asm_end_app
+   371 00000226 58                              		POP	EAX
+   372 00000227 61                              		POPAD
+   373 00000228 1F                              		POP	DS
+   374 00000229 07                              		POP	ES
+   375 0000022A CF                              		IRETD
+   376 0000022B                                 
+   377 0000022B                                 _asm_exc08:
+   378 0000022B FB                              		STI
+   379 0000022C 06                              		PUSH	ES
+   380 0000022D 1E                              		PUSH	DS
+   381 0000022E 60                              		PUSHAD
+   382 0000022F 89 E0                           		MOV	EAX,ESP
+   383 00000231 50                              		PUSH	EAX
+   384 00000232 66 8C D0                        		MOV	AX,SS
+   385 00000235 8E D8                           		MOV	DS,AX
+   386 00000237 8E C0                           		MOV	ES,AX
+   387 00000239 E8 [00000000]                   		CALL	_exc_code08
+   388 0000023E 83 F8 00                        		CMP	EAX,0
+   389 00000241 0F 85 000000D9                  		JNE	_asm_end_app
+   390 00000247 58                              		POP	EAX
+   391 00000248 61                              		POPAD
+   392 00000249 1F                              		POP	DS
+   393 0000024A 07                              		POP	ES
+   394 0000024B 83 C4 04                        		ADD	ESP,4			; skip pushed error code
+   395 0000024E CF                              		IRETD
+   396 0000024F                                 
+   397 0000024F                                 _asm_exc0a:
+   398 0000024F FB                              		STI
+   399 00000250 06                              		PUSH	ES
+   400 00000251 1E                              		PUSH	DS
+   401 00000252 60                              		PUSHAD
+   402 00000253 89 E0                           		MOV	EAX,ESP
+   403 00000255 50                              		PUSH	EAX
+   404 00000256 66 8C D0                        		MOV	AX,SS
+   405 00000259 8E D8                           		MOV	DS,AX
+   406 0000025B 8E C0                           		MOV	ES,AX
+   407 0000025D E8 [00000000]                   		CALL	_exc_code0a
+   408 00000262 83 F8 00                        		CMP	EAX,0
+   409 00000265 0F 85 000000B5                  		JNE	_asm_end_app
+   410 0000026B 58                              		POP	EAX
+   411 0000026C 61                              		POPAD
+   412 0000026D 1F                              		POP	DS
+   413 0000026E 07                              		POP	ES
+   414 0000026F 83 C4 04                        		ADD	ESP,4			; skip pushed error code
+   415 00000272 CF                              		IRETD
+   416 00000273                                 
+   417 00000273                                 _asm_exc0b:
+   418 00000273 FB                              		STI
+   419 00000274 06                              		PUSH	ES
+   420 00000275 1E                              		PUSH	DS
+   421 00000276 60                              		PUSHAD
+   422 00000277 89 E0                           		MOV	EAX,ESP
+   423 00000279 50                              		PUSH	EAX
+   424 0000027A 66 8C D0                        		MOV	AX,SS
+   425 0000027D 8E D8                           		MOV	DS,AX
+   426 0000027F 8E C0                           		MOV	ES,AX
+   427 00000281 E8 [00000000]                   		CALL	_exc_code0b
+   428 00000286 83 F8 00                        		CMP	EAX,0
+   429 00000289 0F 85 00000091                  		JNE	_asm_end_app
+   430 0000028F 58                              		POP	EAX
+   431 00000290 61                              		POPAD
+   432 00000291 1F                              		POP	DS
+   433 00000292 07                              		POP	ES
+   434 00000293 83 C4 04                        		ADD	ESP,4			; skip pushed error code
+   435 00000296 CF                              		IRETD
+   436 00000297                                 
+   437 00000297                                 _asm_exc0e:
+   438 00000297 FB                              		STI
+   439 00000298 06                              		PUSH	ES
+   440 00000299 1E                              		PUSH	DS
+   441 0000029A 60                              		PUSHAD
+   442 0000029B 89 E0                           		MOV	EAX,ESP
+   443 0000029D 50                              		PUSH	EAX
+   444 0000029E 66 8C D0                        		MOV	AX,SS
+   445 000002A1 8E D8                           		MOV	DS,AX
+   446 000002A3 8E C0                           		MOV	ES,AX
+   447 000002A5 E8 [00000000]                   		CALL	_exc_code0e
+   448 000002AA 83 F8 00                        		CMP	EAX,0
+   449 000002AD 75 71                           		JNE	_asm_end_app
+   450 000002AF 58                              		POP	EAX
+   451 000002B0 61                              		POPAD
+   452 000002B1 1F                              		POP	DS
+   453 000002B2 07                              		POP	ES
+   454 000002B3 83 C4 04                        		ADD	ESP,4			; skip pushed error code
+   455 000002B6 CF                              		IRETD
+   456 000002B7                                 
+   457 000002B7                                 _memtest_sub:	; unsigned int memtest_sub(unsigned int start, unsigned int end)
+   458 000002B7 57                              		PUSH	EDI						; �iEBX, ESI, EDI ���g�������̂Łj
+   459 000002B8 56                              		PUSH	ESI
+   460 000002B9 53                              		PUSH	EBX
+   461 000002BA BE AA55AA55                     		MOV		ESI,0xaa55aa55			; pat0 = 0xaa55aa55;
+   462 000002BF BF 55AA55AA                     		MOV		EDI,0x55aa55aa			; pat1 = 0x55aa55aa;
+   463 000002C4 8B 44 24 10                     		MOV		EAX,[ESP+12+4]			; i = start;
+   464 000002C8                                 mts_loop:
+   465 000002C8 89 C3                           		MOV		EBX,EAX
+   466 000002CA 81 C3 00000FFC                  		ADD		EBX,0xffc				; p = i + 0xffc;
+   467 000002D0 8B 13                           		MOV		EDX,[EBX]				; old = *p;
+   468 000002D2 89 33                           		MOV		[EBX],ESI				; *p = pat0;
+   469 000002D4 83 33 FF                        		XOR		DWORD [EBX],0xffffffff	; *p ^= 0xffffffff;
+   470 000002D7 3B 3B                           		CMP		EDI,[EBX]				; if (*p != pat1) goto fin;
+   471 000002D9 75 18                           		JNE		mts_fin
+   472 000002DB 83 33 FF                        		XOR		DWORD [EBX],0xffffffff	; *p ^= 0xffffffff;
+   473 000002DE 3B 33                           		CMP		ESI,[EBX]				; if (*p != pat0) goto fin;
+   474 000002E0 75 11                           		JNE		mts_fin
+   475 000002E2 89 13                           		MOV		[EBX],EDX				; *p = old;
+   476 000002E4 05 00001000                     		ADD		EAX,0x1000				; i += 0x1000;
+   477 000002E9 3B 44 24 14                     		CMP		EAX,[ESP+12+8]			; if (i <= end) goto mts_loop;
+   478 000002ED 76 D9                           		JBE		mts_loop
+   479 000002EF 5B                              		POP		EBX
+   480 000002F0 5E                              		POP		ESI
+   481 000002F1 5F                              		POP		EDI
+   482 000002F2 C3                              		RET
+   483 000002F3                                 mts_fin:
+   484 000002F3 89 13                           		MOV		[EBX],EDX				; *p = old;
+   485 000002F5 5B                              		POP		EBX
+   486 000002F6 5E                              		POP		ESI
+   487 000002F7 5F                              		POP		EDI
+   488 000002F8 C3                              		RET
+   489 000002F9                                 
+   490 000002F9                                 _farjmp:		; void farjmp(int eip, int cs);
+   491 000002F9 FF 6C 24 04                     		JMP		FAR	[ESP+4]				; eip, cs
+   492 000002FD C3                              		RET
+   493 000002FE                                 
+   494 000002FE                                 _farcall:		; void farcall(int eip, int cs);
+   495 000002FE FF 5C 24 04                     		CALL	FAR	[ESP+4]				; eip, cs
+   496 00000302 C3                              		RET
+   497 00000303                                 
+   498 00000303                                 _asm_hrb_api:
+   499 00000303 FB                              		STI
+   500 00000304 1E                              		PUSH	DS
+   501 00000305 06                              		PUSH	ES
+   502 00000306 60                              		PUSHAD		; �ۑ��̂��߂�PUSH
+   503 00000307 60                              		PUSHAD		; hrb_api�ɂ킽�����߂�PUSH
+   504 00000308 66 8C D0                        		MOV		AX,SS
+   505 0000030B 8E D8                           		MOV		DS,AX		; OS�p�̃Z�O�����g��DS��ES�ɂ������
+   506 0000030D 8E C0                           		MOV		ES,AX
+   507 0000030F E8 [00000000]                   		CALL	_hrb_api
+   508 00000314 83 F8 00                        		CMP		EAX,0		; EAX��0�łȂ���΃A�v���I������
+   509 00000317 75 07                           		JNE		_asm_end_app
+   510 00000319 83 C4 20                        		ADD		ESP,32
+   511 0000031C 61                              		POPAD
+   512 0000031D 07                              		POP		ES
+   513 0000031E 1F                              		POP		DS
+   514 0000031F CF                              		IRETD
+   515 00000320                                 _asm_end_app:
+   516 00000320                                 ;	EAX��tss.esp0�̔Ԓn
+   517 00000320 8B 20                           		MOV		ESP,[EAX]
+   518 00000322 C7 40 04 00000000               		MOV		DWORD [EAX+4],0
+   519 00000329 61                              		POPAD
+   520 0000032A C3                              		RET					; cmd_app�֋A��
+   521 0000032B                                 
+   522 0000032B                                 _start_app:		; void start_app(int eip, int cs, int esp, int ds, int *tss_esp0);
+   523 0000032B 60                              		PUSHAD		; 32�r�b�g���W�X�^��S���ۑ����Ă���
+   524 0000032C 8B 44 24 24                     		MOV		EAX,[ESP+36]	; �A�v���p��EIP
+   525 00000330 8B 4C 24 28                     		MOV		ECX,[ESP+40]	; �A�v���p��CS
+   526 00000334 8B 54 24 2C                     		MOV		EDX,[ESP+44]	; �A�v���p��ESP
+   527 00000338 8B 5C 24 30                     		MOV		EBX,[ESP+48]	; �A�v���p��DS/SS
+   528 0000033C 8B 6C 24 34                     		MOV		EBP,[ESP+52]	; tss.esp0�̔Ԓn
+   529 00000340 89 65 00                        		MOV		[EBP  ],ESP		; OS�p��ESP��ۑ�
+   530 00000343 8C 55 04                        		MOV		[EBP+4],SS		; OS�p��SS��ۑ�
+   531 00000346 8E C3                           		MOV		ES,BX
+   532 00000348 8E DB                           		MOV		DS,BX
+   533 0000034A 8E E3                           		MOV		FS,BX
+   534 0000034C 8E EB                           		MOV		GS,BX
+   535 0000034E                                 ;	�ȉ���RETF�ŃA�v���ɍs�����邽�߂̃X�^�b�N����
+   536 0000034E 83 C9 03                        		OR		ECX,3			; �A�v���p�̃Z�O�����g�ԍ���3��OR����
+   537 00000351 83 CB 03                        		OR		EBX,3			; �A�v���p�̃Z�O�����g�ԍ���3��OR����
+   538 00000354 53                              		PUSH	EBX				; �A�v����SS
+   539 00000355 52                              		PUSH	EDX				; �A�v����ESP
+   540 00000356 51                              		PUSH	ECX				; �A�v����CS
+   541 00000357 50                              		PUSH	EAX				; �A�v����EIP
+   542 00000358 CB                              		RETF
+   543 00000359                                 ;	�A�v�����I�����Ă������ɂ͗��Ȃ�
+   544 00000359                                 
+   545 00000359                                 ; cpu_id32 : void cpu_id32(unsigned int leaf, unsigned int *out)
+   546 00000359                                 _cpu_id32:
+   547 00000359 55                              		PUSH	EBP
+   548 0000035A 89 E5                           		MOV		EBP,ESP
+   549 0000035C 53                              		PUSH	EBX
+   550 0000035D 57                              		PUSH	EDI
+   551 0000035E 8B 45 08                        		MOV		EAX,[EBP+8]
+   552 00000361 8B 7D 0C                        		MOV		EDI,[EBP+12]
+   553 00000364 B9 00000000                     		MOV		ECX,0
+   554 00000369 0F A2                           		DB		0x0F,0xA2
+   555 0000036B 89 07                           		MOV		[EDI],EAX
+   556 0000036D 89 5F 04                        		MOV		[EDI+4],EBX
+   557 00000370 89 4F 08                        		MOV		[EDI+8],ECX
+   558 00000373 89 57 0C                        		MOV		[EDI+12],EDX
+   559 00000376 5F                              		POP		EDI
+   560 00000377 5B                              		POP		EBX
+   561 00000378 5D                              		POP		EBP
+   562 00000379 C3                              		RET
+   563 0000037A                                 
+   564 0000037A                                 ; cpu_id32_sub : void cpu_id32_sub(unsigned int leaf, unsigned int sub, unsigned int *out)
+   565 0000037A                                 _cpu_id32_sub:
+   566 0000037A 55                              		PUSH	EBP
+   567 0000037B 89 E5                           		MOV		EBP,ESP
+   568 0000037D 53                              		PUSH	EBX
+   569 0000037E 57                              		PUSH	EDI
+   570 0000037F 8B 45 08                        		MOV		EAX,[EBP+8]
+   571 00000382 8B 4D 0C                        		MOV		ECX,[EBP+12]
+   572 00000385 8B 7D 10                        		MOV		EDI,[EBP+16]
+   573 00000388 0F A2                           		DB		0x0F,0xA2
+   574 0000038A 89 07                           		MOV		[EDI],EAX
+   575 0000038C 89 5F 04                        		MOV		[EDI+4],EBX
+   576 0000038F 89 4F 08                        		MOV		[EDI+8],ECX
+   577 00000392 89 57 0C                        		MOV		[EDI+12],EDX
+   578 00000395 5F                              		POP		EDI
+   579 00000396 5B                              		POP		EBX
+   580 00000397 5D                              		POP		EBP
+   581 00000398 C3                              		RET
+   582 00000399                                 		GLOBAL	_rdtsc32
+   583 00000399                                 _rdtsc32:		; unsigned int rdtsc32(void), EDX:EAX = tsc
+   584 00000399 0F 31                           		DB		0x0f, 0x31
+   585 0000039B C3                              		RET
+   586 0000039C                                 
+   587 0000039C                                 ; int pe_call_dllmain(entry, hinst, reason, reserved); stdcall via callee ret 0xC
+   588 0000039C                                 _pe_call_dllmain:
+   589 0000039C 53                              		PUSH	EBX
+   590 0000039D 56                              		PUSH	ESI
+   591 0000039E 8B 5C 24 0C                     		MOV		EBX,[ESP+0x0C]	; entry
+   592 000003A2 8B 44 24 10                     		MOV		EAX,[ESP+0x10]	; hinst
+   593 000003A6 8B 4C 24 14                     		MOV		ECX,[ESP+0x14]	; reason
+   594 000003AA 8B 54 24 18                     		MOV		EDX,[ESP+0x18]	; reserved
+   595 000003AE 52                              		PUSH	EDX
+   596 000003AF 51                              		PUSH	ECX
+   597 000003B0 50                              		PUSH	EAX
+   598 000003B1 FF D3                           		CALL	EBX
+   599 000003B3 5E                              		POP		ESI
+   600 000003B4 5B                              		POP		EBX
+   601 000003B5 C3                              		RET
+   602 000003B6                                 
+   603 000003B6                                 ; ---- 32-bit SMP: IPI vector handlers (0x80 resched / 0x81 tlb shootdown) ----
+   604 000003B6                                 _asm_inthandler80:
+   605 000003B6 06                              		PUSH	ES
+   606 000003B7 1E                              		PUSH	DS
+   607 000003B8 60                              		PUSHAD
+   608 000003B9 66 8C D0                        		MOV		AX,SS
+   609 000003BC 8E D8                           		MOV		DS,AX
+   610 000003BE 8E C0                           		MOV		ES,AX
+   611 000003C0 68 00000080                     		PUSH	DWORD 0x80
+   612 000003C5 E8 [00000000]                   		CALL	_smp_ipi_handler
+   613 000003CA 83 C4 04                        		ADD		ESP,4
+   614 000003CD 61                              		POPAD
+   615 000003CE 1F                              		POP		DS
+   616 000003CF 07                              		POP		ES
+   617 000003D0 CF                              		IRETD
+   618 000003D1                                 
+   619 000003D1                                 _asm_inthandler81:
+   620 000003D1 06                              		PUSH	ES
+   621 000003D2 1E                              		PUSH	DS
+   622 000003D3 60                              		PUSHAD
+   623 000003D4 66 8C D0                        		MOV		AX,SS
+   624 000003D7 8E D8                           		MOV		DS,AX
+   625 000003D9 8E C0                           		MOV		ES,AX
+   626 000003DB 68 00000081                     		PUSH	DWORD 0x81
+   627 000003E0 E8 [00000000]                   		CALL	_smp_ipi_handler
+   628 000003E5 83 C4 04                        		ADD		ESP,4
+   629 000003E8 61                              		POPAD
+   630 000003E9 1F                              		POP		DS
+   631 000003EA 07                              		POP		ES
+   632 000003EB CF                              		IRETD
+   633 000003EC                                 
+   634 000003EC                                 _asm_inthandler82:
+   635 000003EC 06                              		PUSH	ES
+   636 000003ED 1E                              		PUSH	DS
+   637 000003EE 60                              		PUSHAD
+   638 000003EF 66 8C D0                        		MOV		AX,SS
+   639 000003F2 8E D8                           		MOV		DS,AX
+   640 000003F4 8E C0                           		MOV		ES,AX
+   641 000003F6 68 00000082                     		PUSH	DWORD 0x82
+   642 000003FB E8 [00000000]                   		CALL	_smp_ipi_handler
+   643 00000400 83 C4 04                        		ADD		ESP,4
+   644 00000403 61                              		POPAD
+   645 00000404 1F                              		POP		DS
+   646 00000405 07                              		POP		ES
+   647 00000406 CF                              		IRETD
+   648 00000407                                 
+   649 00000407                                 _asm_inthandler83:
+   650 00000407 06                              		PUSH	ES
+   651 00000408 1E                              		PUSH	DS
+   652 00000409 60                              		PUSHAD
+   653 0000040A 66 8C D0                        		MOV		AX,SS
+   654 0000040D 8E D8                           		MOV		DS,AX
+   655 0000040F 8E C0                           		MOV		ES,AX
+   656 00000411 68 00000083                     		PUSH	DWORD 0x83
+   657 00000416 E8 [00000000]                   		CALL	_smp_ipi_handler
+   658 0000041B 83 C4 04                        		ADD		ESP,4
+   659 0000041E 61                              		POPAD
+   660 0000041F 1F                              		POP		DS
+   661 00000420 07                              		POP		ES
+   662 00000421 CF                              		IRETD
+   663 00000422                                 
+   664 00000422                                 _asm_inthandler_ff:
+   665 00000422 CF                              		IRETD
+   666 00000423                                 
+   667 00000423                                 _xchg32:	; int xchg32(int *ptr, int val)
+   668 00000423 8B 54 24 04                     		MOV		EDX,[ESP+4]
+   669 00000427 8B 44 24 08                     		MOV		EAX,[ESP+8]
+   670 0000042B 87 02                           		XCHG	EAX,[EDX]
+   671 0000042D C3                              		RET
+   672 0000042E                                 
+   673 0000042E                                 _smp_invlpg:	; void smp_invlpg(unsigned int vaddr)
+   674 0000042E 8B 44 24 04                     		MOV		EAX,[ESP+4]
+   675 00000432 0F 01 38                        		INVLPG	[EAX]
+   676 00000435 C3                              		RET
+   677 00000436                                 
+   678 00000436                                 _smp_tsc:	; unsigned int smp_tsc(void)  (low 32 bits of the cycle counter)
+   679 00000436                                 		RDTSC
+   680 00000436 C3                              		RET
+   681 00000437                                 
+   682 00000437                                 _smp_cpuid:	; void smp_cpuid(int leaf, int sub, unsigned int *out)
+   683 00000437 55                              		PUSH	EBP
+   684 00000438 89 E5                           		MOV		EBP,ESP
+   685 0000043A 53                              		PUSH	EBX
+   686 0000043B 56                              		PUSH	ESI
+   687 0000043C 8B 75 10                        		MOV		ESI,[EBP+16]		; out
+   688 0000043F 8B 45 08                        		MOV		EAX,[EBP+8]		; leaf
+   689 00000442 8B 4D 0C                        		MOV		ECX,[EBP+12]		; subleaf
+   690 00000445 0F A2                           		DB		0x0f,0xa2		; CPUID (raw bytes for gas2nask)
+   691 00000447 89 06                           		MOV		[ESI],EAX
+   692 00000449 89 5E 04                        		MOV		[ESI+4],EBX
+   693 0000044C 89 4E 08                        		MOV		[ESI+8],ECX
+   694 0000044F 89 56 0C                        		MOV		[ESI+12],EDX
+   695 00000452 5E                              		POP		ESI
+   696 00000453 5B                              		POP		EBX
+   697 00000454 5D                              		POP		EBP
+   698 00000455 C3                              		RET
+   699 00000456                                 
+   700 00000456                                 _smp_ctx_switch:	; void smp_ctx_switch(unsigned int *save_esp, unsigned int load_esp)
+   701 00000456 8B 44 24 04                     		MOV		EAX,[ESP+4]
+   702 0000045A 8B 54 24 08                     		MOV		EDX,[ESP+8]
+   703 0000045E 55                              		PUSH	EBP
+   704 0000045F 53                              		PUSH	EBX
+   705 00000460 56                              		PUSH	ESI
+   706 00000461 57                              		PUSH	EDI
+   707 00000462 89 20                           		MOV		[EAX],ESP
+   708 00000464 89 D4                           		MOV		ESP,EDX
+   709 00000466 5F                              		POP		EDI
+   710 00000467 5E                              		POP		ESI
+   711 00000468 5B                              		POP		EBX
+   712 00000469 5D                              		POP		EBP
+   713 0000046A C3                              		RET
+   714 0000046B                                 
+   715 0000046B                                 ; ---- fpu / sse state (pre-ring3 requirement) -------------------------
+   716 0000046B                                 
+   717 0000046B                                 _asm_fpu_enable:	; unsigned int asm_fpu_enable(void)
+   718 0000046B 0F 20 C0                        		DB		0x0f,0x20,0xc0		; mov eax,cr0
+   719 0000046E 89 C2                           		MOV		EDX,EAX
+   720 00000470 83 E0 F3                        		AND		EAX,0xfffffff3		; clear EM(2) and TS(3)
+   721 00000473 83 C8 22                        		OR		EAX,0x22			; set MP(1) and NE(5)
+   722 00000476 0F 22 C0                        		DB		0x0f,0x22,0xc0		; mov cr0,eax
+   723 00000479 0F 20 E0                        		DB		0x0f,0x20,0xe0		; mov eax,cr4
+   724 0000047C 0D 00000600                     		OR		EAX,0x600			; OSFXSR(9), OSXMMEXCPT(10)
+   725 00000481 0F 22 E0                        		DB		0x0f,0x22,0xe0		; mov cr4,eax
+   726 00000484 DB E3                           		DB		0xdb,0xe3			; fninit
+   727 00000486 89 D0                           		MOV		EAX,EDX
+   728 00000488 C3                              		RET
+   729 00000489                                 
+   730 00000489                                 _asm_fxsave:	; void asm_fxsave(void *p)
+   731 00000489 8B 44 24 04                     		MOV		EAX,[ESP+4]
+   732 0000048D 0F AE 00                        		DB		0x0f,0xae,0x00		; fxsave [eax]
+   733 00000490 C3                              		RET
+   734 00000491                                 
+   735 00000491                                 _asm_fxrstor:	; void asm_fxrstor(void *p)
+   736 00000491 8B 44 24 04                     		MOV		EAX,[ESP+4]
+   737 00000495 0F AE 08                        		DB		0x0f,0xae,0x08		; fxrstor [eax]
+   738 00000498 C3                              		RET
+   739 00000499                                 
+   740 00000499                                 _asm_fpu_getcw:	; unsigned int asm_fpu_getcw(void)
+   741 00000499 83 EC 08                        		SUB		ESP,8
+   742 0000049C D9 3C 24                        		DB		0xd9,0x3c,0x24		; fnstcw [esp]
+   743 0000049F 8B 04 24                        		MOV		EAX,[ESP]
+   744 000004A2 83 C4 08                        		ADD		ESP,8
+   745 000004A5 C3                              		RET
+   746 000004A6                                 
+   747 000004A6                                 _asm_fpu_setcw:	; void asm_fpu_setcw(unsigned int w)
+   748 000004A6 8B 44 24 04                     		MOV		EAX,[ESP+4]
+   749 000004AA 83 EC 08                        		SUB		ESP,8
+   750 000004AD 89 04 24                        		MOV		[ESP],EAX
+   751 000004B0 D9 2C 24                        		DB		0xd9,0x2c,0x24		; fldcw [esp]
+   752 000004B3 83 C4 08                        		ADD		ESP,8
+   753 000004B6 C3                              		RET

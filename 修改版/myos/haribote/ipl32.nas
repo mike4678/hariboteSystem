@@ -47,6 +47,7 @@ entry:
 		STI
 
 		MOV		SI,dap
+		MOV		EAX,[dap+16]					; total sectors from mkdisk		MOV		[0x0500],EAX
 readloop:
 		MOV		EAX,[dap+16]			; 剩余扇区数
 		TEST	EAX,EAX
